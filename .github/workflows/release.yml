@@ -1,4 +1,4 @@
-name: Build & Sign Spinora (Windows Tauri v2 + SignPath)
+name: Build & Release Spinora (Windows WinUI 3 + Rust Core)
 
 on:
   push:
@@ -13,17 +13,11 @@ permissions:
   contents: write
 
 jobs:
-  test-and-lint:
+  test-rust:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'npm'
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -31,29 +25,18 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      - name: Run frontend build & syntax checks
-        run: npm test
+          workspaces: Windows spinora/core
 
       - name: Run Rust unit tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml
+        shell: pwsh
+        run: cargo test --manifest-path "Windows spinora/core/Cargo.toml"
 
   build-windows:
-    needs: test-and-lint
+    needs: test-rust
     runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'npm'
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -61,23 +44,45 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: Windows spinora/core
 
-      - name: Install npm dependencies
-        run: npm ci
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
 
-      - name: Build unsigned Spinora binary (Tauri --no-bundle)
-        run: npx tauri build --no-bundle
+      - name: Build Rust native core (spinora_core.dll)
+        shell: pwsh
+        run: cargo build --release --manifest-path "Windows spinora/core/Cargo.toml"
 
-      - name: Upload unsigned Spinora.exe artifact
-        id: upload-exe
+      - name: Publish WinUI 3 app (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish "Windows spinora/app/SpinoraNative.csproj" `
+            -c Release `
+            -r win-x64 `
+            -p:Platform=x64 `
+            --self-contained true `
+            -o "release-artifacts/SpinoraNative-win-x64"
+
+      - name: Ensure spinora_core.dll is bundled
+        shell: pwsh
+        run: |
+          $dll = "Windows spinora/core/target/release/spinora_core.dll"
+          $dest = "release-artifacts/SpinoraNative-win-x64/spinora_core.dll"
+          if (-not (Test-Path $dest)) {
+            Copy-Item -Force $dll $dest
+          }
+          Get-Item $dest | Select-Object Name, Length
+
+      - name: Upload unsigned SpinoraNative.exe artifact
         if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
         uses: actions/upload-artifact@v4
         with:
           name: unsigned-spinora-exe
-          path: src-tauri/target/release/spinora.exe
+          path: release-artifacts/SpinoraNative-win-x64/SpinoraNative.exe
 
-      - name: Sign Spinora.exe via SignPath
+      - name: Sign SpinoraNative.exe via SignPath
         if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
         uses: signpath/github-action-submit-signing-request@v3
         with:
@@ -86,71 +91,36 @@ jobs:
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
           signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
           artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'default' }}
-          input-artifact-path: src-tauri/target/release/spinora.exe
-          output-artifact-path: ./signed-exe/spinora.exe
+          input-artifact-path: release-artifacts/SpinoraNative-win-x64/SpinoraNative.exe
+          output-artifact-path: ./signed-exe/SpinoraNative.exe
           wait-for-completion: true
 
-      - name: Replace binary with signed Spinora.exe
+      - name: Replace binary with signed SpinoraNative.exe
         if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
         shell: pwsh
         run: |
-          Copy-Item -Force "./signed-exe/spinora.exe" "src-tauri/target/release/spinora.exe"
-          (Get-AuthenticodeSignature "src-tauri/target/release/spinora.exe") | Format-List Status, SignerCertificate
+          Copy-Item -Force "./signed-exe/SpinoraNative.exe" "release-artifacts/SpinoraNative-win-x64/SpinoraNative.exe"
+          (Get-AuthenticodeSignature "release-artifacts/SpinoraNative-win-x64/SpinoraNative.exe") | Format-List Status, SignerCertificate
 
-      - name: Build NSIS installer using signed binary
-        run: npx tauri build --bundles nsis
-
-      - name: Prepare release artifacts
+      - name: Package portable ZIP & generate SHA256SUMS
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "release-artifacts" | Out-Null
-          Copy-Item "src-tauri/target/release/spinora.exe" "release-artifacts/Spinora.exe"
-          $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
-          Copy-Item $setup.FullName "release-artifacts/Spinora_Windows_x64_Setup.exe"
-
-      - name: Upload unsigned NSIS installer artifact
-        id: upload-setup
-        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: unsigned-spinora-setup
-          path: release-artifacts/Spinora_Windows_x64_Setup.exe
-
-      - name: Sign NSIS installer via SignPath
-        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
-          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'default' }}
-          input-artifact-path: release-artifacts/Spinora_Windows_x64_Setup.exe
-          output-artifact-path: ./signed-setup/Spinora_Windows_x64_Setup.exe
-          wait-for-completion: true
-
-      - name: Verify signed NSIS installer & generate SHA256
-        shell: pwsh
-        run: |
-          if (Test-Path "./signed-setup/Spinora_Windows_x64_Setup.exe") {
-            Copy-Item -Force "./signed-setup/Spinora_Windows_x64_Setup.exe" "release-artifacts/Spinora_Windows_x64_Setup.exe"
-            (Get-AuthenticodeSignature "release-artifacts/Spinora_Windows_x64_Setup.exe") | Format-List Status, SignerCertificate
-          }
-          Get-FileHash -Algorithm SHA256 release-artifacts/*.exe | ForEach-Object {
+          New-Item -ItemType Directory -Force -Path "release-output" | Out-Null
+          Compress-Archive -Path "release-artifacts/SpinoraNative-win-x64/*" -DestinationPath "release-output/SpinoraNative_Win64.zip" -Force
+          Get-FileHash -Algorithm SHA256 "release-output/SpinoraNative_Win64.zip" | ForEach-Object {
             "$($_.Hash)  $(Split-Path $_.Path -Leaf)"
-          } | Out-File -Encoding utf8 "release-artifacts/SHA256SUMS.txt"
+          } | Out-File -Encoding utf8 "release-output/SHA256SUMS.txt"
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
           name: spinora-windows-x64
-          path: release-artifacts/*
+          path: release-output/*
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            release-artifacts/Spinora_Windows_x64_Setup.exe
-            release-artifacts/Spinora.exe
-            release-artifacts/SHA256SUMS.txt
+            release-output/SpinoraNative_Win64.zip
+            release-output/SHA256SUMS.txt
