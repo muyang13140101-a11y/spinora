@@ -423,17 +423,7 @@ public static class ShareCardStudioEngine
         ("12 · 烫金亚麻函套", "实体唱片装帧", "织物亚麻礼盒与双道香槟金压凹细框"),
     };
 
-    public static readonly (string Label, string Sub)[] OpticalFxSpecs =
-    {
-        ("原生静谧", "纯粹保留动态封面原生画面与微肌理"),
-        ("午后百叶窗影", "斜阳穿过百叶窗投射在纸面上的呼吸光影"),
-        ("变形宽银幕柔光", "克制的电影镜头高光水平微散射眩光"),
-        ("35mm 胶片片门", "24帧银盐颗粒跳动与片门微呼吸暗房漏光"),
-        ("烫金铭牌扫光", "光线沿细线、边框与编号铭牌缓慢金属反光"),
-        ("液态焦散微纹", "柔和光学水波焦散在暗部静谧浮动"),
-        ("逐行聚焦吟唱", "随循环周期逐行由微虚焦推至锐利高亮"),
-        ("精密光学声轨", "底部 1px 极细电影光学双声道示波纹"),
-    };
+    public static readonly (string Label, string Sub)[] OpticalFxSpecs = PremiumVisualFxEngine.FxSpecs;
 
     public static readonly (string Label, string Sub)[] SurfaceSpecs =
     {
@@ -736,11 +726,11 @@ public static class ShareCardStudioEngine
                 QrCodeVectorGenerator.DrawEditorialQr(device, ds, opt.QrUrl!, new Rect(qx, qy, qrSz, qrSz), inkPrimary, plate, roundDots: true);
             }
 
-            // Restraint-First Optical & Physical Motion FX Layer
-            ApplyRestraintOpticalFx(device, ds, outW, outH, phase, omega, opt.FxIndex, inkPrimary, swatches[1]);
+            // Premium 17-Preset Win2D Visual FX Layer
+            PremiumVisualFxEngine.RenderFx(device, ds, outW, outH, phase, opt.FxIndex, inkPrimary, swatches[1]);
 
             // Tactile Surface Grain / Cotton Rag / Linen Finish
-            ApplySurfaceFinish(device, ds, outW, outH, phase, opt.SurfaceFinish, opt.FxIndex == 3);
+            ApplySurfaceFinish(device, ds, outW, outH, phase, opt.SurfaceFinish, opt.FxIndex == 10);
 
             ds.Transform = savedXf;
 
@@ -833,8 +823,8 @@ public static class ShareCardStudioEngine
             Color fxInk = (opt.IsGiftCapsule || opt.StyleIndex is 0 or 1 or 3)
                 ? Color.FromArgb(255, 245, 242, 235)
                 : Color.FromArgb(255, 24, 24, 28);
-            ApplyRestraintOpticalFx(device, ds, outW, outH, phase, omega, opt.FxIndex, fxInk, swatches[1]);
-            ApplySurfaceFinish(device, ds, outW, outH, phase, opt.SurfaceFinish, opt.FxIndex == 3);
+            PremiumVisualFxEngine.RenderFx(device, ds, outW, outH, phase, opt.FxIndex, fxInk, swatches[1]);
+            ApplySurfaceFinish(device, ds, outW, outH, phase, opt.SurfaceFinish, opt.FxIndex == 10);
 
             if (isPreview && roundGeom != null)
             {

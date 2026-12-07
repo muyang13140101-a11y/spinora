@@ -28,6 +28,7 @@ public sealed partial class LyricsViewControl : UserControl
         public TextBlock Block { get; init; } = null!;
         public Border BlurOverlay { get; init; } = null!;
         public CompositionPropertySet? BlurProps { get; set; }
+        public DropShadow? HdrGlowShadow { get; set; }
         public long TargetMs { get; set; }
     }
 
@@ -593,6 +594,37 @@ public sealed partial class LyricsViewControl : UserControl
         slot.Block.FontSize = Math.Round(fontSize * _responsiveScale, 1);
         slot.Block.FontWeight = weight;
         slot.Block.Foreground = new SolidColorBrush(dist == 0 ? ResolveActiveColor() : ResolveInactiveColor());
+
+        // HDR Optical Luminance Halo on the active lyric line (masked to exact glyph alpha)
+        if (dist == 0 && hasText)
+        {
+            try
+            {
+                if (slot.HdrGlowShadow == null)
+                {
+                    var blkVis = ElementCompositionPreview.GetElementVisual(slot.Block);
+                    var comp = blkVis.Compositor;
+                    var shadow = comp.CreateDropShadow();
+                    shadow.Mask = slot.Block.GetAlphaMask();
+                    shadow.Offset = Vector3.Zero;
+                    var sprite = comp.CreateSpriteVisual();
+                    sprite.Shadow = shadow;
+                    sprite.RelativeSizeAdjustment = Vector2.One;
+                    ElementCompositionPreview.SetElementChildVisual(slot.Block, sprite);
+                    slot.HdrGlowShadow = shadow;
+                }
+                slot.HdrGlowShadow.Color = _isLightCover
+                    ? Color.FromArgb(52, 0, 0, 0)
+                    : Color.FromArgb(148, 255, 255, 255);
+                slot.HdrGlowShadow.BlurRadius = _isLightCover ? 8f : 18f;
+                slot.HdrGlowShadow.Opacity = 1.0f;
+            }
+            catch { }
+        }
+        else if (slot.HdrGlowShadow != null)
+        {
+            slot.HdrGlowShadow.Opacity = 0.0f;
+        }
 
         if (slot.BlurProps != null)
         {

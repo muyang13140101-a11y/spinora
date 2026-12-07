@@ -96,6 +96,12 @@ public sealed partial class DynamicIslandWindow : Window
     private GradientStop? _islandOrbStop1;
     private GradientStop? _islandOrbStop2;
 
+    private Grid? _contextMenuOverlay;
+    private LiquidGlassControl? _contextMenuCard;
+    private TextBlock? _ctxTxtToggleExpand;
+    private FontIcon? _ctxIconToggleExpand;
+    private bool _contextMenuOpen;
+
     public event Action? ShowMainRequested;
     public event Action? HideRequested;
 
@@ -203,6 +209,12 @@ public sealed partial class DynamicIslandWindow : Window
                 root.FindName("EqBar2") as Border,
                 root.FindName("EqBar3") as Border,
                 root.FindName("EqBar4") as Border,
+                root.FindName("EqBar5") as Border,
+                root.FindName("EqBar6") as Border,
+                root.FindName("EqBar7") as Border,
+                root.FindName("EqBar8") as Border,
+                root.FindName("EqBar9") as Border,
+                root.FindName("EqBar10") as Border,
             };
             _compactEqBars = new[]
             {
@@ -210,7 +222,25 @@ public sealed partial class DynamicIslandWindow : Window
                 root.FindName("CompactEq2") as Border,
                 root.FindName("CompactEq3") as Border,
                 root.FindName("CompactEq4") as Border,
+                root.FindName("CompactEq5") as Border,
+                root.FindName("CompactEq6") as Border,
             };
+            ApplyLiquidGlassWaveBrushes();
+
+            _contextMenuOverlay = root.FindName("IslandContextMenuOverlay") as Grid;
+            _contextMenuCard = root.FindName("IslandContextMenuCard") as LiquidGlassControl;
+            _ctxTxtToggleExpand = root.FindName("CtxTxtToggleExpand") as TextBlock;
+            _ctxIconToggleExpand = root.FindName("CtxIconToggleExpand") as FontIcon;
+            if (_contextMenuOverlay != null)
+            {
+                _contextMenuOverlay.PointerPressed += (_, ev) =>
+                {
+                    if (_contextMenuCard != null && ev.OriginalSource is DependencyObject src && IsInsideElement(src, _contextMenuCard))
+                        return;
+                    CloseContextMenu();
+                    ev.Handled = true;
+                };
+            }
             _compactLyricClipHost = root.FindName("CompactLyricClipHost") as Grid;
             _compactMarqueeTransform = root.FindName("CompactMarqueeTransform") as TranslateTransform;
             if (_compactLyricClipHost != null)
@@ -243,13 +273,17 @@ public sealed partial class DynamicIslandWindow : Window
                 IslandRoot.PointerCanceled += IslandRoot_PointerReleased;
             }
 
-            if (root.FindName(nameof(BtnIslandShowMain)) is Button bMain) bMain.Click += (_, _) => ShowMainRequested?.Invoke();
-            if (root.FindName("BtnIslandCollapse") is Button bCollapse) bCollapse.Click += (_, _) => SetExpandedTarget(false);
-            if (root.FindName(nameof(BtnIslandClose)) is Button bClose) bClose.Click += (_, _) =>
-            {
-                HideIsland();
-                HideRequested?.Invoke();
-            };
+            if (root.FindName("CtxBtnShowMain") is Button bMain)
+                bMain.Click += (_, _) => { CloseContextMenu(); ShowMainRequested?.Invoke(); };
+            if (root.FindName("CtxBtnToggleExpand") is Button bToggle)
+                bToggle.Click += (_, _) => { CloseContextMenu(); SetExpandedTarget(_springTarget < 0.5f); };
+            if (root.FindName("CtxBtnCloseIsland") is Button bClose)
+                bClose.Click += (_, _) =>
+                {
+                    CloseContextMenu();
+                    HideIsland();
+                    HideRequested?.Invoke();
+                };
             if (root.FindName(nameof(BtnIslandPrev)) is Button bPrev) bPrev.Click += (_, _) => _ = Task.Run(() => NativeCore.ConsumeUtf8(NativeCore.spinora_l1_smtc_query_json("prev", (string?)null)));
             if (root.FindName(nameof(BtnIslandPlay)) is Button bPlay) bPlay.Click += (_, _) =>
             {
@@ -315,6 +349,18 @@ public sealed partial class DynamicIslandWindow : Window
         if (e.OriginalSource is DependencyObject src && IsInsideButton(src)) return;
 
         var ptRoot = e.GetCurrentPoint(IslandRoot);
+        if (ptRoot.Properties.IsRightButtonPressed)
+        {
+            OpenContextMenuAt(ptRoot.Position);
+            e.Handled = true;
+            return;
+        }
+        if (_contextMenuOpen)
+        {
+            CloseContextMenu();
+            e.Handled = true;
+            return;
+        }
         if (!ptRoot.Properties.IsLeftButtonPressed) return;
 
         // Ignore clicks outside the active morphed capsule area in fixed-canvas mode
@@ -455,28 +501,132 @@ public sealed partial class DynamicIslandWindow : Window
             }
         }
 
-        // 4. Spinning mini-cover & equalizer bars
+        // 4. Spinning mini-cover & extended Liquid Glass equalizer wave
         if (_isPlaying)
         {
             _spinAngle = (_spinAngle + 42.0 * dt) % 360.0;
             if (_miniCoverRotate != null) _miniCoverRotate.Angle = _spinAngle;
 
-            _eqPhase += 8.5 * dt;
-            for (int i = 0; i < 4; i++)
+            _eqPhase += 7.8 * dt;
+            for (int i = 0; i < _eqBars.Length; i++)
             {
-                double wave = 0.5 + 0.5 * Math.Sin(_eqPhase + i * 1.35);
-                if (i < _eqBars.Length && _eqBars[i] is { } b1) b1.Height = 4 + wave * 12;
-                if (i < _compactEqBars.Length && _compactEqBars[i] is { } b2) b2.Height = 3.5 + wave * 9.5;
+                if (_eqBars[i] is not { } b1) continue;
+                double env = Math.Sin((i + 0.7) / (_eqBars.Length + 0.4) * Math.PI); // Smooth acoustic envelope
+                double h1 = 0.5 + 0.5 * Math.Sin(_eqPhase + i * 0.78);
+                double h2 = 0.5 + 0.5 * Math.Sin(_eqPhase * 1.65 - i * 1.15);
+                double amp = (0.62 * h1 + 0.38 * h2) * (0.48 + 0.52 * env);
+                b1.Height = 4.5 + amp * 17.0;
+                b1.Opacity = 0.62 + 0.38 * amp;
+            }
+            for (int i = 0; i < _compactEqBars.Length; i++)
+            {
+                if (_compactEqBars[i] is not { } b2) continue;
+                double env = Math.Sin((i + 0.6) / (_compactEqBars.Length + 0.2) * Math.PI);
+                double wave = (0.5 + 0.5 * Math.Sin(_eqPhase + i * 1.05)) * (0.55 + 0.45 * env);
+                b2.Height = 3.5 + wave * 11.5;
+                b2.Opacity = 0.65 + 0.35 * wave;
             }
         }
         else
         {
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < _eqBars.Length; i++)
             {
-                if (i < _eqBars.Length && _eqBars[i] is { } b1) b1.Height = 4;
-                if (i < _compactEqBars.Length && _compactEqBars[i] is { } b2) b2.Height = 3.5;
+                if (_eqBars[i] is { } b1) { b1.Height = 4.5; b1.Opacity = 0.48; }
+            }
+            for (int i = 0; i < _compactEqBars.Length; i++)
+            {
+                if (_compactEqBars[i] is { } b2) { b2.Height = 3.5; b2.Opacity = 0.48; }
             }
         }
+    }
+
+    private void ApplyLiquidGlassWaveBrushes()
+    {
+        Color[] crystalTints =
+        {
+            Color.FromArgb(148, 186, 230, 255),
+            Color.FromArgb(156, 212, 198, 255),
+            Color.FromArgb(164, 245, 208, 254),
+            Color.FromArgb(158, 165, 243, 252),
+            Color.FromArgb(166, 224, 231, 255),
+            Color.FromArgb(156, 196, 241, 255),
+            Color.FromArgb(164, 233, 213, 255),
+            Color.FromArgb(154, 186, 230, 255),
+            Color.FromArgb(160, 251, 207, 232),
+            Color.FromArgb(148, 165, 243, 252),
+        };
+
+        LinearGradientBrush MakeGlassBarBrush(Color tint)
+        {
+            var lg = new LinearGradientBrush
+            {
+                StartPoint = new Windows.Foundation.Point(0, 0),
+                EndPoint = new Windows.Foundation.Point(0, 1),
+            };
+            lg.GradientStops.Add(new GradientStop { Color = Color.FromArgb(238, 255, 255, 255), Offset = 0.0 });
+            lg.GradientStops.Add(new GradientStop { Color = tint, Offset = 0.48 });
+            lg.GradientStops.Add(new GradientStop { Color = Color.FromArgb(120, 255, 255, 255), Offset = 1.0 });
+            return lg;
+        }
+
+        for (int i = 0; i < _eqBars.Length; i++)
+        {
+            if (_eqBars[i] is { } b) b.Background = MakeGlassBarBrush(crystalTints[i % crystalTints.Length]);
+        }
+        for (int i = 0; i < _compactEqBars.Length; i++)
+        {
+            if (_compactEqBars[i] is { } b) b.Background = MakeGlassBarBrush(crystalTints[i % crystalTints.Length]);
+        }
+    }
+
+    private void OpenContextMenuAt(Windows.Foundation.Point ptRoot)
+    {
+        if (_contextMenuOverlay == null || _contextMenuCard == null) return;
+        bool expanded = _springTarget > 0.5f;
+        if (_ctxTxtToggleExpand != null) _ctxTxtToggleExpand.Text = expanded ? "折叠灵动岛" : "展开灵动岛";
+        if (_ctxIconToggleExpand != null) _ctxIconToggleExpand.Glyph = expanded ? "\uE70E" : "\uE70D";
+
+        double menuW = 168.0;
+        double menuH = 112.0;
+        double availW = Math.Max(menuW, (IslandRoot?.ActualWidth ?? FIXED_WIN_DIP_W) - INSET_DIP * 2.0);
+        double availH = Math.Max(menuH, (IslandRoot?.ActualHeight ?? FIXED_WIN_DIP_H) - INSET_DIP * 2.0);
+
+        double left = Math.Clamp(ptRoot.X - INSET_DIP, 6.0, Math.Max(6.0, availW - menuW - 6.0));
+        double top = expanded
+            ? Math.Clamp(ptRoot.Y - INSET_DIP, 6.0, Math.Max(6.0, availH - menuH - 6.0))
+            : Math.Min(COMPACT_H + 6.0, Math.Max(6.0, availH - menuH - 4.0));
+
+        _contextMenuCard.Margin = new Thickness(left, top, 0, 0);
+        _contextMenuOverlay.Visibility = Visibility.Visible;
+        _contextMenuOpen = true;
+        if (_glassMode == "dxgi_refract")
+        {
+            UpdateDesktopPassthroughRegions(CANVAS_W, CANVAS_H);
+        }
+    }
+
+    private void CloseContextMenu()
+    {
+        if (!_contextMenuOpen) return;
+        _contextMenuOpen = false;
+        if (_contextMenuOverlay != null) _contextMenuOverlay.Visibility = Visibility.Collapsed;
+        if (_glassMode == "dxgi_refract")
+        {
+            double curW = _springTarget > 0.5f ? EXP_W : COMPACT_W;
+            double curH = _springTarget > 0.5f ? EXP_H : COMPACT_H;
+            UpdateDesktopPassthroughRegions(curW, curH);
+        }
+    }
+
+    private static bool IsInsideElement(DependencyObject src, DependencyObject target)
+    {
+        DependencyObject? cur = src;
+        while (cur != null)
+        {
+            if (ReferenceEquals(cur, target)) return true;
+            cur = VisualTreeHelper.GetParent(cur);
+        }
+        return false;
     }
 
     public void SetGlassMode(string mode)

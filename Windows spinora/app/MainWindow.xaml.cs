@@ -714,6 +714,94 @@ public sealed partial class MainWindow : Window
                 }
             };
         }
+        if (RootGrid != null)
+        {
+            RootGrid.PointerMoved += RootGrid_FullscreenTaskbarEdgePointerMoved;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct APPBARDATA
+    {
+        public uint cbSize;
+        public IntPtr hWnd;
+        public uint uCallbackMessage;
+        public uint uEdge;
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+        public IntPtr lParam;
+    }
+
+    private const uint ABM_GETSTATE = 0x00000004;
+    private const uint ABS_AUTOHIDE = 0x00000001;
+    private const uint SWP_TB_NOSIZE = 0x0001;
+    private const uint SWP_TB_NOMOVE = 0x0002;
+    private const uint SWP_TB_NOACTIVATE = 0x0010;
+    private const int SW_SHOWNOACTIVATE = 4;
+
+    [DllImport("shell32.dll")]
+    private static extern IntPtr SHAppBarMessage(uint dwMessage, ref APPBARDATA pData);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindowW(string lpClassName, string? lpWindowName);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    private long _lastTaskbarRevealTick;
+
+    private static bool IsWindowsTaskbarAutoHideEnabled()
+    {
+        var abd = new APPBARDATA { cbSize = (uint)Marshal.SizeOf<APPBARDATA>() };
+        IntPtr state = SHAppBarMessage(ABM_GETSTATE, ref abd);
+        return (state.ToInt64() & ABS_AUTOHIDE) != 0;
+    }
+
+    private static void RevealWindowsTaskbarInFullscreen()
+    {
+        try
+        {
+            IntPtr hTray = FindWindowW("Shell_TrayWnd", null);
+            if (hTray != IntPtr.Zero)
+            {
+                ShowWindow(hTray, SW_SHOWNOACTIVATE);
+                SetWindowPos(hTray, new IntPtr(-1), 0, 0, 0, 0, SWP_TB_NOMOVE | SWP_TB_NOSIZE | SWP_TB_NOACTIVATE);
+                SetForegroundWindow(hTray);
+            }
+            IntPtr hSecTray = FindWindowW("Shell_SecondaryTrayWnd", null);
+            if (hSecTray != IntPtr.Zero)
+            {
+                ShowWindow(hSecTray, SW_SHOWNOACTIVATE);
+                SetWindowPos(hSecTray, new IntPtr(-1), 0, 0, 0, 0, SWP_TB_NOMOVE | SWP_TB_NOSIZE | SWP_TB_NOACTIVATE);
+            }
+        }
+        catch { }
+    }
+
+    private void RootGrid_FullscreenTaskbarEdgePointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (_appWindow?.Presenter.Kind != AppWindowPresenterKind.FullScreen || RootGrid == null) return;
+        double h = RootGrid.ActualHeight;
+        if (h <= 10) return;
+
+        var pt = e.GetCurrentPoint(RootGrid).Position;
+        if (pt.Y >= h - 3.0)
+        {
+            long now = Stopwatch.GetTimestamp();
+            if ((now - _lastTaskbarRevealTick) * 1000.0 / Stopwatch.Frequency >= 650.0)
+            {
+                _lastTaskbarRevealTick = now;
+                if (IsWindowsTaskbarAutoHideEnabled())
+                {
+                    RevealWindowsTaskbarInFullscreen();
+                }
+            }
+        }
     }
 
     private UpdateReleaseInfo? _pendingUpdateRelease;
@@ -1635,12 +1723,21 @@ public sealed partial class MainWindow : Window
                             cds.Clear(Colors.Black);
                             cds.DrawImage(rawCanvasBmp, new Rect(0, 0, hdSide, hdSide), new Rect((rw - rSide) * 0.5f, (rh - rSide) * 0.5f, rSide, rSide), 1.0f, CanvasImageInterpolation.HighQualityCubic);
                         }
-                        using var sharp = new SharpenEffect { Source = cubicTarget, Amount = 0.36f };
+                        using var hdrClarity = new HighlightsAndShadowsEffect
+                        {
+                            Source = cubicTarget,
+                            Highlights = 0.10f,
+                            Shadows = 0.06f,
+                            Clarity = 0.22f,
+                            MaskBlurAmount = 1.4f,
+                        };
+                        using var sharp = new SharpenEffect { Source = hdrClarity, Amount = 0.56f, Threshold = 0.06f };
+                        using var sat = new SaturationEffect { Source = sharp, Saturation = 1.06f };
                         using var hdTarget = new CanvasRenderTarget(w2d, hdSide, hdSide, 96f);
                         using (var hds = hdTarget.CreateDrawingSession())
                         {
                             hds.Clear(Colors.Black);
-                            hds.DrawImage(sharp);
+                            hds.DrawImage(sat);
                         }
                         byte[] hdBgra = hdTarget.GetPixelBytes();
                         byte[] hdRgba = await Task.Run(() =>
@@ -2466,7 +2563,26 @@ public sealed partial class MainWindow : Window
         if (_motionVideoImageSource != null)
         {
             using var ds = _motionVideoImageSource.CreateDrawingSession(Colors.Transparent);
-            ds.DrawImage(_motionVideoFrameRt);
+            using var hdrClarity = new HighlightsAndShadowsEffect
+            {
+                Source = _motionVideoFrameRt,
+                Highlights = 0.14f,
+                Shadows = 0.08f,
+                Clarity = 0.24f,
+                MaskBlurAmount = 1.6f,
+            };
+            using var sharpFx = new SharpenEffect
+            {
+                Source = hdrClarity,
+                Amount = 0.72f,
+                Threshold = 0.08f,
+            };
+            using var satFx = new SaturationEffect
+            {
+                Source = sharpFx,
+                Saturation = 1.08f,
+            };
+            ds.DrawImage(satFx);
         }
 
         if (!_motionVideoRevealed)
@@ -2485,6 +2601,11 @@ public sealed partial class MainWindow : Window
             _dynamicCoverVideoHost.Visibility = Visibility.Visible;
             if (_dynamicCoverVideoSeamOverlay != null) _dynamicCoverVideoSeamOverlay.Visibility = Visibility.Visible;
             FadeElementOpacity(_dynamicCoverVideoHost, 1.0f, 380, fromZero: true);
+            UpdateLiveMotionVideoSeamAndPalette(device, natW, natH, glassBgra, gw, gh, force: true);
+        }
+        else if (glassBgra != null)
+        {
+            UpdateLiveMotionVideoSeamAndPalette(device, natW, natH, glassBgra, gw, gh, force: false);
         }
 
         if (glassBgra != null)
@@ -2501,6 +2622,145 @@ public sealed partial class MainWindow : Window
                 fixed (byte* pGlass = glassBgra)
                 {
                     NativeCore.spinora_glass_upload_motion_video_bgra(pGlass, (uint)gw, (uint)gh, widthFrac, aspect, glassAlpha);
+                }
+            }
+        }
+    }
+
+    private CanvasImageSource? _motionVideoSeamSource;
+    private CanvasRenderTarget? _motionVideoRightStripRt;
+    private long _lastMotionSeamUpdateTick;
+    private bool? _lastMotionVideoIsLightRight;
+
+    /// <summary>
+    /// Synthesizes a live, color-matched blurred right-side lyrics backdrop directly from the playing dynamic cover
+    /// video frame with a wide raised-cosine horizontal feather, eliminating static-cover color clashes & center seams,
+    /// and keeps lyrics contrast dynamically synced to the live video luminance.
+    /// </summary>
+    private void UpdateLiveMotionVideoSeamAndPalette(
+        CanvasDevice device, uint natW, uint natH, byte[]? glassBgra, int gw, int gh, bool force)
+    {
+        if (_dynamicCoverVideoSeamOverlay == null || _motionVideoFrameRt == null) return;
+        long now = Stopwatch.GetTimestamp();
+        if (!force && (now - _lastMotionSeamUpdateTick) * 1000.0 / Stopwatch.Frequency < 140.0) return;
+        _lastMotionSeamUpdateTick = now;
+
+        const int seamW = 640;
+        const int seamH = 360;
+        if (_motionVideoSeamSource == null)
+        {
+            _motionVideoSeamSource = new CanvasImageSource(device, seamW, seamH, 96f);
+        }
+        if (_motionVideoRightStripRt == null)
+        {
+            _motionVideoRightStripRt = new CanvasRenderTarget(device, seamW, seamH, 96f);
+        }
+
+        double winW = RootGrid != null && RootGrid.ActualWidth > 10 ? RootGrid.ActualWidth : 1280.0;
+        double vidW = _dynamicCoverVideoHost != null && _dynamicCoverVideoHost.Width > 10
+            ? _dynamicCoverVideoHost.Width
+            : Math.Min(RootGrid?.ActualHeight ?? 720.0, winW * 0.62);
+        float splitFrac = (float)Math.Clamp(vidW / winW, 0.25, 0.72);
+
+        // 1. Sample right 42% of the live video frame, mirror horizontally & stretch across full seam canvas
+        float stripX = natW * 0.58f;
+        float stripW = Math.Max(8f, natW - stripX);
+        using (var rds = _motionVideoRightStripRt.CreateDrawingSession())
+        {
+            rds.Clear(Colors.Black);
+            rds.Transform = Matrix3x2.CreateScale(-1f, 1f, new Vector2(seamW * 0.5f, seamH * 0.5f));
+            rds.DrawImage(_motionVideoFrameRt, new Rect(0, 0, seamW, seamH), new Rect(stripX, 0, stripW, natH), 1.0f, CanvasImageInterpolation.Linear);
+            rds.Transform = Matrix3x2.Identity;
+        }
+
+        // 2. Blur & enrich the live video backdrop, then composite with a wide raised-cosine alpha feather
+        using (var blurFx = new GaussianBlurEffect
+        {
+            Source = _motionVideoRightStripRt,
+            BlurAmount = 34f,
+            BorderMode = EffectBorderMode.Hard,
+            Optimization = EffectOptimization.Speed,
+        })
+        using (var satFx = new SaturationEffect
+        {
+            Source = blurFx,
+            Saturation = 1.14f,
+        })
+        using (var ds = _motionVideoSeamSource.CreateDrawingSession(Colors.Transparent))
+        {
+            float featherStart = Math.Clamp(splitFrac - 0.18f, 0.12f, 0.58f);
+            float featherEnd = Math.Clamp(splitFrac + 0.04f, featherStart + 0.08f, 0.85f);
+            float mid1 = featherStart + (featherEnd - featherStart) * 0.35f;
+            float mid2 = featherStart + (featherEnd - featherStart) * 0.68f;
+
+            using var maskBrush = new Microsoft.Graphics.Canvas.Brushes.CanvasLinearGradientBrush(device, new[]
+            {
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 0.0f, Color = Color.FromArgb(0, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart, Color = Color.FromArgb(0, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = mid1, Color = Color.FromArgb(78, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = mid2, Color = Color.FromArgb(198, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherEnd, Color = Color.FromArgb(255, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(255, 255, 255, 255) },
+            })
+            {
+                StartPoint = new Vector2(0, 0),
+                EndPoint = new Vector2(seamW, 0),
+            };
+
+            using (ds.CreateLayer(maskBrush))
+            {
+                ds.DrawImage(satFx);
+                // Subtle cinematic readability scrim over the right lyrics zone so text always pops
+                using var scrim = new Microsoft.Graphics.Canvas.Brushes.CanvasLinearGradientBrush(device, new[]
+                {
+                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 0.0f, Color = Color.FromArgb(0, 6, 8, 16) },
+                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart, Color = Color.FromArgb(0, 6, 8, 16) },
+                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherEnd, Color = Color.FromArgb(58, 6, 8, 16) },
+                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(72, 6, 8, 16) },
+                })
+                {
+                    StartPoint = new Vector2(0, 0),
+                    EndPoint = new Vector2(seamW, 0),
+                };
+                ds.FillRectangle(0, 0, seamW, seamH, scrim);
+            }
+        }
+
+        if (!ReferenceEquals(_dynamicCoverVideoSeamOverlay.Source, _motionVideoSeamSource))
+        {
+            _dynamicCoverVideoSeamOverlay.Source = _motionVideoSeamSource;
+        }
+
+        // 3. Dynamically match Lyrics text luminance to the LIVE dynamic cover right edge (not the mismatched static cover!)
+        if (glassBgra != null && gw >= 16 && gh >= 16)
+        {
+            double lumaSum = 0;
+            int samples = 0;
+            int x0 = (int)(gw * 0.65);
+            int stepX = Math.Max(1, (gw - x0) / 8);
+            int stepY = Math.Max(1, gh / 8);
+            for (int y = stepY / 2; y < gh; y += stepY)
+            {
+                for (int x = x0; x < gw; x += stepX)
+                {
+                    int idx = (y * gw + x) * 4;
+                    if (idx + 2 < glassBgra.Length)
+                    {
+                        lumaSum += 0.114 * glassBgra[idx] + 0.587 * glassBgra[idx + 1] + 0.299 * glassBgra[idx + 2];
+                        samples++;
+                    }
+                }
+            }
+            if (samples > 0)
+            {
+                double avgLuma = (lumaSum / samples) * 0.78; // account for readability scrim
+                bool isLightRight = avgLuma > 168.0;
+                if (_lastMotionVideoIsLightRight != isLightRight)
+                {
+                    _lastMotionVideoIsLightRight = isLightRight;
+                    Color prim = isLightRight ? Color.FromArgb(255, 16, 20, 32) : Colors.White;
+                    Color sec = isLightRight ? Color.FromArgb(220, 28, 34, 48) : Color.FromArgb(232, 255, 255, 255);
+                    LyricsView?.UpdateAdaptiveTextPalette(isLightRight, prim, sec);
                 }
             }
         }
@@ -2556,6 +2816,7 @@ public sealed partial class MainWindow : Window
         _motionVideoBlackSkipCount = 0;
         _motionVideoStreamUrl = "";
         _motionVideoIsHls = false;
+        _lastMotionVideoIsLightRight = null;
         if (_dynamicCoverVideoHost != null)
         {
             _dynamicCoverVideoHost.Opacity = 0;

@@ -88,11 +88,13 @@
                         </Canvas>
                     </Grid>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2.5" VerticalAlignment="Center" Height="14">
-                        <Border x:Name="CompactEq1" Width="2.5" Height="5" CornerRadius="1.2" VerticalAlignment="Bottom" Background="#FFA78BFA"/>
-                        <Border x:Name="CompactEq2" Width="2.5" Height="9" CornerRadius="1.2" VerticalAlignment="Bottom" Background="#FF38BDF8"/>
-                        <Border x:Name="CompactEq3" Width="2.5" Height="12" CornerRadius="1.2" VerticalAlignment="Bottom" Background="#FFF472B6"/>
-                        <Border x:Name="CompactEq4" Width="2.5" Height="6" CornerRadius="1.2" VerticalAlignment="Bottom" Background="#FFA78BFA"/>
+                    <StackPanel x:Name="CompactEqPanel" Grid.Column="2" Orientation="Horizontal" Spacing="2.5" VerticalAlignment="Center" Height="16">
+                        <Border x:Name="CompactEq1" Width="2.5" Height="5" CornerRadius="1.25" VerticalAlignment="Center" BorderThickness="0.6" BorderBrush="#66FFFFFF"/>
+                        <Border x:Name="CompactEq2" Width="2.5" Height="9" CornerRadius="1.25" VerticalAlignment="Center" BorderThickness="0.6" BorderBrush="#66FFFFFF"/>
+                        <Border x:Name="CompactEq3" Width="2.5" Height="13" CornerRadius="1.25" VerticalAlignment="Center" BorderThickness="0.6" BorderBrush="#66FFFFFF"/>
+                        <Border x:Name="CompactEq4" Width="2.5" Height="10" CornerRadius="1.25" VerticalAlignment="Center" BorderThickness="0.6" BorderBrush="#66FFFFFF"/>
+                        <Border x:Name="CompactEq5" Width="2.5" Height="7" CornerRadius="1.25" VerticalAlignment="Center" BorderThickness="0.6" BorderBrush="#66FFFFFF"/>
+                        <Border x:Name="CompactEq6" Width="2.5" Height="5" CornerRadius="1.25" VerticalAlignment="Center" BorderThickness="0.6" BorderBrush="#66FFFFFF"/>
                     </StackPanel>
                 </Grid>
 
@@ -104,7 +106,7 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Top Row: G3 Cover + Title/Artist + Equalizer + Return/Collapse/Close -->
+                    <!-- Top Row: G3 Cover + Title/Artist + Extended Liquid Glass Audio Wave (Right-click for Glass Menu) -->
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -114,30 +116,28 @@
                             <Border Width="44" Height="44" CornerRadius="12" local:AtriumContinuousCorners.Radius="12" Background="#28FFFFFF" BorderBrush="#38FFFFFF" BorderThickness="1">
                                 <Image x:Name="IslandThumb" Stretch="UniformToFill"/>
                             </Border>
-                            <StackPanel VerticalAlignment="Center" MaxWidth="195">
+                            <StackPanel VerticalAlignment="Center" MaxWidth="205">
                                 <TextBlock x:Name="IslandTitle" Text="Harder, Better, Faster, Stronger" FontSize="13.5" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock x:Name="IslandArtist" Text="Daft Punk" FontSize="11" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Spacing="2.5" VerticalAlignment="Center" Height="16" Margin="0,0,4,0">
-                                <Border x:Name="EqBar1" Width="3" Height="6" CornerRadius="1.5" VerticalAlignment="Bottom" Background="#FFA78BFA"/>
-                                <Border x:Name="EqBar2" Width="3" Height="10" CornerRadius="1.5" VerticalAlignment="Bottom" Background="#FF38BDF8"/>
-                                <Border x:Name="EqBar3" Width="3" Height="14" CornerRadius="1.5" VerticalAlignment="Bottom" Background="#FFF472B6"/>
-                                <Border x:Name="EqBar4" Width="3" Height="8" CornerRadius="1.5" VerticalAlignment="Bottom" Background="#FFA78BFA"/>
+                        <!-- Extended 10-Bar Liquid Glass Equalizer Wave -->
+                        <Border Grid.Column="1" VerticalAlignment="Center" Padding="8,4" CornerRadius="14"
+                                Background="#14FFFFFF" BorderBrush="#34FFFFFF" BorderThickness="0.8">
+                            <StackPanel x:Name="ExpandedEqPanel" Orientation="Horizontal" Spacing="3.5" VerticalAlignment="Center" Height="22">
+                                <Border x:Name="EqBar1" Width="3.5" Height="6" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
+                                <Border x:Name="EqBar2" Width="3.5" Height="11" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
+                                <Border x:Name="EqBar3" Width="3.5" Height="16" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
+                                <Border x:Name="EqBar4" Width="3.5" Height="20" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
+                                <Border x:Name="EqBar5" Width="3.5" Height="14" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
+                                <Border x:Name="EqBar6" Width="3.5" Height="18" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
+                                <Border x:Name="EqBar7" Width="3.5" Height="15" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
+                                <Border x:Name="EqBar8" Width="3.5" Height="10" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
+                                <Border x:Name="EqBar9" Width="3.5" Height="13" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
+                                <Border x:Name="EqBar10" Width="3.5" Height="7" CornerRadius="1.75" VerticalAlignment="Center" BorderThickness="0.7" BorderBrush="#78FFFFFF"/>
                             </StackPanel>
-
-                            <Button x:Name="BtnIslandShowMain" Content="&#xE8A7;" FontFamily="Segoe Fluent Icons"
-                                    ToolTipService.ToolTip="回到主窗口" Width="26" Height="26" Padding="0"
-                                    CornerRadius="13" Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="11"/>
-                            <Button x:Name="BtnIslandCollapse" Content="&#xE70E;" FontFamily="Segoe Fluent Icons"
-                                    ToolTipService.ToolTip="缩小为紧凑灵动岛" Width="26" Height="26" Padding="0"
-                                    CornerRadius="13" Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="10"/>
-                            <Button x:Name="BtnIslandClose" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
-                                    ToolTipService.ToolTip="关闭灵动岛" Width="26" Height="26" Padding="0"
-                                    CornerRadius="13" Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="10"/>
-                        </StackPanel>
+                        </Border>
                     </Grid>
 
                     <!-- Middle Row: Active Lyric Line -->
@@ -164,5 +164,52 @@
                 </Grid>
             </Grid>
         </local:LiquidGlassControl>
+
+        <!-- 3. Right-Click Liquid Glass Context Menu Overlay -->
+        <Grid x:Name="IslandContextMenuOverlay"
+              Visibility="Collapsed"
+              Background="#01000000"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Stretch">
+            <local:LiquidGlassControl x:Name="IslandContextMenuCard"
+                                      Preset="PopoverMenu"
+                                      DisableAutoSafePadding="True"
+                                      HorizontalAlignment="Left"
+                                      VerticalAlignment="Top"
+                                      Width="168"
+                                      GlassCornerRadius="16"
+                                      BlurAmount="2.4"
+                                      RefThickness="18"
+                                      TintOpacity="0.22"
+                                      Padding="6">
+                <StackPanel Spacing="2">
+                    <Button x:Name="CtxBtnShowMain" Style="{StaticResource SpinoraTopBarGlassItemStyle}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Height="30" Padding="10,0" Foreground="White" FontSize="12">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE8A7;" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="回到主窗口" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="CtxBtnToggleExpand" Style="{StaticResource SpinoraTopBarGlassItemStyle}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Height="30" Padding="10,0" Foreground="White" FontSize="12">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon x:Name="CtxIconToggleExpand" Glyph="&#xE70E;" FontSize="11" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="CtxTxtToggleExpand" Text="折叠灵动岛" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Border Height="1" Background="#22FFFFFF" Margin="6,2"/>
+                    <Button x:Name="CtxBtnCloseIsland" Style="{StaticResource SpinoraTopBarGlassItemStyle}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Height="30" Padding="10,0" Foreground="#FFFF9E9E" FontSize="12">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE711;" FontSize="11" Foreground="#FFFF9E9E" VerticalAlignment="Center"/>
+                            <TextBlock Text="关闭灵动岛" Foreground="#FFFF9E9E" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </local:LiquidGlassControl>
+        </Grid>
     </Grid>
 </Window>
