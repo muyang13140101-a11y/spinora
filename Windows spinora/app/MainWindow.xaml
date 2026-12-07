@@ -255,37 +255,16 @@
                     <TextBlock x:Name="BrandText" Text="AuraDisc" FontSize="14" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <!-- 5-Carrier Mode Switcher with Specular Liquid Glass Lens Pill (Full Width Tier) -->
-                <local:LiquidGlassControl x:Name="CarrierFullPill" GlassCornerRadius="17" BlurAmount="2.0" RefThickness="22" TintOpacity="0.08" Padding="4,3">
-                    <Grid>
-                        <Border x:Name="CarrierActivePill" Width="46" Height="28" CornerRadius="14"
-                                local:AtriumContinuousCorners.Radius="14"
-                                BorderThickness="1"
-                                HorizontalAlignment="Left" VerticalAlignment="Center">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#44FFFFFF" Offset="0.0"/>
-                                    <GradientStop Color="#18FFFFFF" Offset="0.48"/>
-                                    <GradientStop Color="#0BFFFFFF" Offset="1.0"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Border.BorderBrush>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#AAFFFFFF" Offset="0.0"/>
-                                    <GradientStop Color="#22FFFFFF" Offset="0.5"/>
-                                    <GradientStop Color="#58FFFFFF" Offset="1.0"/>
-                                </LinearGradientBrush>
-                            </Border.BorderBrush>
-                        </Border>
-                        <StackPanel x:Name="CarrierButtonsPanel" Orientation="Horizontal" Spacing="1">
-                            <Button x:Name="BtnCarrier0" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="CD" Tag="0" Height="28" Padding="10,0" CornerRadius="14" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
-                            <Button x:Name="BtnCarrier2" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="留声机" Tag="2" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
-                            <Button x:Name="BtnCarrier1" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="黑胶" Tag="1" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
-                            <Button x:Name="BtnCarrier3" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="磁带" Tag="3" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
-                            <Button x:Name="BtnCarrier4" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="动态封面" Tag="4" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
-                            <Button x:Name="BtnCarrier5" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="MV" Tag="5" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
-                        </StackPanel>
-                    </Grid>
+                <!-- 5-Carrier Mode Switcher (Clean Typography, Zero Capsule) -->
+                <local:LiquidGlassControl x:Name="CarrierFullPill" GlassCornerRadius="17" BlurAmount="2.0" RefThickness="22" TintOpacity="0.08" Padding="6,3">
+                    <StackPanel x:Name="CarrierButtonsPanel" Orientation="Horizontal" Spacing="2">
+                        <Button x:Name="BtnCarrier0" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="CD" Tag="0" Height="28" Padding="9,0" Foreground="White" FontSize="12" FontWeight="Bold"/>
+                        <Button x:Name="BtnCarrier2" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="留声机" Tag="2" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
+                        <Button x:Name="BtnCarrier1" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="黑胶" Tag="1" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
+                        <Button x:Name="BtnCarrier3" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="磁带" Tag="3" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
+                        <Button x:Name="BtnCarrier4" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="动态封面" Tag="4" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
+                        <Button x:Name="BtnCarrier5" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="MV" Tag="5" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
+                    </StackPanel>
                 </local:LiquidGlassControl>
 
                 <!-- 5-Carrier Compact Dropdown Pill (Tier 3: shown when w < 720) -->

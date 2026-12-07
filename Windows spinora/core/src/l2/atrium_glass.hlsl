@@ -84,7 +84,7 @@ float sdCorner(float2 q, float r, float a)
         return length(q);
     float n = length(q);
     float2 v = 0, derivative = 0;
-    [unroll] for (int i = 0; i < 2; ++i)
+    [unroll] for (int i = 0; i < 4; ++i)
     {
         v = q / n;
         float2 v2 = v * v;
@@ -231,15 +231,27 @@ float4 PSImpl(VSOut i, bool basic)
         shadowA = Shadow * exp(-dist * (0.85 + 0.30 * dist)) * edgeFade;
     }
 
-    float edgeDistance = ShapeDistance(px, true, basic);
-    float edgeGrad = max(length(float2(ddx_fine(edgeDistance), ddy_fine(edgeDistance))), 0.85);
-    float cov = d < -2.5 ? 1.0 : smoothstep(0.65 * edgeGrad, -0.65 * edgeGrad, edgeDistance);
+    // Exact unified SDF + 4x Rotated-Grid Super-Sampling (RGSS) on the boundary band
+    // eliminates curved-corner and hover-wave stair-stepping with zero interior cost.
+    float cov;
+    if (d <= -2.0) {
+        cov = 1.0;
+    } else if (d >= 2.0) {
+        cov = 0.0;
+    } else {
+        float aa = max(length(float2(ddx_fine(d), ddy_fine(d))), 1.0) * 0.62;
+        float c0 = smoothstep(aa, -aa, Dist(px + float2(-0.125, -0.375), basic));
+        float c1 = smoothstep(aa, -aa, Dist(px + float2( 0.375, -0.125), basic));
+        float c2 = smoothstep(aa, -aa, Dist(px + float2(-0.375,  0.125), basic));
+        float c3 = smoothstep(aa, -aa, Dist(px + float2( 0.125,  0.375), basic));
+        cov = 0.25 * (c0 + c1 + c2 + c3);
+    }
     float keep = saturate(1 - Fade);
     shadowA *= keep;
-    if (cov <= 0)
+    if (cov <= 0.001)
         return float4(0, 0, 0, shadowA);
 
-    float e = 0.5;
+    float e = 0.75;
     float2 g = float2(
         Dist(px + float2(e, 0), basic) - Dist(px - float2(e, 0), basic),
         Dist(px + float2(0, e), basic) - Dist(px - float2(0, e), basic));
@@ -307,7 +319,9 @@ float4 PSImpl(VSOut i, bool basic)
     // 3-component Specular Lighting with dynamic background + tint iridescent rim (no longer flat white!)
     float lit = saturate(dot(n, LightDir));
     float back = saturate(dot(n, -LightDir));
-    float rimLine = 1.0 - smoothstep(0.0, 2.1, depth);
+    // Dual-feathered specular ridge: softly ramps up inside the anti-aliased silhouette (0 -> 0.95px)
+    // and decays inward (0.95 -> 2.85px), eliminating high-contrast stair-stepping on curved arcs & flowing waves.
+    float rimLine = smoothstep(0.0, 0.95, depth) * (1.0 - smoothstep(0.95, 2.85, depth));
     float glow = saturate(1 - depth / max(effEdge * 1.6, 1.0));
     float3 rimTint = lerp(dynamicEnvRim, Tint.rgb, 0.48 * tintNonWhite);
     col += rimTint * (Highlight * rimLine * (0.22 + 0.78 * lit + 0.35 * back));
@@ -349,7 +363,7 @@ float4 PSBasic(VSOut i) : SV_Target
     if (Rotate != 0)
         return PSImpl(i, false);
     float boundary = min(min(px.x - Shape.x, Shape.z - px.x), min(px.y - Shape.y, Shape.w - px.y));
-    if (boundary <= max(Edge, 2))
+    if (boundary <= max(Edge, 4.0))
         return PSImpl(i, false);
     return PSImpl(i, true);
 }

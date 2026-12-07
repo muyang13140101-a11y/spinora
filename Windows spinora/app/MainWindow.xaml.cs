@@ -157,7 +157,6 @@ public sealed partial class MainWindow : Window
     private bool _dialogOpen;
     private Grid? _leftStageGrid;
     private Image? _dx12StageImage;
-    private Border? _carrierActivePill;
     private UIElement? _carrierFullPill;
     private UIElement? _carrierCompactPill;
     private TextBlock? _carrierCompactLabel;
@@ -452,7 +451,6 @@ public sealed partial class MainWindow : Window
         }
         _leftStageGrid = root.FindName("LeftStageGrid") as Grid;
         _dx12StageImage = root.FindName("Dx12StageImage") as Image;
-        _carrierActivePill = root.FindName("CarrierActivePill") as Border;
         _carrierFullPill = root.FindName("CarrierFullPill") as UIElement;
         _carrierCompactPill = root.FindName("CarrierCompactPill") as UIElement;
         _carrierCompactLabel = root.FindName("CarrierCompactLabel") as TextBlock;
@@ -3204,23 +3202,17 @@ public sealed partial class MainWindow : Window
             RenderStageFrame(0.016f);
         }
 
-        if (CarrierButtonsPanel != null && _carrierActivePill != null)
+        if (CarrierButtonsPanel != null)
         {
-            Button? targetBtn = null;
             foreach (var child in CarrierButtonsPanel.Children)
             {
                 if (child is Button b)
                 {
                     bool active = uint.TryParse(b.Tag?.ToString(), out uint bMode) && bMode == mode;
                     b.Foreground = new SolidColorBrush(active ? _currentPalette.AdaptiveTextPrimary : _currentPalette.AdaptiveTextSecondary);
-                    if (active) targetBtn = b;
+                    b.FontWeight = active ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal;
+                    b.Opacity = active ? 1.0 : 0.72;
                 }
-            }
-            if (targetBtn != null)
-            {
-                var pt = targetBtn.TransformToVisual(CarrierButtonsPanel).TransformPoint(new Point(0, 0));
-                _carrierActivePill.Width = targetBtn.ActualWidth;
-                SpringHelper.AnimateOffsetX(_carrierActivePill, (float)pt.X, 0.72f, 52);
             }
         }
     }
@@ -3661,12 +3653,6 @@ public sealed partial class MainWindow : Window
         {
             TitleBarGrid.RequestedTheme = targetTheme;
             ApplyAdaptiveForegroundTree(TitleBarGrid, primaryBrush, secondaryBrush);
-        }
-        if (_carrierActivePill != null)
-        {
-            _carrierActivePill.Background = new SolidColorBrush(pal.IsLightCover
-                ? Color.FromArgb(42, pal.DeepestColor.R, pal.DeepestColor.G, pal.DeepestColor.B)
-                : Color.FromArgb(56, 255, 255, 255));
         }
         if (_windowControlsPanel is FrameworkElement wcp)
         {
