@@ -1,45 +1,45 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360" role="img" aria-label="wynter-yaxley - Liquid Glass Ref · Atrium">
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="600" height="460" viewBox="0 0 600 460" role="img" aria-label="wynter-yaxley - Liquid Glass Ref · Atrium">
   <defs>
-    <!-- Realistic Ocean Depth Gradient (Transparent Top -> Sunlit Cyan -> Deep Abyssal Blue) -->
+    <!-- Deep Ocean Gradient (Seamless across x=0..600) -->
     <linearGradient id="oceanDepth" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%"   stop-color="#0D1117" stop-opacity="0"/>
-      <stop offset="10%"  stop-color="#0A3A5C" stop-opacity="0.78"/>
-      <stop offset="32%"  stop-color="#082B49" stop-opacity="0.93"/>
-      <stop offset="68%"  stop-color="#051B33" stop-opacity="0.98"/>
-      <stop offset="100%" stop-color="#030D1B" stop-opacity="1"/>
+      <stop offset="8%"   stop-color="#0B3B5E" stop-opacity="0.80"/>
+      <stop offset="28%"  stop-color="#072744" stop-opacity="0.94"/>
+      <stop offset="65%"  stop-color="#04152A" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#020916" stop-opacity="1"/>
     </linearGradient>
 
+    <!-- Uniform horizontal wave shimmer (seamless at x=0 and x=600) -->
     <linearGradient id="surfaceShimmer" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%"   stop-color="#38BDF8" stop-opacity="0.18"/>
-      <stop offset="25%"  stop-color="#7DD3FC" stop-opacity="0.48"/>
-      <stop offset="50%"  stop-color="#2DD4BF" stop-opacity="0.28"/>
-      <stop offset="75%"  stop-color="#7DD3FC" stop-opacity="0.48"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="0%"   stop-color="#38BDF8" stop-opacity="0.28"/>
+      <stop offset="25%"  stop-color="#7DD3FC" stop-opacity="0.46"/>
+      <stop offset="50%"  stop-color="#2DD4BF" stop-opacity="0.34"/>
+      <stop offset="75%"  stop-color="#7DD3FC" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.28"/>
     </linearGradient>
 
-    <linearGradient id="godRay" x1="0" y1="0" x2="0.2" y2="1">
-      <stop offset="0%"   stop-color="#BAE6FD" stop-opacity="0.24"/>
-      <stop offset="45%"  stop-color="#38BDF8" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#082F49" stop-opacity="0"/>
+    <linearGradient id="godRay" x1="0" y1="0" x2="0.18" y2="1">
+      <stop offset="0%"   stop-color="#BAE6FD" stop-opacity="0.22"/>
+      <stop offset="48%"  stop-color="#38BDF8" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#04152A" stop-opacity="0"/>
     </linearGradient>
 
     <linearGradient id="kelpGrad1" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0%"   stop-color="#042F2E"/>
-      <stop offset="60%"  stop-color="#0F766E" stop-opacity="0.78"/>
-      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.48"/>
+      <stop offset="0%"   stop-color="#032626"/>
+      <stop offset="60%"  stop-color="#0D6E68" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.52"/>
     </linearGradient>
     <linearGradient id="kelpGrad2" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0%"   stop-color="#06283D"/>
-      <stop offset="65%"  stop-color="#0E7490" stop-opacity="0.72"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.42"/>
+      <stop offset="0%"   stop-color="#052236"/>
+      <stop offset="65%"  stop-color="#0E7490" stop-opacity="0.76"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.45"/>
     </linearGradient>
 
-    <!-- Realistic Translucent Jellyfish Bell -->
     <radialGradient id="bellOuter" cx="50%" cy="30%" r="70%">
       <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0.42"/>
       <stop offset="35%"  stop-color="#2DD4BF"   stop-opacity="0.26"/>
       <stop offset="75%"  stop-color="#38BDF8"   stop-opacity="0.46"/>
-      <stop offset="100%" stop-color="#2DD4BF"   stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#2DD4BF"   stop-opacity="0.74"/>
     </radialGradient>
 
     <radialGradient id="bellCore" cx="50%" cy="48%" r="52%">
@@ -55,8 +55,8 @@
     </linearGradient>
 
     <linearGradient id="tentacleGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%"   stop-color="#2DD4BF"   stop-opacity="0.75"/>
-      <stop offset="60%"  stop-color="#38BDF8"   stop-opacity="0.32"/>
+      <stop offset="0%"   stop-color="#2DD4BF"   stop-opacity="0.78"/>
+      <stop offset="60%"  stop-color="#38BDF8"   stop-opacity="0.34"/>
       <stop offset="100%" stop-color="#38BDF8"   stop-opacity="0"/>
     </linearGradient>
 
@@ -71,7 +71,7 @@
     </clipPath>
 
     <filter id="rayBlur" x="-20%" y="-10%" width="140%" height="120%">
-      <feGaussianBlur stdDeviation="8"/>
+      <feGaussianBlur stdDeviation="9"/>
     </filter>
     <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
       <feGaussianBlur stdDeviation="5" result="b"/>
@@ -113,10 +113,10 @@
       .ten-5 { animation: tentSwayA 4.8s ease-in-out infinite -1.7s; transform-origin: 31px 15px; }
       .ten-6 { animation: tentSwayB 4.1s ease-in-out infinite -2.4s; transform-origin: 44px 12px; }
 
-      .bub1 { animation: bubbleUp 7.2s ease-in infinite; }
-      .bub2 { animation: bubbleUp 9.0s ease-in infinite -2.8s; }
-      .bub3 { animation: bubbleUp 6.4s ease-in infinite -4.2s; }
-      .bub4 { animation: bubbleUp 8.1s ease-in infinite -1.4s; }
+      .bub1 { animation: bubbleUp 7.5s ease-in infinite; }
+      .bub2 { animation: bubbleUp 9.2s ease-in infinite -2.8s; }
+      .bub3 { animation: bubbleUp 6.8s ease-in infinite -4.2s; }
+      .bub4 { animation: bubbleUp 8.4s ease-in infinite -1.4s; }
       .snow { animation: snowDrift 5.5s ease-in-out infinite; }
 
       .handle {
@@ -147,16 +147,16 @@
         50%      { transform: rotate(-4deg) skewX(-2deg); }
       }
       @keyframes swimLeft {
-        0%, 100% { transform: translate(285px, 154px) rotate(-3deg); }
-        25%      { transform: translate(327px, 130px) rotate(4deg); }
-        50%      { transform: translate(301px, 168px) rotate(1deg); }
-        75%      { transform: translate(247px, 138px) rotate(-5deg); }
+        0%, 100% { transform: translate(285px, 196px) rotate(-3deg); }
+        25%      { transform: translate(327px, 170px) rotate(4deg); }
+        50%      { transform: translate(301px, 214px) rotate(1deg); }
+        75%      { transform: translate(247px, 178px) rotate(-5deg); }
       }
       @keyframes swimRight {
-        0%, 100% { transform: translate(285px, 154px) rotate(3deg); }
-        25%      { transform: translate(243px, 134px) rotate(-4deg); }
-        50%      { transform: translate(269px, 169px) rotate(-1deg); }
-        75%      { transform: translate(323px, 130px) rotate(5deg); }
+        0%, 100% { transform: translate(285px, 196px) rotate(3deg); }
+        25%      { transform: translate(243px, 174px) rotate(-4deg); }
+        50%      { transform: translate(269px, 214px) rotate(-1deg); }
+        75%      { transform: translate(323px, 170px) rotate(5deg); }
       }
       @keyframes bellPropulse {
         0%, 100% { transform: scaleX(1.04) scaleY(0.95); }
@@ -169,80 +169,79 @@
         0%   { transform: translateY(0px) scale(0.7); opacity: 0; }
         20%  { opacity: 0.52; }
         85%  { opacity: 0.30; }
-        100% { transform: translateY(-250px) scale(1.15); opacity: 0; }
+        100% { transform: translateY(-330px) scale(1.15); opacity: 0; }
       }
       @keyframes snowDrift {
         0%, 100% { opacity: 0.18; transform: translateY(0px); }
-        50%      { opacity: 0.72; transform: translateY(-6px); }
+        50%      { opacity: 0.72; transform: translateY(-7px); }
       }
     </style>
   </defs>
 
-  <!-- Ocean Water Body -->
-  <rect x="0" y="34" width="600" height="326" fill="url(#oceanDepth)"/>
+  <!-- Deep Ocean Water Body -->
+  <rect x="0" y="34" width="600" height="426" fill="url(#oceanDepth)"/>
 
-  <!-- Layered Realistic Water Surface & Meniscus Highlights -->
-  <path class="surf-a" fill="#0A3A5C" fill-opacity="0.45" d="M0,36 C100,20 200,50 300,36 C400,22 500,48 600,36 C700,20 800,50 900,36 C1000,22 1100,48 1200,36 L1200,66 L0,66 Z"/>
-  <path class="surf-b" fill="url(#surfaceShimmer)" d="M0,42 C110,56 190,26 300,42 C410,56 490,26 600,42 C710,56 790,26 900,42 C1010,56 1090,26 1200,42 L1200,68 L0,68 Z"/>
-  <path class="surf-b" fill="none" stroke="#BAE6FD" stroke-opacity="0.45" stroke-width="1.3" d="M0,42 C110,56 190,26 300,42 C410,56 490,26 600,42 C710,56 790,26 900,42 C1010,56 1090,26 1200,42"/>
+  <!-- Seamless 600px-periodic Water Surface -->
+  <path class="surf-a" fill="#0B3B5E" fill-opacity="0.45" d="M0,36 C100,20 200,52 300,36 C400,20 500,52 600,36 C700,20 800,52 900,36 C1000,20 1100,52 1200,36 L1200,72 L0,72 Z"/>
+  <path class="surf-b" fill="url(#surfaceShimmer)" d="M0,42 C100,58 200,26 300,42 C400,58 500,26 600,42 C700,58 800,26 900,42 C1000,58 1100,26 1200,42 L1200,72 L0,72 Z"/>
+  <path class="surf-b" fill="none" stroke="#BAE6FD" stroke-opacity="0.48" stroke-width="1.4" d="M0,42 C100,58 200,26 300,42 C400,58 500,26 600,42 C700,58 800,26 900,42 C1000,58 1100,26 1200,42"/>
 
   <!-- Volumetric Underwater God Rays -->
   <g filter="url(#rayBlur)">
-    <polygon class="ray-a" points="65,36 165,36 250,360 110,360" fill="url(#godRay)"/>
-    <polygon class="ray-b" points="325,36 445,36 530,360 380,360" fill="url(#godRay)"/>
+    <polygon class="ray-a" points="70,36 175,36 270,460 120,460" fill="url(#godRay)"/>
+    <polygon class="ray-b" points="325,36 445,36 540,460 390,460" fill="url(#godRay)"/>
   </g>
 
   <!-- Swaying Seaweed / Kelp -->
-  <!-- Distant Seaweed / Kelp Silhouettes (Right Seabed) -->
-  <g opacity="0.45">
-    <path class="kelp-slow" fill="#06283D" d="M555,360 C568,298 540,252 558,195 C568,162 548,144 540,185 C530,235 550,295 535,360 Z"/>
-    <path class="kelp-med"  fill="#083344" d="M495,360 C482,308 508,264 490,216 C478,185 468,204 478,242 C490,285 468,320 476,360 Z"/>
+  <!-- Distant Deep Seaweed (Right Seabed) -->
+  <g opacity="0.48">
+    <path class="kelp-slow" fill="#05273B" d="M558,460 C572,382 542,322 562,250 C572,214 550,192 542,238 C530,305 554,380 536,460 Z"/>
+    <path class="kelp-med"  fill="#073142" d="M494,460 C478,395 508,338 486,278 C472,240 460,262 472,308 C486,362 460,410 470,460 Z"/>
+    <path class="kelp-slow" fill="#05273B" d="M118,460 C132,405 106,358 124,305 C134,278 120,265 110,295 C98,342 116,402 100,460 Z"/>
   </g>
   <!-- Foreground Translucent Swaying Kelp -->
-  <g opacity="0.72">
-    <path class="kelp-b" fill="url(#kelpGrad1)" d="M526,360 C542,302 510,258 532,208 C544,182 530,170 518,202 C500,248 526,300 506,360 Z"/>
-    <path class="kelp-a" fill="url(#kelpGrad2)" d="M452,360 C438,318 464,282 448,244 C438,220 426,230 436,260 C448,294 428,324 436,360 Z"/>
-    <path class="kelp-b" fill="url(#kelpGrad2)" d="M76,360 C88,322 64,292 80,258 C88,242 76,236 68,256 C56,286 74,320 60,360 Z"/>
+  <g opacity="0.78">
+    <path class="kelp-b" fill="url(#kelpGrad1)" d="M528,460 C546,388 510,330 534,268 C548,236 532,222 518,258 C498,316 528,386 506,460 Z"/>
+    <path class="kelp-a" fill="url(#kelpGrad2)" d="M452,460 C435,402 466,356 446,308 C434,280 420,292 432,328 C446,372 422,414 432,460 Z"/>
+    <path class="kelp-b" fill="url(#kelpGrad2)" d="M68,460 C82,412 56,374 74,330 C84,310 70,302 60,326 C46,364 66,408 50,460 Z"/>
   </g>
 
   <!-- Marine Snow & Rising Bubbles -->
-  <circle class="bub1" cx="115" cy="330" r="3.2" fill="none" stroke="#BAE6FD" stroke-width="1"/>
-  <circle class="bub2" cx="270" cy="342" r="2.2" fill="none" stroke="#7DD3FC" stroke-width="0.9"/>
-  <circle class="bub3" cx="425" cy="328" r="3.6" fill="none" stroke="#A5F3FC" stroke-width="1"/>
-  <circle class="bub4" cx="520" cy="340" r="2.0" fill="none" stroke="#67E8F9" stroke-width="0.9"/>
-  <circle class="snow" cx="185" cy="115" r="1.4" fill="#E0F2FE"/>
-  <circle class="snow" cx="465" cy="145" r="1.6" fill="#2DD4BF" style="animation-delay:-1.8s"/>
-  <circle class="snow" cx="225" cy="248" r="1.3" fill="#38BDF8" style="animation-delay:-3.1s"/>
-  <circle class="snow" cx="385" cy="215" r="1.5" fill="#E0F2FE" style="animation-delay:-0.9s"/>
+  <circle class="bub1" cx="115" cy="425" r="3.4" fill="none" stroke="#BAE6FD" stroke-width="1"/>
+  <circle class="bub2" cx="270" cy="438" r="2.3" fill="none" stroke="#7DD3FC" stroke-width="0.9"/>
+  <circle class="bub3" cx="425" cy="422" r="3.8" fill="none" stroke="#A5F3FC" stroke-width="1"/>
+  <circle class="bub4" cx="520" cy="435" r="2.1" fill="none" stroke="#67E8F9" stroke-width="0.9"/>
+  <circle class="snow" cx="185" cy="145" r="1.5" fill="#E0F2FE"/>
+  <circle class="snow" cx="465" cy="185" r="1.7" fill="#2DD4BF" style="animation-delay:-1.8s"/>
+  <circle class="snow" cx="225" cy="318" r="1.4" fill="#38BDF8" style="animation-delay:-3.1s"/>
+  <circle class="snow" cx="385" cy="265" r="1.6" fill="#E0F2FE" style="animation-delay:-0.9s"/>
 
   <!-- Realistic Bioluminescent Jellyfish -->
   <g class="jelly-swim">
-    <circle cx="0" cy="10" r="95" fill="url(#bioAura)"/>
+    <circle cx="0" cy="12" r="98" fill="url(#bioAura)"/>
 
     <!-- Fine Trailing Marginal Tentacles -->
     <g fill="none" stroke="url(#tentacleGrad)" stroke-linecap="round">
-      <path class="ten-1" d="M-44,12 C-54,48 -34,82 -48,118 C-56,142 -40,162 -46,178" stroke-width="1.3"/>
-      <path class="ten-2" d="M-31,15 C-39,54 -22,90 -34,128 C-40,152 -28,172 -32,188" stroke-width="1.5"/>
-      <path class="ten-3" d="M-19,17 C-25,58 -10,95 -22,135 C-26,158 -15,178 -18,194" stroke-width="1.4"/>
-      <path class="ten-4" d="M19,17  C26,58 10,95 22,135 C26,158 15,178 18,194" stroke-width="1.4"/>
-      <path class="ten-5" d="M31,15  C40,54 22,90 34,128 C40,152 28,172 32,188" stroke-width="1.5"/>
-      <path class="ten-6" d="M44,12  C54,48 34,82 48,118 C56,142 40,162 46,178" stroke-width="1.3"/>
+      <path class="ten-1" d="M-44,12 C-54,54 -34,94 -48,138 C-56,166 -40,190 -46,210" stroke-width="1.3"/>
+      <path class="ten-2" d="M-31,15 C-39,60 -22,102 -34,148 C-40,176 -28,200 -32,220" stroke-width="1.5"/>
+      <path class="ten-3" d="M-19,17 C-25,64 -10,108 -22,155 C-26,184 -15,208 -18,228" stroke-width="1.4"/>
+      <path class="ten-4" d="M19,17  C26,64 10,108 22,155 C26,184 15,208 18,228" stroke-width="1.4"/>
+      <path class="ten-5" d="M31,15  C40,60 22,102 34,148 C40,176 28,200 32,220" stroke-width="1.5"/>
+      <path class="ten-6" d="M44,12  C54,54 34,94 48,138 C56,166 40,190 46,210" stroke-width="1.3"/>
     </g>
 
-    <!-- Central Ruffled Oral Arms (Ribbon Curtains) -->
+    <!-- Central Ruffled Oral Arms -->
     <g fill="none" stroke="url(#oralArmGrad)" stroke-linecap="round">
-      <path class="arm-1" d="M-10,14 C-20,38 -2,60 -14,86 C-24,108 -6,128 -14,152" stroke-width="4.2"/>
-      <path class="arm-2" d="M0,15   C12,42 -12,68 4,96 C14,118 -4,140 2,164" stroke-width="4.8"/>
-      <path class="arm-3" d="M10,14  C22,38 4,60 16,86 C24,108 8,128 15,150" stroke-width="4.0"/>
+      <path class="arm-1" d="M-10,14 C-20,42 -2,68 -14,98 C-24,124 -6,148 -14,176" stroke-width="4.2"/>
+      <path class="arm-2" d="M0,15   C12,46 -12,76 4,108 C14,134 -4,160 2,188" stroke-width="4.8"/>
+      <path class="arm-3" d="M10,14  C22,42 4,68 16,98 C24,124 8,148 15,174" stroke-width="4.0"/>
     </g>
 
     <!-- Pulsing Bioluminescent Bell -->
     <g class="jelly-bell">
-      <!-- Outer Organic Scalloped Dome -->
       <path d="M-54,14 C-56,-34 -34,-66 0,-66 C34,-66 56,-34 54,14 C44,21 36,12 27,19 C18,24 10,15 0,21 C-10,15 -18,24 -27,19 C-36,12 -44,21 -54,14 Z"
             fill="url(#bellOuter)" stroke="#2DD4BF" stroke-opacity="0.72" stroke-width="1.4" filter="url(#softGlow)"/>
 
-      <!-- Radial Gastrovascular Bell Ribs -->
       <g fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.1">
         <path d="M0,-62 C-26,-52 -42,-24 -42,13"/>
         <path d="M0,-62 C-12,-50 -20,-22 -20,16"/>
@@ -250,17 +249,14 @@
         <path d="M0,-62 C26,-52 42,-24 42,13"/>
       </g>
 
-      <!-- Inner Glowing Nucleus + Embedded GitHub Avatar -->
       <circle cx="0" cy="-10" r="34" fill="url(#bellCore)"/>
       <image href="data:image/jpeg;base64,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" x="-28" y="-38" width="56" height="56" opacity="0.92" clip-path="url(#avatarClip)" preserveAspectRatio="xMidYMid slice"/>
       <circle cx="0" cy="-10" r="28.5" fill="none" stroke="#2DD4BF" stroke-opacity="0.72" stroke-width="1.5"/>
-
-      <!-- Liquid Wet Dome Specular Highlight -->
       <ellipse cx="-18" cy="-42" rx="17" ry="6.5" fill="#FFFFFF" fill-opacity="0.34" transform="rotate(-24 -18 -42)"/>
     </g>
 
     <!-- Floating Caption -->
-    <text x="0" y="102" text-anchor="middle" class="handle" filter="url(#softGlow)">@wynter-yaxley</text>
-    <text x="0" y="120" text-anchor="middle" class="role">Liquid Glass Ref · Atrium</text>
+    <text x="0" y="108" text-anchor="middle" class="handle" filter="url(#softGlow)">@wynter-yaxley</text>
+    <text x="0" y="126" text-anchor="middle" class="role">Liquid Glass Ref · Atrium</text>
   </g>
 </svg>

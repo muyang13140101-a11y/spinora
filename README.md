@@ -232,10 +232,6 @@ Licensed under the [MIT License](./LICENSE) (OSI-approved, no dual commercial li
 
 <div align="center">
 
-### 🌊 Deep Sea Credits · Click a Jellyfish to Visit GitHub
-
-<sub>Bioluminescent jellyfish drifting freely in the Spinora ocean — click either jellyfish to open their GitHub profile</sub>
-
-<p align="center"><a href="https://github.com/muyang13140101-a11y" title="Visit @muyang13140101-a11y on GitHub"><img src="./assets/ocean-left-muyang.svg" width="49.5%" alt="@muyang13140101-a11y - Creator of Spinora" /></a><a href="https://github.com/wynter-yaxley" title="Visit @wynter-yaxley on GitHub (Atrium Desktop)"><img src="./assets/ocean-right-wynter.svg" width="49.5%" alt="@wynter-yaxley - Atrium Desktop Liquid Glass Reference" /></a></p>
+<p align="center"><a href="https://github.com/muyang13140101-a11y" title="Visit @muyang13140101-a11y on GitHub"><img src="./assets/ocean-left-muyang.svg" width="50%" alt="@muyang13140101-a11y - Creator of Spinora" /></a><a href="https://github.com/wynter-yaxley" title="Visit @wynter-yaxley on GitHub (Atrium Desktop)"><img src="./assets/ocean-right-wynter.svg" width="50%" alt="@wynter-yaxley - Atrium Desktop Liquid Glass Reference" /></a></p>
 
 </div>
