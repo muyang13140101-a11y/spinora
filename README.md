@@ -53,7 +53,7 @@ Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** �
   <img src="https://img.shields.io/badge/Kugou%20%2F%20Local%20%2F%20Web%20Players-4F46E5?style=flat-square" alt="Local and Web Players" />
 </p>
 
----
+<img src="./assets/wave-divider.svg" width="100%" alt="" />
 
 ## 🖼️ Live Preview Gallery
 
@@ -102,7 +102,7 @@ Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** �
   </tr>
 </table>
 
----
+<img src="./assets/wave-divider.svg" width="100%" alt="" />
 
 ## ✨ Features
 
@@ -259,22 +259,10 @@ Licensed under the [MIT License](./LICENSE) (OSI-approved, no dual commercial li
 
 <div align="center">
 
-### 🌊 Creators & Reference Contributors
+### 🌊 Deep Sea Credits · Click a Jellyfish to Visit GitHub
 
-<sub>Click any floating avatar to visit their GitHub profile</sub>
+<sub>Bioluminescent jellyfish drifting freely in the Spinora ocean — click either jellyfish to open their GitHub profile</sub>
 
-<br /><br />
-
-<a href="https://github.com/muyang13140101-a11y" title="Visit @muyang13140101-a11y on GitHub">
-  <img src="./assets/credits-muyang.svg" width="230" alt="@muyang13140101-a11y - Creator of Spinora" />
-</a>
-&nbsp;&nbsp;&nbsp;&nbsp;
-<a href="https://github.com/wynter-yaxley" title="Visit @wynter-yaxley on GitHub (Atrium Desktop)">
-  <img src="./assets/credits-wynter.svg" width="230" alt="@wynter-yaxley - Atrium Desktop Liquid Glass Reference" />
-</a>
-
-<br />
-
-<img src="./assets/footer-wave.svg" width="100%" alt="Flowing Liquid Wave Footer" />
+<p align="center"><a href="https://github.com/muyang13140101-a11y" title="Visit @muyang13140101-a11y on GitHub"><img src="./assets/ocean-left-muyang.svg" width="49.5%" alt="@muyang13140101-a11y - Creator of Spinora" /></a><a href="https://github.com/wynter-yaxley" title="Visit @wynter-yaxley on GitHub (Atrium Desktop)"><img src="./assets/ocean-right-wynter.svg" width="49.5%" alt="@wynter-yaxley - Atrium Desktop Liquid Glass Reference" /></a></p>
 
 </div>
