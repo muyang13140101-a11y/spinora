@@ -1554,7 +1554,7 @@ dependencies = [
 
 [[package]]
 name = "spinora_core"
-version = "4.0.0-alpha.1"
+version = "4.0.1"
 dependencies = [
  "base64 0.22.1",
  "bytemuck",
