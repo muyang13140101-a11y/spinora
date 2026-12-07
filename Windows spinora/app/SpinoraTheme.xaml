@@ -280,4 +280,79 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- Pure Liquid Glass Top-Bar Item Style: eliminates WinUI's flat muddy grey hover capsule -->
+    <Style x:Key="SpinoraTopBarGlassItemStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="#D8FFFFFF"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="GlassHoverBorder.Opacity" Value="1"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="#FFFFFFFF"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="GlassHoverBorder.Opacity" Value="1"/>
+                                        <Setter Target="GlassPressedOverlay.Opacity" Value="1"/>
+                                        <Setter Target="ContentPresenter.Foreground" Value="#FFFFFFFF"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="ContentPresenter.Opacity" Value="0.4"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+
+                        <!-- Subtle luminous crystal sheen on hover (zero flat grey!) -->
+                        <Border x:Name="GlassHoverBorder"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                BorderThickness="1"
+                                Opacity="0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#22FFFFFF" Offset="0.0"/>
+                                    <GradientStop Color="#0AFFFFFF" Offset="0.55"/>
+                                    <GradientStop Color="#04FFFFFF" Offset="1.0"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#58FFFFFF" Offset="0.0"/>
+                                    <GradientStop Color="#14FFFFFF" Offset="0.5"/>
+                                    <GradientStop Color="#30FFFFFF" Offset="1.0"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                        </Border>
+
+                        <Border x:Name="GlassPressedOverlay"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Background="#18FFFFFF"
+                                Opacity="0"/>
+
+                        <ContentPresenter x:Name="ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Padding="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

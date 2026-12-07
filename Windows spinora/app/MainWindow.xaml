@@ -255,26 +255,42 @@
                     <TextBlock x:Name="BrandText" Text="AuraDisc" FontSize="14" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <!-- 5-Carrier Mode Switcher with Sliding Spring Pill (Full Width Tier) -->
+                <!-- 5-Carrier Mode Switcher with Specular Liquid Glass Lens Pill (Full Width Tier) -->
                 <local:LiquidGlassControl x:Name="CarrierFullPill" GlassCornerRadius="17" BlurAmount="2.0" RefThickness="22" TintOpacity="0.08" Padding="4,3">
                     <Grid>
                         <Border x:Name="CarrierActivePill" Width="46" Height="28" CornerRadius="14"
                                 local:AtriumContinuousCorners.Radius="14"
-                                Background="#38FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                BorderThickness="1"
+                                HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#44FFFFFF" Offset="0.0"/>
+                                    <GradientStop Color="#18FFFFFF" Offset="0.48"/>
+                                    <GradientStop Color="#0BFFFFFF" Offset="1.0"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#AAFFFFFF" Offset="0.0"/>
+                                    <GradientStop Color="#22FFFFFF" Offset="0.5"/>
+                                    <GradientStop Color="#58FFFFFF" Offset="1.0"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                        </Border>
                         <StackPanel x:Name="CarrierButtonsPanel" Orientation="Horizontal" Spacing="1">
-                            <Button x:Name="BtnCarrier0" Content="CD" Tag="0" Height="28" Padding="10,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
-                            <Button x:Name="BtnCarrier2" Content="留声机" Tag="2" Height="28" Padding="9,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="12"/>
-                            <Button x:Name="BtnCarrier1" Content="黑胶" Tag="1" Height="28" Padding="9,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="12"/>
-                            <Button x:Name="BtnCarrier3" Content="磁带" Tag="3" Height="28" Padding="9,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="12"/>
-                            <Button x:Name="BtnCarrier4" Content="动态封面" Tag="4" Height="28" Padding="9,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="12"/>
-                            <Button x:Name="BtnCarrier5" Content="MV" Tag="5" Height="28" Padding="9,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="12"/>
+                            <Button x:Name="BtnCarrier0" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="CD" Tag="0" Height="28" Padding="10,0" CornerRadius="14" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                            <Button x:Name="BtnCarrier2" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="留声机" Tag="2" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
+                            <Button x:Name="BtnCarrier1" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="黑胶" Tag="1" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
+                            <Button x:Name="BtnCarrier3" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="磁带" Tag="3" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
+                            <Button x:Name="BtnCarrier4" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="动态封面" Tag="4" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
+                            <Button x:Name="BtnCarrier5" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="MV" Tag="5" Height="28" Padding="9,0" CornerRadius="14" Foreground="#CCFFFFFF" FontSize="12"/>
                         </StackPanel>
                     </Grid>
                 </local:LiquidGlassControl>
 
                 <!-- 5-Carrier Compact Dropdown Pill (Tier 3: shown when w < 720) -->
                 <local:LiquidGlassControl x:Name="CarrierCompactPill" Visibility="Collapsed" GlassCornerRadius="17" BlurAmount="2.0" RefThickness="22" TintOpacity="0.10" Padding="4,3">
-                    <Button x:Name="BtnCarrierCompact" Height="28" Padding="12,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="White" ToolTipService.ToolTip="切换播放载体模式">
+                    <Button x:Name="BtnCarrierCompact" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Height="28" Padding="12,0" CornerRadius="14" Foreground="White" ToolTipService.ToolTip="切换播放载体模式">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <TextBlock x:Name="CarrierCompactLabel" Text="CD" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <FontIcon Glyph="&#xE70D;" FontSize="10" VerticalAlignment="Center"/>
@@ -285,10 +301,11 @@
                 <!-- Status Badge (Click to pop out Pure Liquid Glass Music Source Switcher!) -->
                 <local:LiquidGlassControl x:Name="StatusBadgePill" EnableHoverWave="True" DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="17" BlurAmount="1.9" RefThickness="20" TintOpacity="0.08" Height="34">
                     <Button x:Name="BtnStatusBadge"
+                            Style="{StaticResource SpinoraTopBarGlassItemStyle}"
                             ToolTipService.ToolTip="点击切换监听的音乐软件（已自动屏蔽微信视频号与非音乐视频）"
                             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                             HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                            Background="Transparent" BorderThickness="0" CornerRadius="17" Padding="14,0" Height="34">
+                            CornerRadius="17" Padding="14,0" Height="34">
                         <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="#FFFBBF24" VerticalAlignment="Center"/>
                             <TextBlock x:Name="StatusBadgeText" Text="待机 · 请播放音乐" FontSize="11.5" Foreground="#F0FFFFFF" VerticalAlignment="Center"/>
@@ -299,10 +316,10 @@
                 <!-- 4 Feature Pills (Full Width Mode) -->
                 <local:LiquidGlassControl x:Name="FeatureButtonsPill" EnableHoverWave="True" GlassCornerRadius="17" BlurAmount="1.9" RefThickness="20" TintOpacity="0.08" Padding="4,3">
                     <StackPanel Orientation="Horizontal" Spacing="1">
-                        <Button x:Name="BtnOpenGiftBox" Content="礼物盒" Height="28" Padding="9,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12"/>
-                        <Button x:Name="BtnOpenSongShare" Content="分享歌曲" Height="28" Padding="9,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12"/>
-                        <Button x:Name="BtnOpenPlaylists" Content="我的歌单" Height="28" Padding="9,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12"/>
-                        <Button x:Name="BtnOpenSettings" Content="设置" Height="28" Padding="9,0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12"/>
+                        <Button x:Name="BtnOpenGiftBox" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="礼物盒" Height="28" Padding="9,0" CornerRadius="14" Foreground="White" FontSize="12"/>
+                        <Button x:Name="BtnOpenSongShare" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="分享歌曲" Height="28" Padding="9,0" CornerRadius="14" Foreground="White" FontSize="12"/>
+                        <Button x:Name="BtnOpenPlaylists" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="我的歌单" Height="28" Padding="9,0" CornerRadius="14" Foreground="White" FontSize="12"/>
+                        <Button x:Name="BtnOpenSettings" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="设置" Height="28" Padding="9,0" CornerRadius="14" Foreground="White" FontSize="12"/>
                     </StackPanel>
                 </local:LiquidGlassControl>
 
