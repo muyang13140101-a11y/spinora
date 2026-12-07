@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="72" viewBox="0 0 1200 72" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="ocean1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="ocean2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.16"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.16"/>
+    </linearGradient>
+    <style>
+      .w1 { animation: drift1 9s linear infinite; }
+      .w2 { animation: drift2 6.5s linear infinite; }
+      @keyframes drift1 {
+        0%   { transform: translateX(0px); }
+        100% { transform: translateX(-600px); }
+      }
+      @keyframes drift2 {
+        0%   { transform: translateX(-600px); }
+        100% { transform: translateX(0px); }
+      }
+    </style>
+  </defs>
+  <path class="w1" fill="url(#ocean2)" d="M0 32 Q150 6 300 32 T600 32 T900 32 T1200 32 T1500 32 T1800 32 L1800 72 L0 72 Z"/>
+  <path class="w2" fill="url(#ocean1)" d="M0 40 Q150 62 300 40 T600 40 T900 40 T1200 40 T1500 40 T1800 40 L1800 72 L0 72 Z"/>
+</svg>

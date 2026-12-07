@@ -254,3 +254,27 @@ This program will not transfer any information to other networked systems unless
 ## 📄 License
 
 Licensed under the [MIT License](./LICENSE) (OSI-approved, no dual commercial licensing).
+
+---
+
+<div align="center">
+
+### 🌊 Creators & Reference Contributors
+
+<sub>Click any floating avatar to visit their GitHub profile</sub>
+
+<br /><br />
+
+<a href="https://github.com/muyang13140101-a11y" title="Visit @muyang13140101-a11y on GitHub">
+  <img src="./assets/credits-muyang.svg" width="230" alt="@muyang13140101-a11y - Creator of Spinora" />
+</a>
+&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="https://github.com/wynter-yaxley" title="Visit @wynter-yaxley on GitHub (Atrium Desktop)">
+  <img src="./assets/credits-wynter.svg" width="230" alt="@wynter-yaxley - Atrium Desktop Liquid Glass Reference" />
+</a>
+
+<br />
+
+<img src="./assets/footer-wave.svg" width="100%" alt="Flowing Liquid Wave Footer" />
+
+</div>

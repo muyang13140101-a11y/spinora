@@ -1,0 +1,113 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="240" height="170" viewBox="0 0 240 170" role="img" aria-label="muyang13140101-a11y - Creator · Spinora">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1220" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#131C31" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.30"/>
+    </linearGradient>
+    <linearGradient id="waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.22"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect x="2" y="2" width="236" height="166" rx="22" ry="22"/>
+    </clipPath>
+    <clipPath id="avatarClip">
+      <circle cx="120" cy="64" r="36"/>
+    </clipPath>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <style>
+      .float-group {
+        animation: waterFloat 4.6s ease-in-out infinite;
+        animation-delay: 0s;
+        transform-origin: 120px 64px;
+      }
+      .ripple-1 {
+        animation: rippleOut 3.8s ease-out infinite;
+        animation-delay: 0s;
+        transform-origin: 120px 64px;
+      }
+      .ripple-2 {
+        animation: rippleOut 3.8s ease-out infinite;
+        animation-delay: calc(0s + 1.9s);
+        transform-origin: 120px 64px;
+      }
+      .wave-back {
+        animation: waveSlide 6.5s linear infinite;
+      }
+      .wave-front {
+        animation: waveSlideReverse 4.8s linear infinite;
+      }
+      .handle-text {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        fill: #F8FAFC;
+      }
+      .role-text {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 11px;
+        font-weight: 500;
+        fill: #94A3B8;
+      }
+      @keyframes waterFloat {
+        0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+        25%      { transform: translate(2.5px, -5.5px) rotate(1.4deg); }
+        50%      { transform: translate(0px, -2px) rotate(-0.8deg); }
+        75%      { transform: translate(-2.5px, -6px) rotate(-1.5deg); }
+      }
+      @keyframes rippleOut {
+        0%   { transform: scale(0.95); opacity: 0.65; }
+        100% { transform: scale(1.42); opacity: 0; }
+      }
+      @keyframes waveSlide {
+        0%   { transform: translateX(0px); }
+        100% { transform: translateX(-240px); }
+      }
+      @keyframes waveSlideReverse {
+        0%   { transform: translateX(-240px); }
+        100% { transform: translateX(0px); }
+      }
+    </style>
+  </defs>
+
+  <!-- Glass Card Base -->
+  <rect x="2" y="2" width="236" height="166" rx="22" ry="22" fill="url(#bgGrad)" stroke="url(#ringGrad)" stroke-opacity="0.45" stroke-width="1.2"/>
+
+  <!-- Animated Flowing Water Waves -->
+  <g clip-path="url(#cardClip)">
+    <path class="wave-back" fill="url(#waveGrad2)" d="M0 112 Q60 98 120 112 T240 112 T360 112 T480 112 L480 175 L0 175 Z"/>
+    <path class="wave-front" fill="url(#waveGrad1)" d="M0 120 Q60 132 120 120 T240 120 T360 120 T480 120 L480 175 L0 175 Z"/>
+  </g>
+
+  <!-- Water Ripples around Avatar -->
+  <circle class="ripple-1" cx="120" cy="64" r="38" fill="none" stroke="url(#ringGrad)" stroke-width="1.6"/>
+  <circle class="ripple-2" cx="120" cy="64" r="38" fill="none" stroke="url(#ringGrad)" stroke-width="1.2"/>
+
+  <!-- Floating Avatar Bubble -->
+  <g class="float-group">
+    <circle cx="120" cy="64" r="39" fill="none" stroke="url(#ringGrad)" stroke-width="2.4" filter="url(#softGlow)"/>
+    <image href="data:image/jpeg;base64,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" x="84" y="28" width="72" height="72" clip-path="url(#avatarClip)" preserveAspectRatio="xMidYMid slice"/>
+    <!-- Liquid Glass Specular Highlight -->
+    <ellipse cx="107" cy="43" rx="13" ry="6" fill="#FFFFFF" fill-opacity="0.28" transform="rotate(-28 107 43)"/>
+  </g>
+
+  <!-- Labels -->
+  <text x="120" y="132" text-anchor="middle" class="handle-text">@muyang13140101-a11y</text>
+  <text x="120" y="150" text-anchor="middle" class="role-text">Creator · Spinora</text>
+</svg>
