@@ -55,21 +55,49 @@ Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** �
 
 ---
 
-## 🖼️ Live Preview
+## 🖼️ Live Preview Gallery
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="./assets/screenshots/preview-cd.png" alt="Liquid Glass HUD Mode" width="100%" />
+      <img src="./assets/screenshots/preview-gramophone.png" alt="3D Brass Gramophone Mode" width="100%" />
       <br />
-      <b>Liquid Glass HUD & Real-Time Control Stage</b><br />
-      <sub>Adaptive refraction glass pills, instant 5-mode switcher, live SMTC badge, and translucent player deck.</sub>
+      <b>📯 Brass Gramophone</b><br />
+      <sub>Vintage horn geometry, warm wooden plinth, metallic PBR shading & synced lyrics.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="./assets/screenshots/preview-immersion.png" alt="Pure Immersive Lyrics Stage" width="100%" />
+      <img src="./assets/screenshots/preview-vinyl.png" alt="3D Hi-Fi Vinyl Turntable Mode" width="100%" />
       <br />
-      <b>Auto-Hide Immersive Stage</b><br />
-      <sub>Controls gently fade away for a distraction-free 3D disc + full-bleed synced lyrics showcase.</sub>
+      <b>⚫ Hi-Fi Vinyl Turntable</b><br />
+      <sub>Translucent acrylic dust cover, tonearm physics, strobe platter & optical-blur lyrics.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/preview-cassette.png" alt="3D Dual-Reel Cassette Deck Mode" width="100%" />
+      <br />
+      <b>📼 Dual-Reel Cassette Deck</b><br />
+      <sub>Translucent retro cassette shell with synchronized dual reels & live album artwork window.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/preview-share-poster.png" alt="Share Card Studio & Lossless Cover Export" width="100%" />
+      <br />
+      <b>🎨 Share Card Studio</b><br />
+      <sub>Lossless 1400×1400 cover export, multi-platform track links, copy templates & share poster studio.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/preview-cd.png" alt="Liquid Glass HUD Mode" width="100%" />
+      <br />
+      <b>🫧 Liquid Glass HUD</b><br />
+      <sub>Atrium real-time refraction glass pills, instant 5-mode switcher & translucent player deck.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/preview-immersion.png" alt="Auto-Hide Immersive Stage" width="100%" />
+      <br />
+      <b>✨ Auto-Hide Immersive Stage</b><br />
+      <sub>Controls gently fade out for a distraction-free 3D disc + full-bleed lyrics showcase.</sub>
     </td>
   </tr>
 </table>
