@@ -77,6 +77,7 @@ public partial class App : Application
         }
 
         var hwnd = WindowNative.GetWindowHandle(_mainWindow);
+        AppIconManager.ApplyToWindow(hwnd);
         _tray = new TrayIconService(
             hwnd,
             onShow: () => _mainWindow.DispatcherQueue.TryEnqueue(() => _mainWindow.Activate()),
@@ -86,6 +87,18 @@ public partial class App : Application
                 _tray?.Dispose();
                 Environment.Exit(0);
             });
+        AppIconManager.IconChanged += () =>
+        {
+            _mainWindow?.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (_mainWindow != null)
+                {
+                    var h = WindowNative.GetWindowHandle(_mainWindow);
+                    AppIconManager.ApplyToWindow(h);
+                }
+                _tray?.UpdateIcon(AppIconManager.GetActiveIcoPath());
+            });
+        };
     }
 
     public void ToggleIsland(string title, string artist, bool isPlaying = false, long posMs = 0, long durMs = 0, ImageSource? thumb = null, string activeLyric = "")

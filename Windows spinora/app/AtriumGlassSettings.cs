@@ -119,6 +119,8 @@ public static class AtriumGlassSettings
     public static string MotionCoverSource { get; set; } = "auto"; // "auto" | "apple_only" | "tidal_only" | "static_only"
     public static bool MotionCoverExpandTall { get; set; }         // false = Scheme A 1:1 golden crop, true = full 3:4 tall expand
     public static string CoverCacheDir { get; set; } = "";         // empty = default %LOCALAPPDATA%\SpinoraNative\Cache\Covers
+    public static string AppIconId { get; set; } = "cd";            // "cd" | "cd_case" | "gramophone" | "cassette" | "custom"
+    public static string CustomAppIconPath { get; set; } = "";
     public static event Action? MotionCoverSettingsChanged;
     public static void NotifyMotionCoverSettingsChanged() => MotionCoverSettingsChanged?.Invoke();
 
@@ -220,6 +222,10 @@ public static class AtriumGlassSettings
                 MotionCoverExpandTall = mce.GetBoolean();
             if (r.TryGetProperty("cover_cache_dir", out var ccd) && ccd.GetString() is { } ccds)
                 CoverCacheDir = ccds.Trim();
+            if (r.TryGetProperty("app_icon_id", out var aid) && aid.GetString() is { } aids && !string.IsNullOrWhiteSpace(aids))
+                AppIconId = aids.Trim();
+            if (r.TryGetProperty("app_icon_custom_path", out var aicp) && aicp.GetString() is { } aicps)
+                CustomAppIconPath = aicps.Trim();
 
             ApplyLive(mainMat);
             ApplyPlayerCardLive(cardMat);

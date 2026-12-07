@@ -14,6 +14,7 @@ internal sealed class TrayIconService : IDisposable
     private const int WmCommand = 0x0111;
 
     private const uint NimAdd = 0x00000000;
+    private const uint NimModify = 0x00000001;
     private const uint NimDelete = 0x00000002;
     private const uint NifMessage = 0x00000001;
     private const uint NifIcon = 0x00000002;
@@ -31,6 +32,7 @@ internal sealed class TrayIconService : IDisposable
     private readonly Action _onExit;
     private readonly WndProcDelegate _wndProcDelegate;
     private readonly IntPtr _prevWndProc;
+    private IntPtr _customHIcon = IntPtr.Zero;
     private bool _added;
 
     private delegate IntPtr WndProcDelegate(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -72,6 +74,9 @@ internal sealed class TrayIconService : IDisposable
     private static extern IntPtr LoadIconW(IntPtr hInstance, IntPtr lpIconName);
 
     [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr hIcon);
+
+    [DllImport("user32.dll")]
     private static extern IntPtr CreatePopupMenu();
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -105,6 +110,16 @@ internal sealed class TrayIconService : IDisposable
         _wndProcDelegate = SubclassWndProc;
         _prevWndProc = SetWindowLongPtr(_hwnd, -4, Marshal.GetFunctionPointerForDelegate(_wndProcDelegate));
 
+        IntPtr initialIcon = AppIconManager.LoadHIconFromFile(AppIconManager.GetActiveIcoPath(), 32);
+        if (initialIcon != IntPtr.Zero)
+        {
+            _customHIcon = initialIcon;
+        }
+        else
+        {
+            initialIcon = LoadIconW(IntPtr.Zero, (IntPtr)32512); // IDI_APPLICATION fallback
+        }
+
         var nid = new NotifyIconData
         {
             cbSize = Marshal.SizeOf<NotifyIconData>(),
@@ -112,10 +127,35 @@ internal sealed class TrayIconService : IDisposable
             uID = 1,
             uFlags = NifMessage | NifIcon | NifTip,
             uCallbackMessage = WmTrayCallback,
-            hIcon = LoadIconW(IntPtr.Zero, (IntPtr)32512), // IDI_APPLICATION
-            szTip = "Spinora · 3D Music Visualizer (Native)",
+            hIcon = initialIcon,
+            szTip = "AuraDisc · 3D Music Visualizer (Native)",
         };
         _added = Shell_NotifyIconW(NimAdd, ref nid);
+    }
+
+    public void UpdateIcon(string? icoPath)
+    {
+        if (!_added) return;
+        IntPtr nextIcon = AppIconManager.LoadHIconFromFile(icoPath, 32);
+        if (nextIcon == IntPtr.Zero) return;
+
+        var nid = new NotifyIconData
+        {
+            cbSize = Marshal.SizeOf<NotifyIconData>(),
+            hWnd = _hwnd,
+            uID = 1,
+            uFlags = NifIcon,
+            hIcon = nextIcon,
+        };
+        if (Shell_NotifyIconW(NimModify, ref nid))
+        {
+            if (_customHIcon != IntPtr.Zero) DestroyIcon(_customHIcon);
+            _customHIcon = nextIcon;
+        }
+        else
+        {
+            DestroyIcon(nextIcon);
+        }
     }
 
     private IntPtr SubclassWndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
@@ -183,6 +223,11 @@ internal sealed class TrayIconService : IDisposable
             };
             Shell_NotifyIconW(NimDelete, ref nid);
             _added = false;
+        }
+        if (_customHIcon != IntPtr.Zero)
+        {
+            DestroyIcon(_customHIcon);
+            _customHIcon = IntPtr.Zero;
         }
     }
 }

@@ -4,6 +4,7 @@
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>
     <RootNamespace>SpinoraNative</RootNamespace>
+    <ApplicationIcon>Assets\Icons\icon_cd.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -25,6 +26,7 @@
 
   <ItemGroup>
     <None Include="*.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets\Icons\*.*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\core\target\release\spinora_core.dll" Condition="Exists('..\core\target\release\spinora_core.dll')">
       <Link>spinora_core.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

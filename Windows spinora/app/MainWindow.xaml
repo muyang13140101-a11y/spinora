@@ -250,17 +250,9 @@
 
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <!-- Brand -->
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,4,0">
-                    <Ellipse Width="20" Height="20">
-                        <Ellipse.Fill>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#FFA78BFA" Offset="0"/>
-                                <GradientStop Color="#FF38BDF8" Offset="0.5"/>
-                                <GradientStop Color="#FFF472B6" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Ellipse.Fill>
-                    </Ellipse>
-                    <TextBlock x:Name="BrandText" Text="Spinora" FontSize="14" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" Margin="0,0,4,0">
+                    <Image x:Name="BrandIconImage" Width="22" Height="22" Stretch="Uniform" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BrandText" Text="AuraDisc" FontSize="14" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- 5-Carrier Mode Switcher with Sliding Spring Pill (Full Width Tier) -->

@@ -124,11 +124,11 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h4>🫧 液态玻璃（Liquid Glass）与灵动岛</h4>
+      <h4>🫧 液态玻璃、灵动岛与自定义应用图标</h4>
       <ul>
         <li>基于自定义 HLSL 着色器（<code>atrium_glass.hlsl</code>）的实时背景折射</li>
-        <li>自适应墨色对比度顾问，确保任意封面背景下的文字清晰易读</li>
         <li>悬浮<b>灵动岛</b>迷你播放器与轻量级系统托盘控制</li>
+        <li>内置 <b>4 款官方高清图标</b>（流光 CD / CD 盒子 / 留声机 / 磁带）并支持在设置中<b>自定义本地图标</b>（实时同步任务栏、窗口与托盘）</li>
       </ul>
     </td>
     <td width="50%" valign="top">

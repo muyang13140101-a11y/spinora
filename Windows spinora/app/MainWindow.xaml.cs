@@ -168,6 +168,7 @@ public sealed partial class MainWindow : Window
     private Ellipse? _statusDot;
     private TextBlock? _statusBadgeText;
     private TextBlock? _brandText;
+    private Image? _brandIconImage;
     private UIElement? _featureButtonsPill;
     private UIElement? _moreFeaturesPill;
     private UIElement? _lyricsShareFloatBtn;
@@ -462,6 +463,9 @@ public sealed partial class MainWindow : Window
         _statusDot = root.FindName("StatusDot") as Ellipse;
         _statusBadgeText = root.FindName("StatusBadgeText") as TextBlock;
         _brandText = root.FindName("BrandText") as TextBlock;
+        _brandIconImage = root.FindName("BrandIconImage") as Image;
+        RefreshBrandIconImage();
+        AppIconManager.IconChanged += () => DispatcherQueue.TryEnqueue(RefreshBrandIconImage);
         _featureButtonsPill = root.FindName("FeatureButtonsPill") as UIElement;
         _moreFeaturesPill = root.FindName("MoreFeaturesPill") as UIElement;
         _lyricsShareFloatBtn = root.FindName("LyricsShareFloatBtn") as UIElement;
@@ -5090,5 +5094,22 @@ public sealed partial class MainWindow : Window
                 if (_mvStatusText != null) _mvStatusText.Text = $"WebView2 剧场加载失败：{ex.Message}";
             }
         }
+    }
+
+    private void RefreshBrandIconImage()
+    {
+        if (_brandIconImage == null) return;
+        try
+        {
+            string pngPath = AppIconManager.GetActivePngPath();
+            if (File.Exists(pngPath))
+            {
+                var bmp = new BitmapImage();
+                bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+                bmp.UriSource = new Uri(pngPath);
+                _brandIconImage.Source = bmp;
+            }
+        }
+        catch { }
     }
 }

@@ -124,11 +124,11 @@ Every carrier is rendered natively on your GPU via **Rust `wgpu` + WGSL PBR shad
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h4>🫧 Liquid Glass &amp; Dynamic Island</h4>
+      <h4>🫧 Liquid Glass, Dynamic Island &amp; Custom App Icons</h4>
       <ul>
         <li>Real-time backdrop refraction via custom HLSL glass shaders (<code>atrium_glass.hlsl</code>)</li>
-        <li>Adaptive ink contrast advisor so typography stays legible over any album cover</li>
         <li>Floating <b>Dynamic Island</b> mini-player &amp; lightweight system tray controls</li>
+        <li><b>4 Official App Icons</b> (CD, CD Case, Gramophone, Cassette) + <b>Custom Icon Picker</b> in Settings (live taskbar, window &amp; tray sync)</li>
       </ul>
     </td>
     <td width="50%" valign="top">

@@ -67,6 +67,67 @@
                             </Grid>
                         </local:LiquidGlassControl>
 
+                        <!-- 应用图标设置 (4 款官方图标 + 自定义图标) -->
+                        <local:LiquidGlassControl GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="24,16">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <TextBlock Text="应用图标" FontSize="14.5" FontWeight="Bold" Foreground="White"/>
+                                            <Border Padding="7,1.5" CornerRadius="8" Background="#22FFFFFF" BorderBrush="#48FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                                                <TextBlock Text="4 款官方 · 支持自定义" FontSize="10.5" FontWeight="SemiBold" Foreground="#F0FFFFFF"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock x:Name="AppIconStatusText" Text="当前使用：流光 CD（实时同步任务栏、托盘与窗口图标）" FontSize="11.5" Foreground="#B8FFFFFF" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <local:LiquidGlassControl Grid.Column="1" DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="14" InsetDipOverride="3" VerticalAlignment="Center">
+                                        <Button x:Name="BtnPickCustomAppIcon" Content="自定义图标..." Height="32" Padding="14,0" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                                    </local:LiquidGlassControl>
+                                </Grid>
+
+                                <Grid x:Name="AppIconPresetsGrid" ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Button x:Name="BtnIconPresetCd" Grid.Column="0" Tag="cd" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,12" CornerRadius="14" Background="#1CFFFFFF" BorderBrush="#88FFFFFF" BorderThickness="1.5">
+                                        <StackPanel Spacing="7" HorizontalAlignment="Center">
+                                            <Image x:Name="ImgIconPresetCd" Width="54" Height="54" Stretch="Uniform" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="流光 CD" FontSize="12" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="BtnIconPresetCdCase" Grid.Column="1" Tag="cd_case" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,12" CornerRadius="14" Background="#0EFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1">
+                                        <StackPanel Spacing="7" HorizontalAlignment="Center">
+                                            <Image x:Name="ImgIconPresetCdCase" Width="54" Height="54" Stretch="Uniform" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="CD 盒子" FontSize="12" FontWeight="SemiBold" Foreground="#E0FFFFFF" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="BtnIconPresetGramophone" Grid.Column="2" Tag="gramophone" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,12" CornerRadius="14" Background="#0EFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1">
+                                        <StackPanel Spacing="7" HorizontalAlignment="Center">
+                                            <Image x:Name="ImgIconPresetGramophone" Width="54" Height="54" Stretch="Uniform" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="留声机" FontSize="12" FontWeight="SemiBold" Foreground="#E0FFFFFF" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="BtnIconPresetCassette" Grid.Column="3" Tag="cassette" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,12" CornerRadius="14" Background="#0EFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1">
+                                        <StackPanel Spacing="7" HorizontalAlignment="Center">
+                                            <Image x:Name="ImgIconPresetCassette" Width="54" Height="54" Stretch="Uniform" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="磁带" FontSize="12" FontWeight="SemiBold" Foreground="#E0FFFFFF" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </local:LiquidGlassControl>
+
                         <!-- 动态视频封面设置 (Apple Music HLS + TIDAL MP4) -->
                         <local:LiquidGlassControl GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="24,15">
                             <StackPanel Spacing="10">
