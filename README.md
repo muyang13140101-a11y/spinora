@@ -80,18 +80,18 @@ Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** �
       <sub>Translucent retro cassette shell with synchronized dual reels & live album artwork window.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="./assets/screenshots/preview-share-poster.png" alt="Share Card Studio & Lossless Cover Export" width="100%" />
+      <img src="./assets/screenshots/preview-dynamic-cover.png" alt="Dynamic Motion Cover Mode" width="100%" />
       <br />
-      <b>🎨 Share Card Studio</b><br />
-      <sub>Lossless 1400×1400 cover export, multi-platform track links, copy templates & share poster studio.</sub>
+      <b>🎞️ Dynamic Motion Cover</b><br />
+      <sub>Seamless full-bleed unified Win2D canvas with real-time mirrored gradient & synced lyrics.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="./assets/screenshots/preview-cd.png" alt="Liquid Glass HUD Mode" width="100%" />
+      <img src="./assets/screenshots/preview-share-poster.png" alt="Share Card Studio & Lossless Cover Export" width="100%" />
       <br />
-      <b>🫧 Liquid Glass HUD</b><br />
-      <sub>Atrium real-time refraction glass pills, instant 5-mode switcher & translucent player deck.</sub>
+      <b>🎨 Share Card Studio</b><br />
+      <sub>Lossless 1400×1400 cover export, multi-platform track links, copy templates & share poster studio.</sub>
     </td>
     <td width="50%" align="center">
       <img src="./assets/screenshots/preview-immersion.png" alt="Auto-Hide Immersive Stage" width="100%" />
