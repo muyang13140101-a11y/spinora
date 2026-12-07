@@ -1,0 +1,30 @@
+<ContentDialog
+    x:Class="SpinoraNative.ArtistDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:SpinoraNative">
+    <local:LiquidGlassControl Width="680"
+                              GlassCornerRadius="28"
+                              BlurAmount="2.4"
+                              RefThickness="34"
+                              RefFactor="2.15"
+                              GlareFactor="74"
+                              TintOpacity="0.11"
+                              Padding="34,28">
+        <StackPanel Spacing="14">
+            <Grid>
+                <TextBlock Text="ARTIST PROFILE · 歌手主页" FontSize="13" FontWeight="Bold" Foreground="#FFA78BFA" VerticalAlignment="Center"/>
+                <Button x:Name="BtnCloseModal" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Style="{StaticResource SpinoraGlassCircleButtonStyle}" Width="30" Height="30" FontSize="11"/>
+            </Grid>
+            <local:LiquidGlassControl GlassCornerRadius="18" BlurAmount="1.8" RefThickness="18" TintOpacity="0.09" Padding="24,20">
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="ArtistHeroName" FontSize="22" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="ArtistHeroAlbum" FontSize="13" Foreground="#D8FFFFFF" TextWrapping="Wrap"/>
+                </StackPanel>
+            </local:LiquidGlassControl>
+            <TextBlock Text="正在同步播放该歌手作品，可在「我的歌单」或「分享歌曲」中跨平台检索完整专辑列表。" FontSize="12.5" Foreground="#D8FFFFFF" TextWrapping="Wrap"/>
+        </StackPanel>
+    </local:LiquidGlassControl>
+</ContentDialog>

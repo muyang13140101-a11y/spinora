@@ -1,0 +1,32 @@
+# Build outputs & binaries
+target/
+bin/
+obj/
+dist/
+web-dist/
+release/
+release-builds/
+*.dll
+*.exe
+*.pdb
+*.zip
+*.msix
+*.appx
+
+# Dependencies & separate repos
+node_modules/
+spinora-website/
+
+# Local DB, logs & temp files
+sqlite_mcp_server.db
+*.log
+*.tmp
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo

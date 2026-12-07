@@ -1,0 +1,168 @@
+<Window
+    x:Class="SpinoraNative.DynamicIslandWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:SpinoraNative">
+    <!-- Fixed 464x184 DIP desktop canvas (14 DIP outer shadow room + 436x156 inner morph area) so SurfaceImageSource is allocated ONCE with zero 60fps resize churn! -->
+    <Grid x:Name="IslandRoot" Background="Transparent" Padding="14">
+        <!-- 1. Optional Ambient Gradient Layer (used ONLY in "acrylic" fallback mode; hidden in Atrium DDA Liquid Glass mode!) -->
+        <Border x:Name="IslandBackdropGrid"
+                CornerRadius="20"
+                local:AtriumContinuousCorners.Radius="20"
+                Opacity="0.24"
+                Visibility="Collapsed"
+                IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop x:Name="IslandStop1" Color="#C22448B8" Offset="0.0"/>
+                    <GradientStop x:Name="IslandStop2" Color="#C25A2A96" Offset="0.52"/>
+                    <GradientStop x:Name="IslandStop3" Color="#C2281C54" Offset="1.0"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid>
+                <Ellipse Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-50,-60,0,0" Opacity="0.38">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop x:Name="IslandOrbStop1" Color="#8838BDF8" Offset="0.0"/>
+                            <GradientStop Color="#0038BDF8" Offset="1.0"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Ellipse Width="240" Height="240" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-50,-60" Opacity="0.36">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop x:Name="IslandOrbStop2" Color="#88A855F7" Offset="0.0"/>
+                            <GradientStop Color="#00A855F7" Offset="1.0"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+            </Grid>
+        </Border>
+
+        <!-- 2. Pure Native Atrium G3 Liquid Glass Capsule (WCA_EXCLUDED_FROM_DDA = 24 + GPU DuplicateOutput1 + Fixed-Atlas Sub-Pixel Shape Morph) -->
+        <local:LiquidGlassControl x:Name="IslandCapsule"
+                                  Preset="DesktopIsland"
+                                  HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Stretch"
+                                  GlassCornerRadius="20"
+                                  TintOpacity="0.08">
+            <Grid x:Name="CapsuleContentBox"
+                  Width="308"
+                  Height="40"
+                  Margin="0,2,0,0"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Top">
+                <!-- 1. COMPACT PILL ROW (308x40 default state, click to expand) -->
+                <Grid x:Name="CompactRow" Padding="10,0" VerticalAlignment="Center" Height="40">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Width="26" Height="26" CornerRadius="13" BorderBrush="#44FFFFFF" BorderThickness="1"
+                            VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <RotateTransform x:Name="MiniCoverRotate" Angle="0"/>
+                        </Border.RenderTransform>
+                        <Border.Background>
+                            <ImageBrush x:Name="CompactMiniBrush" Stretch="UniformToFill"/>
+                        </Border.Background>
+                    </Border>
+
+                    <Grid x:Name="CompactLyricClipHost" Grid.Column="1"
+                          Margin="10,0,10,0"
+                          VerticalAlignment="Center"
+                          HorizontalAlignment="Stretch"
+                          Height="24">
+                        <Canvas x:Name="CompactMarqueeCanvas" VerticalAlignment="Center" Height="24">
+                            <TextBlock x:Name="CompactTrackText"
+                                       Canvas.Left="0" Canvas.Top="2"
+                                       Text="Harder, Better, Faster, Stronger · Daft Punk"
+                                       FontSize="12.5" FontWeight="SemiBold" Foreground="White"
+                                       TextWrapping="NoWrap">
+                                <TextBlock.RenderTransform>
+                                    <TranslateTransform x:Name="CompactMarqueeTransform" X="0"/>
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                        </Canvas>
+                    </Grid>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2.5" VerticalAlignment="Center" Height="14">
+                        <Border x:Name="CompactEq1" Width="2.5" Height="5" CornerRadius="1.2" VerticalAlignment="Bottom" Background="#FFA78BFA"/>
+                        <Border x:Name="CompactEq2" Width="2.5" Height="9" CornerRadius="1.2" VerticalAlignment="Bottom" Background="#FF38BDF8"/>
+                        <Border x:Name="CompactEq3" Width="2.5" Height="12" CornerRadius="1.2" VerticalAlignment="Bottom" Background="#FFF472B6"/>
+                        <Border x:Name="CompactEq4" Width="2.5" Height="6" CornerRadius="1.2" VerticalAlignment="Bottom" Background="#FFA78BFA"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 2. EXPANDED CARD VIEW (420x146 click-expanded state) -->
+                <Grid x:Name="ExpandedView" Padding="15,12" Opacity="0" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Top Row: G3 Cover + Title/Artist + Equalizer + Return/Collapse/Close -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="11" VerticalAlignment="Center">
+                            <Border Width="44" Height="44" CornerRadius="12" local:AtriumContinuousCorners.Radius="12" Background="#28FFFFFF" BorderBrush="#38FFFFFF" BorderThickness="1">
+                                <Image x:Name="IslandThumb" Stretch="UniformToFill"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" MaxWidth="195">
+                                <TextBlock x:Name="IslandTitle" Text="Harder, Better, Faster, Stronger" FontSize="13.5" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="IslandArtist" Text="Daft Punk" FontSize="11" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="2.5" VerticalAlignment="Center" Height="16" Margin="0,0,4,0">
+                                <Border x:Name="EqBar1" Width="3" Height="6" CornerRadius="1.5" VerticalAlignment="Bottom" Background="#FFA78BFA"/>
+                                <Border x:Name="EqBar2" Width="3" Height="10" CornerRadius="1.5" VerticalAlignment="Bottom" Background="#FF38BDF8"/>
+                                <Border x:Name="EqBar3" Width="3" Height="14" CornerRadius="1.5" VerticalAlignment="Bottom" Background="#FFF472B6"/>
+                                <Border x:Name="EqBar4" Width="3" Height="8" CornerRadius="1.5" VerticalAlignment="Bottom" Background="#FFA78BFA"/>
+                            </StackPanel>
+
+                            <Button x:Name="BtnIslandShowMain" Content="&#xE8A7;" FontFamily="Segoe Fluent Icons"
+                                    ToolTipService.ToolTip="回到主窗口" Width="26" Height="26" Padding="0"
+                                    CornerRadius="13" Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="11"/>
+                            <Button x:Name="BtnIslandCollapse" Content="&#xE70E;" FontFamily="Segoe Fluent Icons"
+                                    ToolTipService.ToolTip="缩小为紧凑灵动岛" Width="26" Height="26" Padding="0"
+                                    CornerRadius="13" Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="10"/>
+                            <Button x:Name="BtnIslandClose" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
+                                    ToolTipService.ToolTip="关闭灵动岛" Width="26" Height="26" Padding="0"
+                                    CornerRadius="13" Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="10"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Middle Row: Active Lyric Line -->
+                    <TextBlock x:Name="IslandLyricText" Grid.Row="1"
+                               Text="♪ 沉浸音乐时刻"
+                               FontSize="12.5" FontWeight="SemiBold" Foreground="#F4FFFFFF"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
+
+                    <!-- Bottom Row: Progress + Transport Icons -->
+                    <Grid Grid.Row="2" VerticalAlignment="Bottom">
+                        <ProgressBar x:Name="IslandProgress" Minimum="0" Maximum="100" Value="0" Height="3"
+                                     Foreground="#F2FFFFFF" Background="#34FFFFFF"
+                                     VerticalAlignment="Center" Margin="0,0,108,0"/>
+                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button x:Name="BtnIslandPrev" Content="&#xE892;" FontFamily="Segoe Fluent Icons"
+                                    Width="28" Height="28" Padding="0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="#EBFFFFFF" FontSize="13"/>
+                            <Button x:Name="BtnIslandPlay" Content="&#xE768;" FontFamily="Segoe Fluent Icons"
+                                    Width="30" Height="30" Padding="0" CornerRadius="15" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="16"/>
+                            <Button x:Name="BtnIslandNext" Content="&#xE893;" FontFamily="Segoe Fluent Icons"
+                                    Width="28" Height="28" Padding="0" CornerRadius="14" Background="Transparent" BorderThickness="0" Foreground="#EBFFFFFF" FontSize="13"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </local:LiquidGlassControl>
+    </Grid>
+</Window>

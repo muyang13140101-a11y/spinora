@@ -1,0 +1,28 @@
+<ContentDialog
+    x:Class="SpinoraNative.CollectDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:SpinoraNative">
+    <local:LiquidGlassControl Width="640"
+                              GlassCornerRadius="26"
+                              BlurAmount="2.4"
+                              RefThickness="32"
+                              RefFactor="2.15"
+                              GlareFactor="72"
+                              TintOpacity="0.11"
+                              Padding="34,28">
+        <StackPanel Spacing="14">
+            <Grid>
+                <TextBlock Text="收藏并加入歌单" FontSize="16" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                <Button x:Name="BtnCloseModal" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Style="{StaticResource SpinoraGlassCircleButtonStyle}" Width="30" Height="30" FontSize="11"/>
+            </Grid>
+            <TextBlock x:Name="CollectTrackInfo" FontSize="14" FontWeight="SemiBold" Foreground="#F0FFFFFF" TextWrapping="Wrap"/>
+            <TextBox x:Name="PlaylistNameBox" Header="目标歌单名称" Text="我喜欢的音乐" CornerRadius="12" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                <Button x:Name="BtnConfirmCollect" Content="加入歌单" Style="{StaticResource SpinoraPrimaryPillButtonStyle}"/>
+            </StackPanel>
+        </StackPanel>
+    </local:LiquidGlassControl>
+</ContentDialog>

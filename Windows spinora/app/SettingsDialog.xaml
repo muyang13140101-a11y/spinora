@@ -1,0 +1,598 @@
+<ContentDialog
+    x:Class="SpinoraNative.SettingsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:SpinoraNative">
+    <local:LiquidGlassControl Width="880"
+                              Preset="ModalShell"
+                              GlassCornerRadius="28"
+                              ShapeRadius="0.94"
+                              BlurAmount="2.4"
+                              RefThickness="34"
+                              RefFactor="2.15"
+                              GlareFactor="74"
+                              TintOpacity="0.11"
+                              Padding="40,32">
+        <Grid x:Name="SettingsRootGrid">
+        <Grid RowSpacing="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" Margin="0,0,42,0">
+                    <Button x:Name="BtnBackToSettingsMenu" Content="返回"
+                            Visibility="Collapsed"
+                            Style="{StaticResource SpinoraGhostPillButtonStyle}"
+                            Padding="14,6" FontSize="12" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="SettingsHeaderTitle" Text="设置中心 · Spinora Native" FontSize="16" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="SettingsHeaderSubtitle" Text="所有修改实时生效并自动保存" FontSize="11.5" Foreground="#B8FFFFFF" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </StackPanel>
+                <Button x:Name="BtnCloseModal" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Style="{StaticResource SpinoraGlassCircleButtonStyle}" FontSize="11"/>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          HorizontalScrollMode="Disabled"
+                          Padding="6,4,10,8">
+                <StackPanel Spacing="14">
+                    <!-- Level 2: Settings Directory Menu -->
+                    <StackPanel x:Name="SettingsMenuPage" Spacing="12">
+                        <!-- 主界面液态玻璃 -->
+                        <local:LiquidGlassControl GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="28,18">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="液态玻璃" FontSize="14.5" FontWeight="Bold" Foreground="White"/>
+                                        <Border Padding="7,1.5" CornerRadius="8" Background="#22FFFFFF" BorderBrush="#48FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                                            <TextBlock Text="主界面 · 播放卡 · 灵动岛" FontSize="10.5" FontWeight="SemiBold" Foreground="#F0FFFFFF"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="统一调节主界面与弹窗、底部播放控制卡与桌面灵动岛的独立液态玻璃质感、折射与染色" FontSize="12" Foreground="#B8FFFFFF" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <local:LiquidGlassControl Grid.Column="1" GlassCornerRadius="16" BlurAmount="1.8" RefThickness="16" TintOpacity="0.16" EnableSpringHover="True" VerticalAlignment="Center">
+                                    <Button x:Name="NavBtnLiquidGlass" Content="进入" Height="34" Padding="14,0" CornerRadius="16" Background="#14FFFFFF" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                </local:LiquidGlassControl>
+                            </Grid>
+                        </local:LiquidGlassControl>
+
+                        <!-- 动态视频封面设置 (Apple Music HLS + TIDAL MP4) -->
+                        <local:LiquidGlassControl GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="24,15">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="动态视频封面" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                                        <TextBlock Text="Apple Music / TIDAL 官方视频流，带视觉指纹校验" FontSize="11.5" Foreground="#B8FFFFFF"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Padding="3" CornerRadius="12" Background="#16FFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                                        <StackPanel x:Name="MotionCoverSourcePanel" Orientation="Horizontal" Spacing="2">
+                                            <Button Content="自动" Tag="auto" Height="26" Padding="10,0" CornerRadius="9" Background="#42FFFFFF" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                            <Button Content="Apple" Tag="apple_only" Height="26" Padding="10,0" CornerRadius="9" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11.5"/>
+                                            <Button Content="TIDAL" Tag="tidal_only" Height="26" Padding="10,0" CornerRadius="9" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11.5"/>
+                                            <Button Content="仅静态" Tag="static_only" Height="26" Padding="10,0" CornerRadius="9" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11.5"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <Border Height="1" Background="#16FFFFFF"/>
+                                <Grid>
+                                    <TextBlock Text="3:4 竖屏动态封面完整展开" FontSize="12.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                    <ToggleSwitch x:Name="MotionCoverExpandTallSwitch" OffContent="" OnContent="" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Border Height="1" Background="#16FFFFFF"/>
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock x:Name="CoverCacheStatsText" Text="高清封面本地缓存 · 0 首 (0 MB)" FontSize="12.5" FontWeight="SemiBold" Foreground="White"/>
+                                        <TextBlock x:Name="CoverCacheDirText" Text="" FontSize="11" Foreground="#A8FFFFFF" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="12" InsetDipOverride="3">
+                                            <Button x:Name="BtnPickCoverCacheDir" Content="更改位置" Height="28" Padding="10,0" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                        </local:LiquidGlassControl>
+                                        <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="12" InsetDipOverride="3">
+                                            <Button x:Name="BtnOpenCoverCacheDir" Content="打开" Height="28" Padding="9,0" Background="Transparent" BorderThickness="0" Foreground="#E8FFFFFF" FontSize="11.5"/>
+                                        </local:LiquidGlassControl>
+                                        <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="12" InsetDipOverride="3">
+                                            <Button x:Name="BtnClearCoverCache" Content="清空" Height="28" Padding="9,0" Background="Transparent" BorderThickness="0" Foreground="#E8FFFFFF" FontSize="11.5"/>
+                                        </local:LiquidGlassControl>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </local:LiquidGlassControl>
+
+                        <local:LiquidGlassControl GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="28,18">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="歌词设置" FontSize="14.5" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                                    <TextBlock Text="繁简转换、歌词字体、配色方案、滚动动画与当前唱句动画" FontSize="12" Foreground="#B8FFFFFF" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <local:LiquidGlassControl Grid.Column="1" GlassCornerRadius="16" BlurAmount="1.8" RefThickness="16" TintOpacity="0.16" EnableSpringHover="True" VerticalAlignment="Center">
+                                    <Button x:Name="NavBtnLyrics" Content="进入" Height="34" Padding="14,0" CornerRadius="16" Background="#14FFFFFF" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                </local:LiquidGlassControl>
+                            </Grid>
+                        </local:LiquidGlassControl>
+
+                        <local:LiquidGlassControl GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="28,18">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="云同步 (WebDAV)" FontSize="14.5" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                                    <TextBlock Text="配置 WebDAV 云盘歌单与个性化配置同步地址" FontSize="12" Foreground="#B8FFFFFF" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <local:LiquidGlassControl Grid.Column="1" GlassCornerRadius="16" BlurAmount="1.8" RefThickness="16" TintOpacity="0.16" EnableSpringHover="True" VerticalAlignment="Center">
+                                    <Button x:Name="NavBtnIslandSync" Content="进入" Height="34" Padding="14,0" CornerRadius="16" Background="#14FFFFFF" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                </local:LiquidGlassControl>
+                            </Grid>
+                        </local:LiquidGlassControl>
+
+                        <local:LiquidGlassControl GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="28,18">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="问题 Bug 与意见建议" FontSize="14.5" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                                    <TextBlock Text="提交异常问题反馈、功能优化建议或打开本地运行日志" FontSize="12" Foreground="#B8FFFFFF" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <local:LiquidGlassControl Grid.Column="1" GlassCornerRadius="16" BlurAmount="1.8" RefThickness="16" TintOpacity="0.16" EnableSpringHover="True" VerticalAlignment="Center">
+                                    <Button x:Name="NavBtnFeedback" Content="进入" Height="34" Padding="14,0" CornerRadius="16" Background="#14FFFFFF" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                </local:LiquidGlassControl>
+                            </Grid>
+                        </local:LiquidGlassControl>
+
+                        <local:LiquidGlassControl GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="28,18">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="软件更新" FontSize="14.5" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                                    <TextBlock Text="查看当前版本状态并检查软件内更新" FontSize="12" Foreground="#B8FFFFFF" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <local:LiquidGlassControl Grid.Column="1" GlassCornerRadius="16" BlurAmount="1.8" RefThickness="16" TintOpacity="0.16" EnableSpringHover="True" VerticalAlignment="Center">
+                                    <Button x:Name="NavBtnUpdate" Content="进入" Height="34" Padding="14,0" CornerRadius="16" Background="#14FFFFFF" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                </local:LiquidGlassControl>
+                            </Grid>
+                        </local:LiquidGlassControl>
+                    </StackPanel>
+
+                    <!-- Level 30: 液态玻璃 (Compact Liquid Glass Inspector) -->
+                    <StackPanel x:Name="PageLiquidGlassSettings" Visibility="Collapsed" Spacing="12">
+                        <!-- 0. Compact 3-Way Liquid Glass Scope Switcher -->
+                        <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="3" GlassCornerRadius="14" InsetDipOverride="4" HorizontalAlignment="Center">
+                            <Grid x:Name="AtriumMaterialScopeGrid" ColumnSpacing="3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Tag="main" Content="主界面与弹窗" Height="28" Padding="14,0" CornerRadius="11" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11.5"/>
+                                <Button Grid.Column="1" Tag="card" Content="播放控制卡" Height="28" Padding="14,0" CornerRadius="11" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11.5"/>
+                                <Button Grid.Column="2" Tag="island" Content="桌面灵动岛" Height="28" Padding="14,0" CornerRadius="11" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11.5"/>
+                            </Grid>
+                        </local:LiquidGlassControl>
+
+                        <!-- 1. Hero Specimen Stage + 5x Loupe Magnifier + Background Switcher -->
+                        <StackPanel Spacing="10">
+                            <Border x:Name="AtriumHeroFrame"
+                                    Height="224"
+                                    CornerRadius="24"
+                                    local:AtriumContinuousCorners.Radius="24"
+                                    Background="#FF182238"
+                                    SizeChanged="OnAtriumHeroSizeChanged">
+                                <Grid>
+                                    <Canvas x:Name="AtriumHeroCanvas" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+
+                                    <!-- 5x Magnifier Loupe (Top-Right of Specimen, zooming into capsule rim refraction & dispersion) -->
+                                    <Border x:Name="AtriumLoupe"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Top"
+                                            Margin="0,12,12,0"
+                                            Width="216"
+                                            Height="152"
+                                            CornerRadius="16"
+                                            local:AtriumContinuousCorners.Radius="16"
+                                            BorderThickness="1.5"
+                                            BorderBrush="#B3FFFFFF"
+                                            IsHitTestVisible="False">
+                                        <Grid>
+                                            <Canvas x:Name="AtriumLoupeCanvas" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,7,0,0" Padding="6,1.5" CornerRadius="6" Background="#66080C16">
+                                                <TextBlock Text="5×" FontSize="10.5" FontWeight="Bold" Foreground="White"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
+                                    <Border CornerRadius="24" BorderThickness="1" BorderBrush="#26FFFFFF" IsHitTestVisible="False"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Specimen Controls: 5x Magnifier Toggle + Segmented Backdrop Track -->
+                            <Grid>
+                                <ToggleSwitch x:Name="AtriumLoupeSwitch"
+                                              OffContent="5× 放大"
+                                              OnContent="5× 放大"
+                                              IsOn="True"
+                                              MinWidth="0"
+                                              VerticalAlignment="Center"/>
+
+                                <local:LiquidGlassControl HorizontalAlignment="Right"
+                                                          VerticalAlignment="Center"
+                                                          DisableAutoSafePadding="True"
+                                                          Padding="3"
+                                                          GlassCornerRadius="14"
+                                                          InsetDipOverride="4">
+                                    <StackPanel x:Name="AtriumBgButtonsPanel" Orientation="Horizontal" Spacing="2">
+                                        <Button Content="流线" Tag="flow" Height="24" Padding="10,0" CornerRadius="11" Background="#42FFFFFF" BorderThickness="0" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
+                                        <Button Content="纸张" Tag="paper" Height="24" Padding="10,0" CornerRadius="11" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
+                                        <Button Content="几何" Tag="geometry" Height="24" Padding="10,0" CornerRadius="11" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
+                                        <Button Content="层叠" Tag="layers" Height="24" Padding="10,0" CornerRadius="11" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
+                                        <Button Content="我的壁纸" Tag="wallpaper" Height="24" Padding="10,0" CornerRadius="11" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
+                                        <Button Content="当前封面" Tag="cover" Height="24" Padding="10,0" CornerRadius="11" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
+                                    </StackPanel>
+                                </local:LiquidGlassControl>
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- 2. Presets: 液态玻璃 / 磨砂玻璃 / 自定义 (with live rendered glass swatches!) -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="预设" FontSize="12.5" FontWeight="SemiBold" Foreground="#D8FFFFFF" Margin="2,0,0,0"/>
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Button x:Name="BtnPresetLiquid" Grid.Column="0" Tag="liquid"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                        Padding="8,8,8,10" CornerRadius="16"
+                                        Background="#1EFFFFFF" BorderBrush="#D8FFFFFF" BorderThickness="1.5">
+                                    <StackPanel Spacing="7">
+                                        <Border x:Name="SwatchLiquid" Height="68" CornerRadius="11" Background="#FF243452" BorderBrush="#24FFFFFF" BorderThickness="1"/>
+                                        <TextBlock Text="液态玻璃" FontSize="12.5" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <Button x:Name="BtnPresetFrosted" Grid.Column="1" Tag="frosted"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                        Padding="8,8,8,10" CornerRadius="16"
+                                        Background="#12FFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1.5">
+                                    <StackPanel Spacing="7">
+                                        <Border x:Name="SwatchFrosted" Height="68" CornerRadius="11" Background="#FF243452" BorderBrush="#24FFFFFF" BorderThickness="1"/>
+                                        <TextBlock Text="磨砂玻璃" FontSize="12.5" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <Button x:Name="BtnPresetCustom" Grid.Column="2" Tag="custom"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                        Padding="8,8,8,10" CornerRadius="16"
+                                        Background="#12FFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1.5">
+                                    <StackPanel Spacing="7">
+                                        <Border x:Name="SwatchCustom" Height="68" CornerRadius="11" Background="#FF243452" BorderBrush="#24FFFFFF" BorderThickness="1"/>
+                                        <TextBlock Text="自定义" FontSize="12.5" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- 3. Texture (质感): Compact LiquidGlass Cards -->
+                        <StackPanel Spacing="6">
+                            <Grid>
+                                <TextBlock Text="质感" FontSize="11.5" FontWeight="SemiBold" Foreground="#D8FFFFFF" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                <local:LiquidGlassControl HorizontalAlignment="Right" DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="12" InsetDipOverride="3">
+                                    <Button x:Name="BtnResetClarity" Tag="clarity" Content="恢复默认" Padding="9,3" Background="Transparent" BorderThickness="0" Foreground="#E8FFFFFF" FontSize="11"/>
+                                </local:LiquidGlassControl>
+                            </Grid>
+
+                            <Grid x:Name="AtriumClarityGrid" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                            </Grid>
+
+                            <!-- Compact LiquidGlass Tint Card -->
+                            <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="12,9" GlassCornerRadius="14" InsetDipOverride="4">
+                                <StackPanel Spacing="7">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="染色" FontSize="12" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                        <StackPanel x:Name="AtriumTintSwatches" Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        <local:LiquidGlassControl Grid.Column="2" DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="12" InsetDipOverride="3" VerticalAlignment="Center">
+                                            <Button Padding="8,3.5" CornerRadius="12" Background="Transparent" BorderThickness="0" VerticalAlignment="Center">
+                                                <Button.Flyout>
+                                                    <Flyout>
+                                                        <ColorPicker x:Name="AtriumTintPicker"
+                                                                     ColorSpectrumShape="Ring"
+                                                                     IsMoreButtonVisible="False"
+                                                                     IsAlphaEnabled="False"
+                                                                     IsHexInputVisible="True"
+                                                                     IsColorChannelTextInputVisible="False"
+                                                                     IsColorPreviewVisible="False"/>
+                                                    </Flyout>
+                                                </Button.Flyout>
+                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                    <Ellipse x:Name="AtriumTintSwatchDot" Width="12" Height="12" Fill="#FFFFFFFF" Stroke="#44FFFFFF" StrokeThickness="1"/>
+                                                    <TextBlock x:Name="AtriumTintHexText" Text="#FFFFFF" FontSize="11" Foreground="#E8FFFFFF" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </local:LiquidGlassControl>
+                                    </Grid>
+
+                                    <Border Height="1" Background="#16FFFFFF"/>
+
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="38"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="染色浓度" FontSize="11.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                        <Slider x:Name="AtriumTintStrengthSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="22" StepFrequency="1" MinHeight="22" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="AtriumTintStrengthValueText" Grid.Column="2" Text="22%" FontSize="11.5" Foreground="#D8FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <Border Height="1" Background="#16FFFFFF"/>
+
+                                    <Grid>
+                                        <TextBlock Text="跟随专辑封面动态染色" FontSize="11.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                        <ToggleSwitch x:Name="AtriumFollowCoverTintSwitch" OffContent="" OnContent="" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </StackPanel>
+                            </local:LiquidGlassControl>
+                        </StackPanel>
+
+                        <!-- 4. Edge (边缘) & Lighting (光影与字色) Compact Two-Column Inspector -->
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Edge (Refraction, Edge Width, Chromatic Dispersion) -->
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <Grid>
+                                    <TextBlock Text="边缘" FontSize="11.5" FontWeight="SemiBold" Foreground="#D8FFFFFF" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                    <local:LiquidGlassControl HorizontalAlignment="Right" DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="12" InsetDipOverride="3">
+                                        <Button x:Name="BtnResetEdge" Tag="edge" Content="恢复默认" Padding="9,3" Background="Transparent" BorderThickness="0" Foreground="#E8FFFFFF" FontSize="11"/>
+                                    </local:LiquidGlassControl>
+                                </Grid>
+                                <StackPanel x:Name="AtriumEdgeRows" Spacing="6"/>
+                            </StackPanel>
+
+                            <!-- Right: Lighting (Highlight, Shadow, Text Color Ink Mode) -->
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <Grid>
+                                    <TextBlock Text="光影" FontSize="11.5" FontWeight="SemiBold" Foreground="#D8FFFFFF" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                    <local:LiquidGlassControl HorizontalAlignment="Right" DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="12" InsetDipOverride="3">
+                                        <Button x:Name="BtnResetLight" Tag="light" Content="恢复默认" Padding="9,3" Background="Transparent" BorderThickness="0" Foreground="#E8FFFFFF" FontSize="11"/>
+                                    </local:LiquidGlassControl>
+                                </Grid>
+                                <StackPanel x:Name="AtriumLightRows" Spacing="6"/>
+
+                                <!-- Compact LiquidGlass Text Color Card -->
+                                <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="11,8" GlassCornerRadius="13" InsetDipOverride="4">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="文字颜色" FontSize="12" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                        <Border Padding="2" CornerRadius="11" Background="#16FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1" HorizontalAlignment="Stretch">
+                                            <Grid x:Name="AtriumInkButtonsGrid" ColumnSpacing="2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Content="自动" Tag="auto" HorizontalAlignment="Stretch" Height="24" Padding="0" CornerRadius="9" Background="#42FFFFFF" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                                <Button Grid.Column="1" Content="浅色" Tag="light" HorizontalAlignment="Stretch" Height="24" Padding="0" CornerRadius="9" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11.5"/>
+                                                <Button Grid.Column="2" Content="深色" Tag="dark" HorizontalAlignment="Stretch" Height="24" Padding="0" CornerRadius="9" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11.5"/>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </local:LiquidGlassControl>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- 5. Restore All Material Defaults (Clean, zero unwanted hint text) -->
+                        <local:LiquidGlassControl HorizontalAlignment="Left" DisableAutoSafePadding="True" Padding="0" GlassCornerRadius="14" InsetDipOverride="4">
+                            <Button x:Name="BtnRestoreAtriumDefaults" Content="恢复默认外观" Padding="12,5" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                        </local:LiquidGlassControl>
+                    </StackPanel>
+
+                    <!-- Level 3A: 歌词设置 -->
+                    <local:LiquidGlassControl x:Name="PageLyricsSettings" Visibility="Collapsed" GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="32,24">
+                        <StackPanel Spacing="16">
+                            <ToggleSwitch x:Name="T2sToggle" Header="歌词繁体自动转简体 (OpenCC 2965 词库)" IsOn="True"/>
+                            <Grid ColumnSpacing="20" RowSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6" HorizontalAlignment="Left">
+                                    <TextBlock Text="歌词字体 (免费内置 / 无版权风险)" FontSize="12" FontWeight="SemiBold" Foreground="#CCFFFFFF"/>
+                                    <local:LiquidGlassControl x:Name="DropWrapLyricFont" DisableAutoSafePadding="True" Padding="0" Height="36"
+                                                              HorizontalAlignment="Left" InsetDipOverride="6"
+                                                              GlassCornerRadius="18" BlurAmount="2.0" RefThickness="18" TintOpacity="0.14">
+                                        <Button x:Name="BtnDropLyricFont" Padding="14,0" Height="36" CornerRadius="18" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtDropLyricFont" Text="微软雅黑 UI (中文默认)" VerticalAlignment="Center"/>
+                                                <TextBlock Text="▾" FontSize="10.5" Foreground="#A8FFFFFF" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </local:LiquidGlassControl>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="0" Grid.Column="1" Spacing="6" HorizontalAlignment="Left">
+                                    <TextBlock Text="歌词颜色方案" FontSize="12" FontWeight="SemiBold" Foreground="#CCFFFFFF"/>
+                                    <local:LiquidGlassControl x:Name="DropWrapLyricColor" DisableAutoSafePadding="True" Padding="0" Height="36"
+                                                              HorizontalAlignment="Left" InsetDipOverride="6"
+                                                              GlassCornerRadius="18" BlurAmount="2.0" RefThickness="18" TintOpacity="0.14">
+                                        <Button x:Name="BtnDropLyricColor" Padding="14,0" Height="36" CornerRadius="18" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtDropLyricColor" Text="纯净极光白" VerticalAlignment="Center"/>
+                                                <TextBlock Text="▾" FontSize="10.5" Foreground="#A8FFFFFF" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </local:LiquidGlassControl>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="0" Spacing="6" HorizontalAlignment="Left">
+                                    <TextBlock Text="歌词滚动动画" FontSize="12" FontWeight="SemiBold" Foreground="#CCFFFFFF"/>
+                                    <local:LiquidGlassControl x:Name="DropWrapLyricScrollAnim" DisableAutoSafePadding="True" Padding="0" Height="36"
+                                                              HorizontalAlignment="Left" InsetDipOverride="6"
+                                                              GlassCornerRadius="18" BlurAmount="2.0" RefThickness="18" TintOpacity="0.14">
+                                        <Button x:Name="BtnDropLyricScrollAnim" Padding="14,0" Height="36" CornerRadius="18" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtDropLyricScrollAnim" Text="苹果弹簧 (弹性居中)" VerticalAlignment="Center"/>
+                                                <TextBlock Text="▾" FontSize="10.5" Foreground="#A8FFFFFF" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </local:LiquidGlassControl>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6" HorizontalAlignment="Left">
+                                    <TextBlock Text="当前唱句动画" FontSize="12" FontWeight="SemiBold" Foreground="#CCFFFFFF"/>
+                                    <local:LiquidGlassControl x:Name="DropWrapLyricActiveAnim" DisableAutoSafePadding="True" Padding="0" Height="36"
+                                                              HorizontalAlignment="Left" InsetDipOverride="6"
+                                                              GlassCornerRadius="18" BlurAmount="2.0" RefThickness="18" TintOpacity="0.14">
+                                        <Button x:Name="BtnDropLyricActiveAnim" Padding="14,0" Height="36" CornerRadius="18" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtDropLyricActiveAnim" Text="微弹放大 (弹性缩放)" VerticalAlignment="Center"/>
+                                                <TextBlock Text="▾" FontSize="10.5" Foreground="#A8FFFFFF" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </local:LiquidGlassControl>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </local:LiquidGlassControl>
+
+                    <!-- Level 3B: 云同步 (WebDAV) -->
+                    <local:LiquidGlassControl x:Name="PageIslandSyncSettings" Visibility="Collapsed" GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="32,24">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="桌面灵动岛已全面启用 Atrium 原生液态玻璃引擎，如需定制灵动岛视觉参数请前往「设置中心 / 灵动岛液态玻璃」。" FontSize="12" Foreground="#B8FFFFFF" TextWrapping="Wrap"/>
+                            <TextBox x:Name="WebDavUrlBox" Header="WebDAV 云盘同步地址" PlaceholderText="https://dav.example.com/spinora.json" CornerRadius="12" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+                        </StackPanel>
+                    </local:LiquidGlassControl>
+
+                    <!-- Level 3C: 问题 Bug 与意见建议 -->
+                    <local:LiquidGlassControl x:Name="PageFeedbackSettings" Visibility="Collapsed" GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="32,24">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="6" HorizontalAlignment="Left">
+                                <TextBlock Text="反馈类型" FontSize="12" FontWeight="SemiBold" Foreground="#CCFFFFFF"/>
+                                <local:LiquidGlassControl x:Name="DropWrapFeedbackType" DisableAutoSafePadding="True" Padding="0" Height="36"
+                                                          HorizontalAlignment="Left" InsetDipOverride="6"
+                                                          GlassCornerRadius="18" BlurAmount="2.0" RefThickness="18" TintOpacity="0.14">
+                                    <Button x:Name="BtnDropFeedbackType" Padding="14,0" Height="36" CornerRadius="18" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12.5" FontWeight="SemiBold">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <TextBlock x:Name="TxtDropFeedbackType" Text="问题 Bug 反馈" VerticalAlignment="Center"/>
+                                            <TextBlock Text="▾" FontSize="10.5" Foreground="#A8FFFFFF" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </local:LiquidGlassControl>
+                            </StackPanel>
+                            <TextBox x:Name="FeedbackContentBox"
+                                     Header="详细描述"
+                                     PlaceholderText="请描述遇到的问题（如卡顿、歌词不同步、界面异常）或希望新增的功能建议..."
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     MinHeight="96"
+                                     CornerRadius="10"
+                                     Background="#16FFFFFF"
+                                     BorderBrush="#30FFFFFF"/>
+                            <TextBox x:Name="FeedbackContactBox"
+                                     Header="联系方式（选填）"
+                                     PlaceholderText="邮箱或微信，方便后续跟进"
+                                     CornerRadius="10"
+                                     Background="#16FFFFFF"
+                                     BorderBrush="#30FFFFFF"/>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button x:Name="BtnSubmitFeedback" Content="提交反馈" Style="{StaticResource SpinoraPrimaryPillButtonStyle}"/>
+                                <Button x:Name="BtnOpenLogs" Content="打开日志目录" Style="{StaticResource SpinoraGhostPillButtonStyle}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="FeedbackStatusText" FontSize="12" Foreground="#E0FFFFFF" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </local:LiquidGlassControl>
+
+                    <!-- Level 3D: 软件更新 -->
+                    <local:LiquidGlassControl x:Name="PageUpdateSettings" Visibility="Collapsed" GlassCornerRadius="18" ShapeRadius="0.95" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="32,24">
+                        <StackPanel Spacing="12">
+                            <Grid>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,140,0" Spacing="4">
+                                    <TextBlock Text="当前版本：Spinora Native v4.0.0（免费公益版）" FontSize="13.5" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"/>
+                                    <TextBlock Text="支持在线检查新版本并自动校验安装包完整性" FontSize="12" Foreground="#B8FFFFFF" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Button x:Name="BtnCheckUpdate" Content="检查软件内更新" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource SpinoraPrimaryPillButtonStyle}"/>
+                            </Grid>
+                            <TextBlock x:Name="ActionStatusText" FontSize="12" Foreground="#E0FFFFFF" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </local:LiquidGlassControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Layer 1: High-Blur Pure Atrium Liquid Glass Dropdown Popover (Replaces all opaque WinUI ComboBoxes) -->
+        <Grid x:Name="SettingsDropdownOverlayHost"
+              Visibility="Collapsed"
+              Background="#01000000"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Stretch">
+            <local:LiquidGlassControl x:Name="SettingsDropdownMenuCard"
+                                      Preset="PopoverMenu"
+                                      DisableAutoSafePadding="True"
+                                      HorizontalAlignment="Left"
+                                      VerticalAlignment="Top"
+                                      MinWidth="228"
+                                      GlassCornerRadius="20"
+                                      TintOpacity="0.22"
+                                      Padding="10,8">
+                <ScrollViewer MaxHeight="260"
+                              Background="Transparent"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              HorizontalScrollMode="Disabled">
+                    <StackPanel x:Name="SettingsDropdownItemsPanel" Spacing="4" Background="Transparent"/>
+                </ScrollViewer>
+            </local:LiquidGlassControl>
+        </Grid>
+        </Grid>
+    </local:LiquidGlassControl>
+</ContentDialog>

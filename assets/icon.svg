@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 绝对正圆 + 真实中心透明镂空遮罩 -->
+    <mask id="cd-disc-mask">
+      <rect width="1024" height="1024" fill="black" />
+      <circle cx="512" cy="512" r="494" fill="white" />
+      <circle cx="512" cy="512" r="84" fill="black" />
+    </mask>
+
+    <clipPath id="cd-surface-clip">
+      <circle cx="512" cy="512" r="476" />
+    </clipPath>
+
+    <!-- 光学衍射扇面柔化滤镜 -->
+    <filter id="diffraction-blur" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="18" />
+    </filter>
+
+    <!-- 丝印/烫箔微立体阴影 -->
+    <filter id="foil-emboss" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#1e1b4b" flood-opacity="0.22" />
+    </filter>
+
+    <!-- 多层金属倒角外框渐变 -->
+    <linearGradient id="rim-outer-metal" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="18%" stop-color="#94a3b8" />
+      <stop offset="38%" stop-color="#e2e8f0" />
+      <stop offset="55%" stop-color="#64748b" />
+      <stop offset="76%" stop-color="#cbd5e1" />
+      <stop offset="100%" stop-color="#475569" />
+    </linearGradient>
+
+    <linearGradient id="rim-inner-bevel" x1="85%" y1="15%" x2="15%" y2="85%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85" />
+      <stop offset="45%" stop-color="#64748b" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.75" />
+    </linearGradient>
+
+    <!-- 盘面金属光泽基底 (紫蓝 -> 银白 -> 青绿) -->
+    <linearGradient id="holo-base" x1="8%" y1="12%" x2="90%" y2="78%">
+      <stop offset="0%" stop-color="#6d4ed4" />
+      <stop offset="24%" stop-color="#9884e6" />
+      <stop offset="48%" stop-color="#d5e1f0" />
+      <stop offset="72%" stop-color="#8cd3dc" />
+      <stop offset="100%" stop-color="#addac4" />
+    </linearGradient>
+
+    <!-- 径向光学衍射高光束 (CD 物理各向异性反光) -->
+    <linearGradient id="conic-ray-light" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.52" />
+      <stop offset="55%" stop-color="#e0f2fe" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02" />
+    </linearGradient>
+
+    <linearGradient id="conic-ray-prism" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.34" />
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.18" />
+    </linearGradient>
+
+    <!-- 右上青蓝高光扇面 -->
+    <radialGradient id="holo-cyan-glow" cx="76%" cy="30%" r="48%">
+      <stop offset="0%" stop-color="#52c2e8" stop-opacity="0.68" />
+      <stop offset="55%" stop-color="#8de2cf" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- 底部暖金琥珀渐变 -->
+    <radialGradient id="holo-gold-glow" cx="48%" cy="94%" r="54%">
+      <stop offset="0%" stop-color="#eab040" stop-opacity="0.92" />
+      <stop offset="46%" stop-color="#f5cd74" stop-opacity="0.62" />
+      <stop offset="82%" stop-color="#f8e3b4" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- 柔和径向球面高光 (替代生硬直线多边形反光) -->
+    <radialGradient id="soft-specular-dome" cx="32%" cy="24%" r="58%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30" />
+      <stop offset="42%" stop-color="#ffffff" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- 左下洋红流光弧 (柔化边缘) -->
+    <linearGradient id="magenta-wave" x1="5%" y1="65%" x2="65%" y2="95%">
+      <stop offset="0%" stop-color="#d92b74" stop-opacity="0.90" />
+      <stop offset="55%" stop-color="#ec599a" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#f79ec2" stop-opacity="0.15" />
+    </linearGradient>
+
+    <linearGradient id="cyan-lavender-wave" x1="15%" y1="60%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#b9b5ea" stop-opacity="0.46" />
+      <stop offset="50%" stop-color="#9ad8e6" stop-opacity="0.54" />
+      <stop offset="100%" stop-color="#e5eaf5" stop-opacity="0.12" />
+    </linearGradient>
+
+    <!-- 右下均衡器圆盘底晕 -->
+    <radialGradient id="eq-orb-grad" cx="55%" cy="55%" r="55%">
+      <stop offset="0%" stop-color="#dce7f8" stop-opacity="0.72" />
+      <stop offset="65%" stop-color="#95b4e6" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#7c9cd8" stop-opacity="0.08" />
+    </radialGradient>
+
+    <!-- Spinora 字体全息丝印渐变 -->
+    <linearGradient id="wordmark-grad" x1="0%" y1="0%" x2="100%" y2="30%">
+      <stop offset="0%" stop-color="#d4f6ff" />
+      <stop offset="28%" stop-color="#f0dcff" />
+      <stop offset="55%" stop-color="#bcf2ff" />
+      <stop offset="78%" stop-color="#e3d8ff" />
+      <stop offset="100%" stop-color="#ffd6ee" />
+    </linearGradient>
+
+    <!-- 音轨波形线渐变 -->
+    <linearGradient id="wave-stroke-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88" />
+      <stop offset="50%" stop-color="#628ad8" stop-opacity="0.78" />
+      <stop offset="100%" stop-color="#48789c" stop-opacity="0.72" />
+    </linearGradient>
+
+    <!-- 音符渐变 -->
+    <linearGradient id="note-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#536b99" />
+      <stop offset="55%" stop-color="#9173a4" />
+      <stop offset="100%" stop-color="#cf8b7c" />
+    </linearGradient>
+
+    <!-- 均衡器柱状条渐变 -->
+    <linearGradient id="eq-bars-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d88bc2" />
+      <stop offset="35%" stop-color="#e87ca8" />
+      <stop offset="65%" stop-color="#6bc0e8" />
+      <stop offset="100%" stop-color="#8b9de8" />
+    </linearGradient>
+
+    <!-- 中心聚碳酸酯透明内圈 3D 倒角 -->
+    <radialGradient id="polycarbonate-hub" cx="50%" cy="50%" r="50%">
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.24" />
+      <stop offset="66%" stop-color="#cbd5e1" stop-opacity="0.34" />
+      <stop offset="84%" stop-color="#ffffff" stop-opacity="0.46" />
+      <stop offset="96%" stop-color="#64748b" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.55" />
+    </radialGradient>
+
+    <linearGradient id="hub-bevel-stroke" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+      <stop offset="48%" stop-color="#94a3b8" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.78" />
+    </linearGradient>
+  </defs>
+
+  <!-- 全部 CD 主体使用绝对正圆 + 中心镂空遮罩 -->
+  <g mask="url(#cd-disc-mask)">
+    <!-- 1. 精密金属外沿倒角 (Outer Lip + Recessed Groove) -->
+    <circle cx="512" cy="512" r="494" fill="url(#rim-outer-metal)" />
+    <circle cx="512" cy="512" r="485" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2" />
+    <circle cx="512" cy="512" r="480" fill="none" stroke="#334155" stroke-opacity="0.45" stroke-width="3.5" />
+    <circle cx="512" cy="512" r="477" fill="none" stroke="url(#rim-inner-bevel)" stroke-width="2" />
+
+    <!-- 2. CD 数据刻录盘面主体 -->
+    <g clip-path="url(#cd-surface-clip)">
+      <circle cx="512" cy="512" r="476" fill="url(#holo-base)" />
+      <circle cx="512" cy="512" r="476" fill="url(#holo-cyan-glow)" />
+      <circle cx="512" cy="512" r="476" fill="url(#holo-gold-glow)" />
+
+      <!-- 物理光栅扇形衍射光束 (Conic Diffraction Lobes，模拟真实 CD 各向异性反光) -->
+      <g filter="url(#diffraction-blur)">
+        <path d="M512 512 L120 120 A476 476 0 0 1 390 46 Z" fill="url(#conic-ray-light)" />
+        <path d="M512 512 L904 904 A476 476 0 0 1 634 978 Z" fill="url(#conic-ray-light)" />
+        <path d="M512 512 L680 60 A476 476 0 0 1 940 310 Z" fill="url(#conic-ray-prism)" />
+        <path d="M512 512 L344 964 A476 476 0 0 1 84 714 Z" fill="url(#conic-ray-prism)" />
+      </g>
+
+      <!-- 柔和球面高光层（无硬直线边缘） -->
+      <circle cx="512" cy="512" r="476" fill="url(#soft-specular-dome)" />
+
+      <!-- 3. 精密微米同心音轨刻痕 (Concentric Track Grooves) -->
+      <g fill="none">
+        <circle cx="512" cy="512" r="462" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.2" />
+        <circle cx="512" cy="512" r="446" stroke="#1e293b" stroke-opacity="0.06" stroke-width="1" />
+        <circle cx="512" cy="512" r="430" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1" />
+        <circle cx="512" cy="512" r="414" stroke="#1e293b" stroke-opacity="0.06" stroke-width="1" />
+        <circle cx="512" cy="512" r="398" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.2" />
+        <circle cx="512" cy="512" r="382" stroke="#1e293b" stroke-opacity="0.07" stroke-width="1" />
+        <circle cx="512" cy="512" r="366" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1" />
+        <circle cx="512" cy="512" r="350" stroke="#1e293b" stroke-opacity="0.06" stroke-width="1" />
+        <circle cx="512" cy="512" r="334" stroke="#ffffff" stroke-opacity="0.20" stroke-width="1.4" />
+        <circle cx="512" cy="512" r="318" stroke="#1e293b" stroke-opacity="0.07" stroke-width="1" />
+        <circle cx="512" cy="512" r="302" stroke="#ffffff" stroke-opacity="0.15" stroke-width="1" />
+        <circle cx="512" cy="512" r="286" stroke="#1e293b" stroke-opacity="0.06" stroke-width="1" />
+        <circle cx="512" cy="512" r="270" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.4" />
+        <circle cx="512" cy="512" r="254" stroke="#1e293b" stroke-opacity="0.07" stroke-width="1" />
+        <circle cx="512" cy="512" r="238" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.2" />
+        <circle cx="512" cy="512" r="222" stroke="#1e293b" stroke-opacity="0.07" stroke-width="1" />
+        <circle cx="512" cy="512" r="206" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.4" />
+      </g>
+
+      <!-- 左下洋红与淡青紫双层流光弧 -->
+      <path d="M20 620 C160 800 360 865 620 780 C440 895 230 915 45 760 Z" fill="url(#magenta-wave)" />
+      <path d="M90 610 C250 770 470 795 660 690 C500 845 270 860 95 705 Z" fill="url(#cyan-lavender-wave)" />
+
+      <!-- 右下圆盘柔和背景光晕 -->
+      <circle cx="805" cy="705" r="210" fill="url(#eq-orb-grad)" />
+
+      <!-- 4. 圆润平滑的环绕正弦声波曲线 -->
+      <g filter="url(#foil-emboss)">
+        <path d="M250 236
+                 C295 190 330 168 352 158
+                 C360 124 370 124 374 166
+                 C378 192 386 102 394 102
+                 C402 102 406 186 414 186
+                 C422 186 426 122 434 122
+                 C440 122 444 156 452 152
+                 C512 132 586 142 646 178
+                 C658 150 666 150 672 198
+                 C678 228 688 136 696 136
+                 C704 136 710 238 718 238
+                 C726 238 732 162 740 162
+                 C746 162 750 218 756 218
+                 C784 246 804 276 818 312
+                 C844 306 846 318 812 334
+                 C860 332 862 346 808 358
+                 C868 362 866 376 818 384
+                 C858 394 854 404 832 404
+                 C855 440 866 476 870 512"
+              fill="none" stroke="url(#wave-stroke-grad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+
+        <path d="M36 512 L94 512
+                 C102 472 110 472 116 546
+                 C122 576 130 442 138 442
+                 C146 442 152 598 160 598
+                 C168 598 176 414 184 414
+                 C192 414 198 564 206 564
+                 C214 564 220 482 228 482
+                 C234 482 240 530 248 512
+                 L348 512"
+              fill="none" stroke="url(#wave-stroke-grad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M168 604 C182 700 235 765 320 805" fill="none" stroke="#6484bc" stroke-opacity="0.52" stroke-width="2" stroke-linecap="round" />
+      </g>
+
+      <!-- 5. 烫箔立体感 "spinora" 标志文字 -->
+      <text x="124" y="346"
+            filter="url(#foil-emboss)"
+            font-family="'SF Pro Rounded', 'Nunito', 'Quicksand', 'Segoe UI', 'PingFang SC', sans-serif"
+            font-weight="800"
+            font-size="110"
+            letter-spacing="-2"
+            fill="url(#wordmark-grad)"
+            stroke="#ffffff"
+            stroke-opacity="0.82"
+            stroke-width="2"
+            paint-order="stroke fill">spinora</text>
+
+      <!-- 6. 下方两个立体丝印八分音符 -->
+      <g filter="url(#foil-emboss)" fill="url(#note-grad)" stroke="#ffffff" stroke-opacity="0.62" stroke-width="1.3">
+        <path d="M312 686 L312 740 C306 737 296 739 290 745 C283 752 284 762 292 766 C300 770 312 766 318 758 C321 754 322 749 322 744 L322 706 C332 710 340 718 342 729 C346 712 335 696 312 686 Z" />
+        <path d="M558 674 L558 712 C553 710 546 711 541 716 C536 721 537 729 543 732 C549 735 558 732 563 726 C565 723 566 719 566 715 L566 688 C574 691 580 698 581 706 C585 693 576 681 558 674 Z" />
+      </g>
+
+      <!-- 7. 右下角同心声波圆环 + 均衡器徽章 -->
+      <g filter="url(#foil-emboss)" transform="translate(772, 692)">
+        <circle cx="0" cy="0" r="118" fill="none" stroke="#6f80b8" stroke-opacity="0.52" stroke-width="1.8" />
+        <circle cx="0" cy="0" r="98" fill="none" stroke="#6f80b8" stroke-opacity="0.62" stroke-width="1.8" />
+        <circle cx="0" cy="0" r="78" fill="none" stroke="#6f80b8" stroke-opacity="0.72" stroke-width="1.8" />
+        <circle cx="0" cy="0" r="58" fill="none" stroke="#6f80b8" stroke-opacity="0.82" stroke-width="1.8" />
+        <g fill="url(#eq-bars-grad)">
+          <rect x="-48" y="-8" width="6" height="16" rx="3" />
+          <rect x="-36" y="-14" width="6" height="28" rx="3" />
+          <rect x="-24" y="-10" width="6" height="20" rx="3" />
+          <rect x="-12" y="-22" width="6" height="44" rx="3" />
+          <rect x="0" y="-34" width="7" height="68" rx="3.5" />
+          <rect x="13" y="-24" width="6" height="48" rx="3" />
+          <rect x="25" y="-18" width="6" height="36" rx="3" />
+          <rect x="37" y="-12" width="6" height="24" rx="3" />
+          <rect x="49" y="-7" width="6" height="14" rx="3" />
+        </g>
+      </g>
+    </g>
+
+    <!-- 8. 真实物理 3D 聚碳酸酯透明内芯环 (Polycarbonate Spindle Hub) -->
+    <circle cx="512" cy="512" r="180" fill="none" stroke="#1e293b" stroke-opacity="0.22" stroke-width="3" />
+    <circle cx="512" cy="512" r="177" fill="url(#polycarbonate-hub)" stroke="url(#hub-bevel-stroke)" stroke-width="2.5" />
+    <!-- 压盘防滑虚线卡槽圈 (Stacking Ring) -->
+    <circle cx="512" cy="512" r="158" fill="none" stroke="#ffffff" stroke-opacity="0.48" stroke-width="2" stroke-dasharray="6 4" />
+    <circle cx="512" cy="512" r="127" fill="none" stroke="#475569" stroke-opacity="0.32" stroke-width="3" />
+    <circle cx="512" cy="512" r="125" fill="none" stroke="#ffffff" stroke-opacity="0.72" stroke-width="2" />
+    <circle cx="512" cy="512" r="113" fill="none" stroke="#64748b" stroke-opacity="0.38" stroke-width="2" />
+    <circle cx="512" cy="512" r="86" fill="none" stroke="#334155" stroke-opacity="0.45" stroke-width="3" />
+    <circle cx="512" cy="512" r="85" fill="none" stroke="#ffffff" stroke-opacity="0.90" stroke-width="2.2" />
+  </g>
+</svg>

@@ -1,0 +1,67 @@
+<ContentDialog
+    x:Class="SpinoraNative.PlaylistsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:SpinoraNative">
+    <local:LiquidGlassControl Width="880"
+                              GlassCornerRadius="28"
+                              BlurAmount="2.4"
+                              RefThickness="34"
+                              RefFactor="2.15"
+                              GlareFactor="74"
+                              TintOpacity="0.11"
+                              Padding="36,28">
+        <StackPanel Spacing="12">
+            <!-- Header -->
+            <Grid>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,42,0">
+                    <TextBlock Text="我的歌单库与活跃音源" FontSize="16" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="切换系统优先监听播放器，或管理本地收藏歌单" FontSize="11.5" Foreground="#B8FFFFFF"/>
+                </StackPanel>
+                <Button x:Name="BtnCloseModal" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Style="{StaticResource SpinoraGlassCircleButtonStyle}" FontSize="11"/>
+            </Grid>
+
+            <TextBlock Text="当前系统活跃音源 (SMTC / 桌面与网页播放器)" FontSize="12" FontWeight="SemiBold" Foreground="#D8FFFFFF" TextWrapping="Wrap"/>
+            <local:LiquidGlassControl GlassCornerRadius="16" BlurAmount="1.8" RefThickness="16" TintOpacity="0.08" Padding="20,16">
+                <ListView x:Name="SmtcSourcesList" MaxHeight="96" SelectionMode="Single"/>
+            </local:LiquidGlassControl>
+
+            <Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBox x:Name="NewPlaylistNameBox" PlaceholderText="输入新歌单名称..." Width="200" CornerRadius="12" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+                    <Button x:Name="BtnCreatePlaylist" Content="新建歌单" Style="{StaticResource SpinoraPrimaryPillButtonStyle}" FontSize="12" Padding="14,6"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button x:Name="BtnExportBackup" Content="导出备份" Style="{StaticResource SpinoraGhostPillButtonStyle}" FontSize="12" Padding="12,6"/>
+                    <Button x:Name="BtnRefreshPlaylists" Content="刷新" Style="{StaticResource SpinoraGhostPillButtonStyle}" FontSize="12" Padding="12,6"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnSpacing="12" Height="220">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <local:LiquidGlassControl Grid.Column="0" GlassCornerRadius="18" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="20,18">
+                    <ListView x:Name="PlaylistsList" SelectionMode="Single"/>
+                </local:LiquidGlassControl>
+                <local:LiquidGlassControl Grid.Column="1" GlassCornerRadius="18" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="22,18">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Margin="4,0,4,6">
+                            <TextBlock x:Name="SelectedPlaylistHeader" Text="选择左侧歌单查看曲目" FontSize="12.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            <Button x:Name="BtnRemoveSelectedTrack" Content="移除选中" HorizontalAlignment="Right" Style="{StaticResource SpinoraGhostPillButtonStyle}" FontSize="11" Padding="10,4" Visibility="Collapsed"/>
+                        </Grid>
+                        <ListView x:Name="PlaylistTracksList" Grid.Row="1" SelectionMode="Single"/>
+                    </Grid>
+                </local:LiquidGlassControl>
+            </Grid>
+            <TextBlock x:Name="PlaylistStatusText" FontSize="12" Foreground="#DDFFFFFF" TextWrapping="Wrap"/>
+        </StackPanel>
+    </local:LiquidGlassControl>
+</ContentDialog>

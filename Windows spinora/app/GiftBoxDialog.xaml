@@ -1,0 +1,133 @@
+<ContentDialog
+    x:Class="SpinoraNative.GiftBoxDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:SpinoraNative">
+    <local:LiquidGlassControl Width="820"
+                              GlassCornerRadius="28"
+                              BlurAmount="2.4"
+                              RefThickness="34"
+                              RefFactor="2.15"
+                              GlareFactor="74"
+                              TintOpacity="0.11"
+                              Padding="36,28">
+        <Grid RowSpacing="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <!-- Custom Liquid Glass Modal Header -->
+            <Grid Grid.Row="0">
+                <StackPanel VerticalAlignment="Center" Margin="0,0,42,0">
+                    <TextBlock Text="3D 音乐礼物盒 · SPINORA ARCHIVE" FontSize="16" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                    <TextBlock Text="拆封匿名音乐礼盒，或将此刻旋律封存寄给远方" FontSize="11.5" Foreground="#B8FFFFFF" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button x:Name="BtnCloseModal" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Style="{StaticResource SpinoraGlassCircleButtonStyle}" FontSize="11"/>
+            </Grid>
+
+            <!-- Custom Segmented Liquid Glass Pill Tabs -->
+            <local:LiquidGlassControl Grid.Row="1" GlassCornerRadius="18" BlurAmount="1.8" RefThickness="16" TintOpacity="0.08" Padding="8,6" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button x:Name="TabUnboxBtn" Content="盲抽礼盒" CornerRadius="14" Padding="16,6" Background="#3EFFFFFF" BorderThickness="0" Foreground="White" FontWeight="SemiBold"/>
+                    <Button x:Name="TabDeckBtn" Content="礼盒卡组" CornerRadius="14" Padding="16,6" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF"/>
+                    <Button x:Name="TabSealBtn" Content="封存心意" CornerRadius="14" Padding="16,6" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF"/>
+                </StackPanel>
+            </local:LiquidGlassControl>
+
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" Padding="6,4,10,8">
+                <StackPanel>
+                    <!-- Page 0: 盲抽礼盒 -->
+                    <StackPanel x:Name="PageUnboxPanel" Spacing="12">
+                        <local:LiquidGlassControl GlassCornerRadius="18" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="22,18">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" x:Name="LookupIdBox" PlaceholderText="输入礼物编号（如 10）" CornerRadius="12" Background="#16FFFFFF" BorderBrush="#30FFFFFF" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" x:Name="BtnLookupGift" Content="查找编号" Style="{StaticResource SpinoraGhostPillButtonStyle}"/>
+                                <Button Grid.Column="2" x:Name="BtnRandomGift" Content="随机拆一盒" Style="{StaticResource SpinoraPrimaryPillButtonStyle}"/>
+                            </Grid>
+                        </local:LiquidGlassControl>
+
+                        <!-- 3D CD Gift Wrapping Stage & Postcard Card -->
+                        <local:LiquidGlassControl GlassCornerRadius="22" BlurAmount="2.0" RefThickness="22" TintOpacity="0.12" Padding="26,22">
+                            <StackPanel Spacing="8">
+                                <Grid>
+                                    <StackPanel Margin="0,0,108,0" Spacing="3">
+                                        <TextBlock Text="SPINORA 3D CD GIFT EDITION" FontSize="10" FontWeight="Bold" Foreground="#FFA78BFA" CharacterSpacing="90"/>
+                                        <TextBlock x:Name="GiftSongTitle" Text="点击「随机拆一盒」或输入编号拆封礼物" FontSize="17" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="GiftSongArtist" Text="拆开丝带与包装纸，聆听陌生人封存的旋律" FontSize="13" Foreground="#D0FFFFFF" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button x:Name="BtnGiftResonance" Content="共鸣 (0)" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            Style="{StaticResource SpinoraGhostPillButtonStyle}" FontSize="12"/>
+                                </Grid>
+                                <Border Background="#18FFFFFF" BorderBrush="#28FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14,12" Margin="0,4,0,0">
+                                    <TextBlock x:Name="GiftNoteText" Text="“每一张被封存的 CD，都在等待与它同频的耳朵。”" FontSize="13" Foreground="#F4FFFFFF" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </local:LiquidGlassControl>
+
+                        <!-- Echo Reply Box -->
+                        <local:LiquidGlassControl GlassCornerRadius="18" BlurAmount="1.8" RefThickness="18" TintOpacity="0.08" Padding="22,18">
+                            <StackPanel Spacing="8">
+                                <TextBox x:Name="EchoMessageBox" PlaceholderText="给送礼人写一句匿名回响..." CornerRadius="10" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="EchoEmailBox" PlaceholderText="你的回响邮箱（选填，方便对方回信）" CornerRadius="10" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+                                    <Button x:Name="BtnSendEcho" Grid.Column="1" Content="发送回响" Style="{StaticResource SpinoraPrimaryPillButtonStyle}"/>
+                                </Grid>
+                                <TextBlock x:Name="GiftStatusText" FontSize="12" Foreground="#DDFFFFFF" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </local:LiquidGlassControl>
+                    </StackPanel>
+
+                    <!-- Page 1: 礼盒卡组 -->
+                    <StackPanel x:Name="PageDeckPanel" Spacing="10" Visibility="Collapsed">
+                        <TextBlock Text="已拆封 / 已封存的 3D 专辑礼盒卡组（点击任意卡片立即切回主盒查看）" FontSize="12.5" Foreground="#DDFFFFFF" TextWrapping="Wrap"/>
+                        <local:LiquidGlassControl GlassCornerRadius="20" BlurAmount="1.9" RefThickness="20" TintOpacity="0.08" Padding="22,20">
+                            <ListView x:Name="GiftDeckList" Height="250" SelectionMode="Single"/>
+                        </local:LiquidGlassControl>
+                    </StackPanel>
+
+                    <!-- Page 2: 封存心意 -->
+                    <StackPanel x:Name="PageSealPanel" Spacing="10" Visibility="Collapsed">
+                        <local:LiquidGlassControl GlassCornerRadius="20" BlurAmount="1.9" RefThickness="20" TintOpacity="0.08" Padding="24,20">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="SealTitleBox" Header="歌曲名称" PlaceholderText="输入要封存的歌曲名" CornerRadius="10" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+                                    <TextBox x:Name="SealArtistBox" Grid.Column="1" Header="歌手" PlaceholderText="输入歌手名称" CornerRadius="10" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+                                </Grid>
+                                <TextBox x:Name="SealNoteBox" Header="心意寄语" PlaceholderText="写一段话给收到这张 3D CD 礼物的人..." AcceptsReturn="True" Height="74" CornerRadius="10" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="200"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="SealSenderBox" PlaceholderText="你的昵称" CornerRadius="10" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+                                    <TextBox x:Name="SealEmailBox" Grid.Column="1" PlaceholderText="通知邮箱（接收对方回响）" CornerRadius="10" Background="#16FFFFFF" BorderBrush="#30FFFFFF"/>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+                                    <Button x:Name="BtnSealGift" Content="封存并生成礼物编号" Style="{StaticResource SpinoraPrimaryPillButtonStyle}"/>
+                                    <Button x:Name="BtnCopySealedLink" Content="复制口令" Style="{StaticResource SpinoraGhostPillButtonStyle}" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="SealStatusText" VerticalAlignment="Center" FontSize="12" Foreground="#DDFFFFFF" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </local:LiquidGlassControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </local:LiquidGlassControl>
+</ContentDialog>
