@@ -1,4 +1,4 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" width="600" height="460" viewBox="0 0 600 460" role="img" aria-label="muyang13140101-a11y - Creator · Spinora">
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="600" height="460" viewBox="0 0 600 460" role="img" aria-label="muyang13140101-a11y - Creator · AuraDisc (流光碟)">
   <defs>
     <!-- Deep Ocean Gradient (Seamless across x=0..600) -->
     <linearGradient id="oceanDepth" x1="0" y1="0" x2="0" y2="1">
@@ -257,6 +257,7 @@
 
     <!-- Floating Caption -->
     <text x="0" y="108" text-anchor="middle" class="handle" filter="url(#softGlow)">@muyang13140101-a11y</text>
-    <text x="0" y="126" text-anchor="middle" class="role">Creator · Spinora</text>
+    <text x="0" y="126" text-anchor="middle" class="role">Creator · AuraDisc (流光碟)</text>
   </g>
 </svg>
+

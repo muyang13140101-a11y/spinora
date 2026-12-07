@@ -1,6 +1,13 @@
 <div align="center">
 
-<img src="./assets/hero-banner.svg" width="100%" alt="Spinora - Native Windows 3D Music Visualizer & Liquid Glass Stage" />
+<p>
+  🌐 <b>English</b> &nbsp;|&nbsp;
+  <a href="./README.zh-CN.md">简体中文</a> &nbsp;|&nbsp;
+  <a href="./README.ja.md">日本語</a> &nbsp;|&nbsp;
+  <a href="./README.es.md">Español</a>
+</p>
+
+<img src="./assets/hero-banner.svg" width="100%" alt="AuraDisc (流光碟) - Native Windows 3D Music Visualizer & Liquid Glass Stage" />
 
 <br />
 
@@ -19,7 +26,7 @@
 
 <p>
   <a href="https://github.com/muyang13140101-a11y/spinora/releases/latest"><b>⬇️ Download Latest</b></a> •
-  <a href="#-live-preview">Live Preview</a> •
+  <a href="#-live-preview-gallery">Live Preview</a> •
   <a href="#-features">Features</a> •
   <a href="#-architecture">Architecture</a> •
   <a href="#-building-from-source">Build</a> •
@@ -28,9 +35,9 @@
 
 <br />
 
-<img src="./assets/screenshots/preview-cd.png" alt="Spinora Native Windows 3D CD & Liquid Glass Preview" width="100%" />
+<img src="./assets/screenshots/preview-cd.png" alt="AuraDisc Native Windows 3D CD & Liquid Glass Preview" width="100%" />
 
-<sub><i>Real-time capture on Windows 11 — 3D Acrylic CD Jewel Case, Atrium Liquid Glass HUD, live Spotify SMTC sync, and optical-blur synced lyrics.</i></sub>
+<sub><i>Real-time capture on Windows 11 — 3D Acrylic CD Jewel Case, Atrium Liquid Glass HUD, live Windows SMTC sync, and optical-blur synced lyrics.</i></sub>
 
 </div>
 
@@ -38,7 +45,7 @@
 
 ## 🎧 Works Seamlessly With Your Music Player
 
-Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** — no browser extensions or player plugins required:
+Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** — works independently with any modern desktop or web music player, no browser extensions or player plugins required:
 
 <p align="center">
   <img src="https://img.shields.io/badge/Spotify-1DB954?style=flat-square&logo=spotify&logoColor=white" alt="Spotify" />
@@ -49,7 +56,7 @@ Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** �
   <img src="https://img.shields.io/badge/Kugou%20%2F%20Local%20%2F%20Web%20Players-4F46E5?style=flat-square" alt="Local and Web Players" />
 </p>
 
-<img src="./assets/wave-divider.svg" width="100%" alt="" />
+---
 
 ## 🖼️ Live Preview Gallery
 
@@ -59,13 +66,13 @@ Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** �
       <img src="./assets/screenshots/preview-gramophone.png" alt="3D Brass Gramophone Mode" width="100%" />
       <br />
       <b>📯 Brass Gramophone</b><br />
-      <sub>Vintage horn geometry, warm wooden plinth, metallic PBR shading & synced lyrics.</sub>
+      <sub>Vintage horn geometry, warm wooden plinth, metallic PBR shading &amp; synced lyrics.</sub>
     </td>
     <td width="50%" align="center">
       <img src="./assets/screenshots/preview-vinyl.png" alt="3D Hi-Fi Vinyl Turntable Mode" width="100%" />
       <br />
       <b>⚫ Hi-Fi Vinyl Turntable</b><br />
-      <sub>Translucent acrylic dust cover, tonearm physics, strobe platter & optical-blur lyrics.</sub>
+      <sub>Translucent acrylic dust cover, tonearm physics, strobe platter &amp; optical-blur lyrics.</sub>
     </td>
   </tr>
   <tr>
@@ -73,13 +80,13 @@ Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** �
       <img src="./assets/screenshots/preview-cassette.png" alt="3D Dual-Reel Cassette Deck Mode" width="100%" />
       <br />
       <b>📼 Dual-Reel Cassette Deck</b><br />
-      <sub>Translucent retro cassette shell with synchronized dual reels & live album artwork window.</sub>
+      <sub>Translucent retro cassette shell with synchronized dual reels &amp; live album artwork window.</sub>
     </td>
     <td width="50%" align="center">
       <img src="./assets/screenshots/preview-dynamic-cover.png" alt="Dynamic Motion Cover Mode" width="100%" />
       <br />
       <b>🎞️ Dynamic Motion Cover</b><br />
-      <sub>Seamless full-bleed unified Win2D canvas with real-time mirrored gradient & synced lyrics.</sub>
+      <sub>Seamless full-bleed unified Win2D canvas with real-time mirrored gradient &amp; synced lyrics.</sub>
     </td>
   </tr>
   <tr>
@@ -87,7 +94,7 @@ Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** �
       <img src="./assets/screenshots/preview-share-poster.png" alt="Share Card Studio & Lossless Cover Export" width="100%" />
       <br />
       <b>🎨 Share Card Studio</b><br />
-      <sub>Lossless 1400×1400 cover export, multi-platform track links, copy templates & share poster studio.</sub>
+      <sub>Lossless 1400×1400 cover export, multi-platform track links, copy templates &amp; share poster studio.</sub>
     </td>
     <td width="50%" align="center">
       <img src="./assets/screenshots/preview-immersion.png" alt="Auto-Hide Immersive Stage" width="100%" />
@@ -98,7 +105,7 @@ Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** �
   </tr>
 </table>
 
-<img src="./assets/wave-divider.svg" width="100%" alt="" />
+---
 
 ## ✨ Features
 
@@ -117,19 +124,19 @@ Every carrier is rendered natively on your GPU via **Rust `wgpu` + WGSL PBR shad
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h4>🫧 Liquid Glass & Dynamic Island</h4>
+      <h4>🫧 Liquid Glass &amp; Dynamic Island</h4>
       <ul>
         <li>Real-time backdrop refraction via custom HLSL glass shaders (<code>atrium_glass.hlsl</code>)</li>
         <li>Adaptive ink contrast advisor so typography stays legible over any album cover</li>
-        <li>Floating <b>Dynamic Island</b> mini-player & lightweight system tray controls</li>
+        <li>Floating <b>Dynamic Island</b> mini-player &amp; lightweight system tray controls</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h4>🎨 Share Card Studio & Music Gift Box</h4>
+      <h4>🎨 Share Card Studio &amp; Music Gift Box</h4>
       <ul>
-        <li>Export high-resolution <b>Song & Lyrics Posters</b> with embedded vector QR codes</li>
+        <li>Export high-resolution <b>Song &amp; Lyrics Posters</b> with embedded vector QR codes</li>
         <li><b>Music Gift Box</b> to seal your currently playing track or unseal musical blind boxes</li>
-        <li>Built-in <b>Synced Lyrics</b> (with Traditional ↔ Simplified Chinese conversion), Playlist Gallery & <b>WebDAV</b> sync</li>
+        <li>Built-in <b>Synced Lyrics</b> (with Traditional ↔ Simplified Chinese conversion), Playlist Gallery &amp; <b>WebDAV</b> sync</li>
       </ul>
     </td>
   </tr>
@@ -139,18 +146,18 @@ Every carrier is rendered natively on your GPU via **Rust `wgpu` + WGSL PBR shad
 
 ## 🏗️ Architecture
 
-Spinora splits native Windows presentation from GPU rendering and OS integration through a clean C ABI FFI boundary (`spinora_core.dll`):
+**AuraDisc (流光碟)** splits native Windows presentation from GPU rendering and OS integration through a clean C ABI FFI boundary (`spinora_core.dll`):
 
 <div align="center">
-  <img src="./assets/architecture-animated.svg" width="100%" alt="Spinora WinUI 3 to Rust Native Core FFI Architecture" />
+  <img src="./assets/architecture-animated.svg" width="100%" alt="AuraDisc WinUI 3 to Rust Native Core FFI Architecture" />
 </div>
 
 | Path | Description |
 | :--- | :--- |
 | `Windows spinora/app/` | WinUI 3 (`.NET 10` / Windows App SDK 2.2 + Win2D) desktop UI layer |
-| `Windows spinora/core/` | Rust (`edition = 2024`, `wgpu`, `windows-rs`) rendering & media engine (`spinora_core`) |
-| `assets/` | Application icons and live preview screenshots |
-| `.github/workflows/` | Automated Rust + WinUI 3 CI/CD release, CodeQL security scanning & code review |
+| `Windows spinora/core/` | Rust (`edition = 2024`, `wgpu`, `windows-rs`) rendering &amp; media engine |
+| `assets/` | Brand SVG icon (`icon.svg`), Hero Banner, live preview screenshots &amp; animations |
+| `.github/workflows/` | Automated Rust + WinUI 3 CI/CD release, CodeQL security scanning &amp; code review |
 
 ---
 
@@ -158,7 +165,7 @@ Spinora splits native Windows presentation from GPU rendering and OS integration
 
 Grab the latest Windows x64 build from **[GitHub Releases](https://github.com/muyang13140101-a11y/spinora/releases)**:
 
-- **`Spinora_Windows_x64_Setup.exe`** — Guided Windows installer (adds Start Menu & Desktop shortcuts)
+- **`Spinora_Windows_x64_Setup.exe`** — Guided Windows installer (adds Start Menu &amp; Desktop shortcuts)
 - **`SpinoraNative_Win64.zip`** — Portable self-contained archive (unzip and run `SpinoraNative.exe`)
 
 ---
@@ -199,12 +206,12 @@ dotnet publish SpinoraNative.csproj `
 
 ## 🙏 Acknowledgements
 
-- **Liquid Glass Architecture & Shaders** — Spinora's Windows 11 Liquid Glass implementation (real-time backdrop refraction HLSL shaders, corner profiles, adaptive ink contrast advisor, and spring motion architecture) is inspired by and references **[wynter-yaxley/atrium-desktop](https://github.com/wynter-yaxley/atrium-desktop)** (MIT License). Huge thanks to the author for open-sourcing the native Windows glass desktop architecture and feasibility research!
+- **Liquid Glass Architecture &amp; Shaders** — AuraDisc's Windows 11 Liquid Glass implementation (real-time backdrop refraction HLSL shaders, corner profiles, adaptive ink contrast advisor, and spring motion architecture) is inspired by and references **[wynter-yaxley/atrium-desktop](https://github.com/wynter-yaxley/atrium-desktop)** (MIT License). Huge thanks to the author for open-sourcing the native Windows glass desktop architecture and feasibility research!
 - **Core Ecosystem** — Built with [wgpu](https://wgpu.rs/), [windows-rs](https://github.com/microsoft/windows-rs), [WinUI 3 / Windows App SDK](https://github.com/microsoft/WindowsAppSDK), and [Win2D](https://github.com/microsoft/Win2D).
 
 ---
 
-## 🔐 Code Signing & Privacy
+## 🔐 Code Signing &amp; Privacy
 
 ### Code Signing Policy
 
@@ -232,6 +239,6 @@ Licensed under the [MIT License](./LICENSE) (OSI-approved, no dual commercial li
 
 <div align="center">
 
-<p align="center"><a href="https://github.com/muyang13140101-a11y" title="Visit @muyang13140101-a11y on GitHub"><img src="./assets/ocean-left-muyang.svg" width="50%" alt="@muyang13140101-a11y - Creator of Spinora" /></a><a href="https://github.com/wynter-yaxley" title="Visit @wynter-yaxley on GitHub (Atrium Desktop)"><img src="./assets/ocean-right-wynter.svg" width="50%" alt="@wynter-yaxley - Atrium Desktop Liquid Glass Reference" /></a></p>
+<p align="center"><a href="https://github.com/muyang13140101-a11y" title="Visit @muyang13140101-a11y on GitHub"><img src="./assets/ocean-left-muyang.svg" width="50%" alt="@muyang13140101-a11y - Creator of AuraDisc" /></a><a href="https://github.com/wynter-yaxley" title="Visit @wynter-yaxley on GitHub (Atrium Desktop)"><img src="./assets/ocean-right-wynter.svg" width="50%" alt="@wynter-yaxley - Atrium Desktop Liquid Glass Reference" /></a></p>
 
 </div>

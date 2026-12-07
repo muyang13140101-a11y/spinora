@@ -1,21 +1,18 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Spinora - Native Windows 3D Music Visualizer &amp; Liquid Glass Stage">
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="270" viewBox="0 0 1200 270" role="img" aria-label="AuraDisc - Native Windows 3D Music Visualizer &amp; Liquid Glass Stage">
   <defs>
-    <linearGradient id="heroBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#070B14"/>
-      <stop offset="50%" stop-color="#0C1326"/>
-      <stop offset="100%" stop-color="#081424"/>
-    </linearGradient>
-
     <radialGradient id="aurora1" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.08"/>
       <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="aurora2" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="#818CF8" stop-opacity="0.30"/>
+      <stop offset="60%" stop-color="#818CF8" stop-opacity="0.08"/>
       <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="aurora3" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.22"/>
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.24"/>
+      <stop offset="60%" stop-color="#2DD4BF" stop-opacity="0.06"/>
       <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
     </radialGradient>
 
@@ -26,40 +23,32 @@
       <stop offset="100%" stop-color="#99F6E4"/>
     </linearGradient>
 
-    <linearGradient id="borderGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.55"/>
-      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.40"/>
-      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.55"/>
+    <!-- Brand Icon Gradients -->
+    <linearGradient id="bgSquircle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B132B"/>
+      <stop offset="50%" stop-color="#111C3D"/>
+      <stop offset="100%" stop-color="#071224"/>
     </linearGradient>
-
-    <linearGradient id="caseGlass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.20"/>
-      <stop offset="45%" stop-color="#94A3B8" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.16"/>
+    <linearGradient id="glassRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.70"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.60"/>
     </linearGradient>
-
-    <!-- Holographic Iridescent Disc Gradient -->
-    <linearGradient id="holoDisc" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#E0F2FE"/>
-      <stop offset="22%" stop-color="#818CF8"/>
-      <stop offset="48%" stop-color="#38BDF8"/>
-      <stop offset="72%" stop-color="#2DD4BF"/>
+    <linearGradient id="discHolo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F0F9FF"/>
+      <stop offset="22%" stop-color="#38BDF8"/>
+      <stop offset="48%" stop-color="#818CF8"/>
+      <stop offset="74%" stop-color="#2DD4BF"/>
       <stop offset="100%" stop-color="#F472B6"/>
     </linearGradient>
-
-    <linearGradient id="holoSheen" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
-      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+    <linearGradient id="discSheen" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.68"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.48"/>
     </linearGradient>
 
-    <clipPath id="bannerClip">
-      <rect x="2" y="2" width="1196" height="296" rx="26" ry="26"/>
-    </clipPath>
-
     <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feGaussianBlur stdDeviation="7" result="b"/>
       <feMerge>
         <feMergeNode in="b"/>
         <feMergeNode in="SourceGraphic"/>
@@ -70,20 +59,10 @@
       .aur-a { animation: driftA 11s ease-in-out infinite; }
       .aur-b { animation: driftB 13s ease-in-out infinite; }
       .disc-spin {
-        animation: spinCD 9s linear infinite;
-        transform-origin: 245px 150px;
+        animation: spinCD 10s linear infinite;
+        transform-origin: 210px 135px;
       }
-      .ring-pulse-1 {
-        animation: ringOut 4.2s ease-out infinite;
-        transform-origin: 245px 150px;
-      }
-      .ring-pulse-2 {
-        animation: ringOut 4.2s ease-out infinite -2.1s;
-        transform-origin: 245px 150px;
-      }
-      .eq-bar {
-        transform-origin: 0px 44px;
-      }
+      .eq-bar { transform-origin: 0px 44px; }
       .b1  { animation: eq1 1.15s ease-in-out infinite; }
       .b2  { animation: eq2 0.88s ease-in-out infinite -0.2s; }
       .b3  { animation: eq3 1.32s ease-in-out infinite -0.5s; }
@@ -99,13 +78,20 @@
 
       .hero-title {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-size: 62px;
+        font-size: 64px;
         font-weight: 800;
         letter-spacing: -1.5px;
       }
+      .hero-cn {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+        font-size: 22px;
+        font-weight: 600;
+        fill: #7DD3FC;
+        letter-spacing: 3px;
+      }
       .hero-sub {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-size: 18px;
+        font-size: 17.5px;
         font-weight: 500;
         fill: #CBD5E1;
       }
@@ -115,20 +101,10 @@
         font-weight: 600;
         fill: #E2E8F0;
       }
-      .ver-text {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        font-weight: 700;
-        fill: #7DD3FC;
-      }
 
       @keyframes spinCD {
         from { transform: rotate(0deg); }
         to   { transform: rotate(360deg); }
-      }
-      @keyframes ringOut {
-        0%   { transform: scale(0.92); opacity: 0.55; }
-        100% { transform: scale(1.48); opacity: 0; }
       }
       @keyframes driftA {
         0%, 100% { transform: translate(0px, 0px); }
@@ -155,95 +131,65 @@
     </style>
   </defs>
 
-  <!-- Base Rounded Stage -->
-  <rect x="2" y="2" width="1196" height="296" rx="26" ry="26" fill="url(#heroBg)" stroke="url(#borderGrad)" stroke-width="1.5"/>
+  <!-- Frameless Seamless Ambient Aurora Background (No Border Box, No Grid Lines) -->
+  <ellipse class="aur-a" cx="230" cy="135" rx="220" ry="125" fill="url(#aurora1)"/>
+  <ellipse class="aur-b" cx="840" cy="115" rx="270" ry="120" fill="url(#aurora2)"/>
+  <ellipse class="aur-a" cx="560" cy="165" rx="230" ry="100" fill="url(#aurora3)"/>
 
-  <g clip-path="url(#bannerClip)">
-    <!-- Ambient Moving Aurora Orbs -->
-    <circle class="aur-a" cx="250" cy="140" r="210" fill="url(#aurora1)"/>
-    <circle class="aur-b" cx="880" cy="110" r="240" fill="url(#aurora2)"/>
-    <circle class="aur-a" cx="620" cy="260" r="190" fill="url(#aurora3)"/>
+  <!-- New AuraDisc HD Liquid Glass Icon (Center at 210, 135) -->
+  <g>
+    <rect x="118" y="43" width="184" height="184" rx="44" ry="44" fill="url(#bgSquircle)" stroke="url(#glassRim)" stroke-width="1.8" filter="url(#glow)"/>
+    <path d="M162,45 L258,45 C282,45 300,63 300,87 L300,112 C258,82 190,76 120,118 L120,87 C120,63 138,45 162,45 Z"
+          fill="#FFFFFF" fill-opacity="0.06"/>
 
-    <!-- Subtle Acoustic Grid Lines -->
-    <g stroke="#94A3B8" stroke-opacity="0.06" stroke-width="1">
-      <line x1="0" y1="75" x2="1200" y2="75"/>
-      <line x1="0" y1="150" x2="1200" y2="150"/>
-      <line x1="0" y1="225" x2="1200" y2="225"/>
-    </g>
-
-    <!-- Radiating Acoustic Ripples behind CD -->
-    <circle class="ring-pulse-1" cx="245" cy="150" r="88" fill="none" stroke="#38BDF8" stroke-width="1.4"/>
-    <circle class="ring-pulse-2" cx="245" cy="150" r="88" fill="none" stroke="#818CF8" stroke-width="1.2"/>
-
-    <!-- Rotating Holographic 3D CD Disc (peeking out from Acrylic Case) -->
+    <!-- Rotating Holographic Disc Inside Icon -->
     <g class="disc-spin">
-      <circle cx="245" cy="150" r="82" fill="url(#holoDisc)" filter="url(#glow)"/>
-      <circle cx="245" cy="150" r="82" fill="url(#holoSheen)"/>
-      <!-- Iridescent specular fan wedges -->
-      <path d="M245,150 L292,82 A82,82 0 0,1 321,120 Z" fill="#FFFFFF" fill-opacity="0.32"/>
-      <path d="M245,150 L198,218 A82,82 0 0,1 169,180 Z" fill="#FFFFFF" fill-opacity="0.28"/>
-      <!-- Micro-grooves -->
-      <circle cx="245" cy="150" r="70" fill="none" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="0.9"/>
-      <circle cx="245" cy="150" r="56" fill="none" stroke="#FFFFFF" stroke-opacity="0.20" stroke-width="0.8"/>
-      <circle cx="245" cy="150" r="42" fill="none" stroke="#0F172A" stroke-opacity="0.35" stroke-width="1.2"/>
-      <!-- Inner Hub -->
-      <circle cx="245" cy="150" r="24" fill="#0F172A" fill-opacity="0.68" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.4"/>
-      <circle cx="245" cy="150" r="11" fill="#081224" stroke="#7DD3FC" stroke-opacity="0.7" stroke-width="1.2"/>
+      <circle cx="210" cy="135" r="62" fill="url(#discHolo)"/>
+      <circle cx="210" cy="135" r="62" fill="url(#discSheen)"/>
+      <path d="M210,135 L250,87 A62,62 0 0,1 270,117 Z" fill="#FFFFFF" fill-opacity="0.34"/>
+      <path d="M210,135 L170,183 A62,62 0 0,1 150,153 Z" fill="#FFFFFF" fill-opacity="0.28"/>
+      <circle cx="210" cy="135" r="53" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="0.9"/>
+      <circle cx="210" cy="135" r="42" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="0.8"/>
+      <circle cx="210" cy="135" r="20" fill="#0B132B" fill-opacity="0.72" stroke="#7DD3FC" stroke-width="1.4"/>
+      <circle cx="210" cy="135" r="9"  fill="#071224" stroke="#E0F2FE" stroke-opacity="0.82" stroke-width="1.2"/>
+    </g>
+  </g>
+
+  <!-- Right Brand Typography & Live Equalizer -->
+  <g transform="translate(345, 0)">
+    <!-- Brand Title + Chinese Name + Live Equalizer -->
+    <text x="0" y="114" class="hero-title" fill="url(#titleGrad)">AuraDisc</text>
+    <text x="292" y="112" class="hero-cn">流光碟</text>
+
+    <!-- Live 12-Bar Acoustic Equalizer -->
+    <g transform="translate(405, 68)" fill="url(#discHolo)">
+      <rect class="eq-bar b1"  x="0"   y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b2"  x="10"  y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b3"  x="20"  y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b4"  x="30"  y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b5"  x="40"  y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b6"  x="50"  y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b7"  x="60"  y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b8"  x="70"  y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b9"  x="80"  y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b10" x="90"  y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b11" x="100" y="0" width="5" height="44" rx="2.5"/>
+      <rect class="eq-bar b12" x="110" y="0" width="5" height="44" rx="2.5"/>
     </g>
 
-    <!-- Translucent Frosted Acrylic Jewel Case Overlay (Left of CD) -->
-    <g>
-      <rect x="78" y="64" width="166" height="172" rx="14" fill="url(#caseGlass)" stroke="#FFFFFF" stroke-opacity="0.36" stroke-width="1.4"/>
-      <!-- Spine hinge detail -->
-      <rect x="78" y="64" width="18" height="172" rx="6" fill="#FFFFFF" fill-opacity="0.14"/>
-      <line x1="96" y1="66" x2="96" y2="234" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1"/>
-      <!-- Diagonal glass specular highlight -->
-      <polygon points="98,66 158,66 112,234 98,234" fill="#FFFFFF" fill-opacity="0.09"/>
-      <text x="168" y="145" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="3" fill="#E2E8F0" fill-opacity="0.82">SPINORA</text>
-      <text x="168" y="164" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5" letter-spacing="1.8" fill="#7DD3FC" fill-opacity="0.78">NATIVE v4</text>
-    </g>
+    <!-- Subtitle -->
+    <text x="0" y="156" class="hero-sub">Native Windows 3D Music Visualizer, Liquid Glass Stage &amp; Lyrics Studio</text>
 
-    <!-- Right Typography & Live Equalizer Block -->
-    <g transform="translate(385, 0)">
-      <!-- Top Live Pill -->
-      <rect x="0" y="48" width="218" height="28" rx="14" fill="#0F172A" fill-opacity="0.72" stroke="#38BDF8" stroke-opacity="0.48" stroke-width="1"/>
-      <circle cx="18" cy="62" r="4.5" fill="#22C55E"/>
-      <text x="32" y="66.5" class="ver-text">v4.0.0-alpha.1 · PURE NATIVE</text>
+    <!-- Tech Stack Liquid Glass Pills -->
+    <g transform="translate(0, 184)">
+      <rect x="0" y="0" width="166" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.07" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="83" y="21.5" text-anchor="middle" class="pill-text">WinUI 3 · .NET 10</text>
 
-      <!-- Main Title -->
-      <text x="0" y="138" class="hero-title" fill="url(#titleGrad)">Spinora</text>
+      <rect x="180" y="0" width="210" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.07" stroke="#818CF8" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="285" y="21.5" text-anchor="middle" class="pill-text">Rust · wgpu · Direct3D 11</text>
 
-      <!-- Live 12-Bar Acoustic Equalizer next to title -->
-      <g transform="translate(262, 92)" fill="url(#holoDisc)">
-        <rect class="eq-bar b1"  x="0"  y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b2"  x="10" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b3"  x="20" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b4"  x="30" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b5"  x="40" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b6"  x="50" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b7"  x="60" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b8"  x="70" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b9"  x="80" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b10" x="90" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b11" x="100" y="0" width="5" height="44" rx="2.5"/>
-        <rect class="eq-bar b12" x="110" y="0" width="5" height="44" rx="2.5"/>
-      </g>
-
-      <!-- Subtitle -->
-      <text x="0" y="176" class="hero-sub">Native Windows 3D Music Visualizer, Liquid Glass Stage &amp; Lyrics Studio</text>
-
-      <!-- Tech Stack Liquid Glass Pills -->
-      <g transform="translate(0, 206)">
-        <rect x="0" y="0" width="166" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.07" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1"/>
-        <text x="83" y="21.5" text-anchor="middle" class="pill-text">WinUI 3 · .NET 10</text>
-
-        <rect x="180" y="0" width="210" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.07" stroke="#818CF8" stroke-opacity="0.45" stroke-width="1"/>
-        <text x="285" y="21.5" text-anchor="middle" class="pill-text">Rust · wgpu · Direct3D 11</text>
-
-        <rect x="404" y="0" width="194" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.07" stroke="#2DD4BF" stroke-opacity="0.45" stroke-width="1"/>
-        <text x="501" y="21.5" text-anchor="middle" class="pill-text">Atrium Liquid Glass</text>
-      </g>
+      <rect x="404" y="0" width="194" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.07" stroke="#2DD4BF" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="501" y="21.5" text-anchor="middle" class="pill-text">Atrium Liquid Glass</text>
     </g>
   </g>
 </svg>
-
