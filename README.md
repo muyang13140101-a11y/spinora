@@ -1,79 +1,111 @@
 <div align="center">
 
-<img src="./assets/icon.png" width="112" height="112" alt="Spinora Logo" />
+<img src="./assets/icon.png" width="108" height="108" alt="Spinora Logo" />
 
 # Spinora
 
-**Native Windows 3D Music Visualizer, Liquid Glass Stage & Lyrics Studio**
+### Native Windows 3D Music Visualizer, Liquid Glass Stage & Lyrics Studio
 
-*Built from the ground up with **WinUI 3 (.NET 10)** and a pure native **Rust (`wgpu` + Direct3D 11)** engine.*
+*Pure native **WinUI 3 (.NET 10)** + **Rust (`wgpu` / Direct3D 11)** — zero web wrappers, 60+ FPS physical rendering, real-time backdrop refraction.*
 
 <p>
-  <a href="https://github.com/muyang13140101-a11y/spinora/actions/workflows/release.yml">
-    <img src="https://github.com/muyang13140101-a11y/spinora/actions/workflows/release.yml/badge.svg" alt="Build Status" />
+  <a href="https://github.com/muyang13140101-a11y/spinora/releases">
+    <img src="https://img.shields.io/github/v/release/muyang13140101-a11y/spinora?include_prereleases&style=for-the-badge&logo=github&color=6366F1" alt="Latest Release" />
   </a>
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4?logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
-  <img src="https://img.shields.io/badge/UI-WinUI%203%20%2B%20Win2D-.NET%2010-512BD4?logo=dotnet&logoColor=white" alt="WinUI 3 .NET 10" />
-  <img src="https://img.shields.io/badge/Core-Rust%20%2B%20wgpu-DEA584?logo=rust&logoColor=white" alt="Rust wgpu" />
+  <a href="https://github.com/muyang13140101-a11y/spinora/actions/workflows/release.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/muyang13140101-a11y/spinora/release.yml?style=for-the-badge&logo=githubactions&label=Build" alt="Build Status" />
+  </a>
+  <img src="https://img.shields.io/badge/Windows%2010%2F11-x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <a href="./LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-22C55E" alt="MIT License" />
+    <img src="https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge" alt="MIT License" />
   </a>
 </p>
 
 <p>
-  <a href="#-highlights">Highlights</a> •
+  <a href="https://github.com/muyang13140101-a11y/spinora/releases/latest"><b>⬇️ Download Latest</b></a> •
+  <a href="#-live-preview">Live Preview</a> •
+  <a href="#-features">Features</a> •
   <a href="#-architecture">Architecture</a> •
   <a href="#-building-from-source">Build</a> •
-  <a href="#-acknowledgements">Acknowledgements</a> •
-  <a href="#-code-signing--privacy">Signing & Privacy</a>
+  <a href="#-acknowledgements">Acknowledgements</a>
 </p>
+
+<br />
+
+<img src="./assets/screenshots/preview-cd.png" alt="Spinora Native Windows 3D CD & Liquid Glass Preview" width="100%" />
+
+<sub><i>Real-time capture on Windows 11 — 3D Acrylic CD Jewel Case, Atrium Liquid Glass HUD, live Spotify SMTC sync, and optical-blur synced lyrics.</i></sub>
 
 </div>
 
 ---
 
-## ✨ Highlights
+## 🎧 Works Seamlessly With Your Music Player
 
-Spinora (`v4.0.0-alpha.1`) is a free, open-source, non-commercial desktop music companion for Windows. Moving away from heavy web wrappers, v4 runs on a **pure native WinUI 3 + Rust (`wgpu`)** pipeline for crisp 60+ FPS physical rendering and low memory footprint.
+Powered by native Rust **Windows SMTC (`GlobalSystemMediaTransportControls`)** — no browser extensions or player plugins required:
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Spotify-1DB954?style=flat-square&logo=spotify&logoColor=white" alt="Spotify" />
+  <img src="https://img.shields.io/badge/Apple%20Music-FA243C?style=flat-square&logo=applemusic&logoColor=white" alt="Apple Music" />
+  <img src="https://img.shields.io/badge/NetEase%20Cloud%20Music-C20C0C?style=flat-square&logo=neteasecloudmusic&logoColor=white" alt="NetEase Cloud Music" />
+  <img src="https://img.shields.io/badge/QQ%20Music-31C27C?style=flat-square&logo=qq&logoColor=white" alt="QQ Music" />
+  <img src="https://img.shields.io/badge/TIDAL-000000?style=flat-square&logo=tidal&logoColor=white" alt="TIDAL" />
+  <img src="https://img.shields.io/badge/Kugou%20%2F%20Local%20%2F%20Web%20Players-4F46E5?style=flat-square" alt="Local and Web Players" />
+</p>
+
+---
+
+## 🖼️ Live Preview
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <h3>💿 Physical 3D Media Formats</h3>
-      Real-time PBR & holographic diffraction rendering powered by <code>wgpu</code> + WGSL shaders:
-      <ul>
-        <li><b>Acrylic CD Jewel Case</b> (interactive ceremony & hands-on physics)</li>
-        <li><b>Hi-Fi Vinyl Turntable</b> & <b>Brass Gramophone</b></li>
-        <li><b>Dual-Reel Cassette Deck</b> & <b>Dynamic Motion Covers</b></li>
-      </ul>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/preview-cd.png" alt="Liquid Glass HUD Mode" width="100%" />
+      <br />
+      <b>Liquid Glass HUD & Real-Time Control Stage</b><br />
+      <sub>Adaptive refraction glass pills, instant 5-mode switcher, live SMTC badge, and translucent player deck.</sub>
     </td>
-    <td width="50%" valign="top">
-      <h3>🫧 Liquid Glass & Dynamic Island</h3>
-      Native Windows 11 glass aesthetics with real-time backdrop refraction:
-      <ul>
-        <li><b>Liquid Glass Surfaces</b> with adaptive ink contrast & spring motion</li>
-        <li><b>Dynamic Island</b> floating mini-player & tray controls</li>
-        <li><b>Synced Lyrics Overlay</b> with traditional/simplified conversion</li>
-      </ul>
+    <td width="50%" align="center">
+      <img src="./assets/screenshots/preview-immersion.png" alt="Pure Immersive Lyrics Stage" width="100%" />
+      <br />
+      <b>Auto-Hide Immersive Stage</b><br />
+      <sub>Controls gently fade away for a distraction-free 3D disc + full-bleed synced lyrics showcase.</sub>
     </td>
   </tr>
+</table>
+
+---
+
+## ✨ Features
+
+### 💿 Five Interactive 3D Media Formats
+Every carrier is rendered natively on your GPU via **Rust `wgpu` + WGSL PBR shaders**:
+
+| Mode | Highlights |
+| :--- | :--- |
+| **💿 Acrylic CD Jewel Case** | Real-time holographic diffraction shader, interactive case ceremony, and tactile spinning physics |
+| **📯 Brass Gramophone** | Vintage horn geometry with metallic PBR shading and warm acoustic lighting |
+| **⚫ Hi-Fi Vinyl Turntable** | Micro-groove specular highlights, tonearm geometry, and smooth rotational inertia |
+| **📼 Dual-Reel Cassette Deck** | Synchronized dual reels, transparent shell detailing, and retro tape aesthetics |
+| **🎞️ Dynamic Motion Cover** | Full-bleed animated album canvas with smooth dynamic palette extraction |
+
+### 🫧 Native Windows 11 Aesthetics & Ecosystem
+<table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🎵 Universal Media Sync (SMTC)</h3>
-      Zero-plugin native Windows <code>SMTC</code> integration in Rust:
+      <h4>🫧 Liquid Glass & Dynamic Island</h4>
       <ul>
-        <li>Works with <b>Spotify</b>, <b>NetEase Cloud Music</b>, <b>QQ Music</b>, <b>Kugou</b>, <b>Apple Music</b>, <b>TIDAL</b> & browsers</li>
-        <li>Automatic HD cover resolution, dynamic palette extraction & playback control</li>
-        <li>Built-in <b>WebDAV</b> & playlist gallery support</li>
+        <li>Real-time backdrop refraction via custom HLSL glass shaders (<code>atrium_glass.hlsl</code>)</li>
+        <li>Adaptive ink contrast advisor so typography stays legible over any album cover</li>
+        <li>Floating <b>Dynamic Island</b> mini-player & lightweight system tray controls</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🎨 Share Card Studio & Gift Box</h3>
-      Turn any track into a collectible visual artifact:
+      <h4>🎨 Share Card Studio & Music Gift Box</h4>
       <ul>
-        <li><b>Share Card Studio</b> for high-resolution song & lyrics posters</li>
-        <li>Embedded <b>Vector QR Code</b> generation</li>
-        <li><b>Music Gift Box</b> to seal and unseal blind-box musical gifts</li>
+        <li>Export high-resolution <b>Song & Lyrics Posters</b> with embedded vector QR codes</li>
+        <li><b>Music Gift Box</b> to seal your currently playing track or unseal musical blind boxes</li>
+        <li>Built-in <b>Synced Lyrics</b> (with Traditional ↔ Simplified Chinese conversion), Playlist Gallery & <b>WebDAV</b> sync</li>
       </ul>
     </td>
   </tr>
@@ -81,9 +113,9 @@ Spinora (`v4.0.0-alpha.1`) is a free, open-source, non-commercial desktop music 
 
 ---
 
-## 🏗 Architecture
+## 🏗️ Architecture
 
-Spinora separates native Windows presentation from GPU rendering and OS integration through a clean FFI boundary (`spinora_core.dll`):
+Spinora splits native Windows presentation from GPU rendering and OS integration through a clean C ABI FFI boundary (`spinora_core.dll`):
 
 ```mermaid
 flowchart LR
@@ -112,26 +144,30 @@ flowchart LR
   D <-->|C ABI FFI| L0
 ```
 
-### Repository Structure
-
 | Path | Description |
 | :--- | :--- |
-| `Windows spinora/app/` | WinUI 3 (.NET 10 / Windows App SDK 2.2 + Win2D) desktop UI layer |
+| `Windows spinora/app/` | WinUI 3 (`.NET 10` / Windows App SDK 2.2 + Win2D) desktop UI layer |
 | `Windows spinora/core/` | Rust (`edition = 2024`, `wgpu`, `windows-rs`) rendering & media engine (`spinora_core`) |
-| `assets/` | Application icons and static visual assets |
-| `.github/workflows/` | Automated Rust + WinUI 3 CI/CD release & code review pipelines |
+| `assets/` | Application icons and live preview screenshots |
+| `.github/workflows/` | Automated Rust + WinUI 3 CI/CD release, CodeQL security scanning & code review |
 
 ---
 
-## 🛠 Building from Source
+## 📦 Download & Installation
+
+Grab the latest Windows x64 build from **[GitHub Releases](https://github.com/muyang13140101-a11y/spinora/releases)**:
+
+- **`Spinora_Windows_x64_Setup.exe`** — Guided Windows installer (adds Start Menu & Desktop shortcuts)
+- **`SpinoraNative_Win64.zip`** — Portable self-contained archive (unzip and run `SpinoraNative.exe`)
+
+---
+
+## 🛠️ Building from Source
 
 ### Prerequisites
-
 - **OS**: Windows 10 / 11 (`x64`, Build `22621+`)
 - **Rust**: `1.90+` ([rustup.rs](https://rustup.rs/))
 - **.NET SDK**: `.NET 10 SDK` ([dotnet.microsoft.com](https://dotnet.microsoft.com/)) with Windows App SDK 2.2 build tools
-
-### Quick Build
 
 ```powershell
 # 1. Build the Rust native core (outputs spinora_core.dll)
@@ -144,7 +180,7 @@ dotnet build -c Release -p:Platform=x64
 ```
 
 <details>
-<summary><b>Publish a self-contained portable package</b></summary>
+<summary><b>Publish a self-contained portable build</b></summary>
 
 ```powershell
 cd "Windows spinora/app"
@@ -163,7 +199,7 @@ dotnet publish SpinoraNative.csproj `
 ## 🙏 Acknowledgements
 
 - **Liquid Glass Architecture & Shaders** — Spinora's Windows 11 Liquid Glass implementation (real-time backdrop refraction HLSL shaders, corner profiles, adaptive ink contrast advisor, and spring motion architecture) is inspired by and references **[wynter-yaxley/atrium-desktop](https://github.com/wynter-yaxley/atrium-desktop)** (MIT License). Huge thanks to the author for open-sourcing the native Windows glass desktop architecture and feasibility research!
-- **Core Ecosystem** — Powered by [wgpu](https://wgpu.rs/), [windows-rs](https://github.com/microsoft/windows-rs), [WinUI 3 / Windows App SDK](https://github.com/microsoft/WindowsAppSDK), and [Win2D](https://github.com/microsoft/Win2D).
+- **Core Ecosystem** — Built with [wgpu](https://wgpu.rs/), [windows-rs](https://github.com/microsoft/windows-rs), [WinUI 3 / Windows App SDK](https://github.com/microsoft/WindowsAppSDK), and [Win2D](https://github.com/microsoft/Win2D).
 
 ---
 
