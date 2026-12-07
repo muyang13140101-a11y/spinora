@@ -1,12 +1,8 @@
 <div align="center">
 
-<img src="./assets/icon.png" width="108" height="108" alt="Spinora Logo" />
+<img src="./assets/hero-banner.svg" width="100%" alt="Spinora - Native Windows 3D Music Visualizer & Liquid Glass Stage" />
 
-# Spinora
-
-### Native Windows 3D Music Visualizer, Liquid Glass Stage & Lyrics Studio
-
-*Pure native **WinUI 3 (.NET 10)** + **Rust (`wgpu` / Direct3D 11)** — zero web wrappers, 60+ FPS physical rendering, real-time backdrop refraction.*
+<br />
 
 <p>
   <a href="https://github.com/muyang13140101-a11y/spinora/releases">
@@ -145,32 +141,9 @@ Every carrier is rendered natively on your GPU via **Rust `wgpu` + WGSL PBR shad
 
 Spinora splits native Windows presentation from GPU rendering and OS integration through a clean C ABI FFI boundary (`spinora_core.dll`):
 
-```mermaid
-flowchart LR
-  subgraph UI["WinUI 3 App (.NET 10 · win-x64)"]
-    A[MainWindow & Dynamic Island]
-    B[LiquidGlassControl & Atrium Motion]
-    C[Lyrics & Share Card Studio]
-    D[NativeCore FFI Bridge]
-    A --- D
-    B --- D
-    C --- D
-  end
-
-  subgraph Core["Rust Native Core (spinora_core.dll)"]
-    L0[L0 · Event Bus / Config / FFI]
-    L1[L1 · Windows SMTC / Lyrics / WebDAV / OAuth]
-    L2[L2 · wgpu + Direct3D 11 / Atrium Glass HLSL]
-    L3[L3 · 3D Carriers WGSL / Springs / Palette]
-    L6[L6 · Poster Exporter & Gift Box]
-    L0 --- L1
-    L0 --- L2
-    L2 --- L3
-    L0 --- L6
-  end
-
-  D <-->|C ABI FFI| L0
-```
+<div align="center">
+  <img src="./assets/architecture-animated.svg" width="100%" alt="Spinora WinUI 3 to Rust Native Core FFI Architecture" />
+</div>
 
 | Path | Description |
 | :--- | :--- |
