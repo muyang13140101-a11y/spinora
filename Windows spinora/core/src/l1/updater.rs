@@ -6,12 +6,12 @@ use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-const VERSION_MANIFEST_URLS: [&str; 5] = [
-    "https://spinora.pages.dev/version.json",
-    "https://ghfast.top/https://raw.githubusercontent.com/muyang13140101-a11y/spinora-website/main/public/version.json",
-    "https://gh-proxy.com/https://raw.githubusercontent.com/muyang13140101-a11y/spinora-website/main/public/version.json",
-    "https://cdn.jsdelivr.net/gh/muyang13140101-a11y/spinora-website@main/public/version.json",
-    "https://raw.githubusercontent.com/muyang13140101-a11y/spinora-website/main/public/version.json",
+const GITHUB_RELEASES_API: &str =
+    "https://api.github.com/repos/muyang13140101-a11y/spinora/releases/latest";
+
+const VERSION_MANIFEST_URLS: [&str; 2] = [
+    "https://ghfast.top/https://raw.githubusercontent.com/muyang13140101-a11y/spinora/main/spinora-website/public/version.json",
+    "https://raw.githubusercontent.com/muyang13140101-a11y/spinora/main/spinora-website/public/version.json",
 ];
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -36,7 +36,8 @@ pub struct UpdateCheckResult {
 
 fn parse_semver(v: &str) -> (u32, u32, u32) {
     let clean = v.trim().trim_start_matches(['v', 'V']);
-    let mut parts = clean.split('.').map(|s| s.parse::<u32>().unwrap_or(0));
+    let core = clean.split('-').next().unwrap_or(clean);
+    let mut parts = core.split('.').map(|s| s.parse::<u32>().unwrap_or(0));
     (
         parts.next().unwrap_or(0),
         parts.next().unwrap_or(0),
@@ -45,13 +46,55 @@ fn parse_semver(v: &str) -> (u32, u32, u32) {
 }
 
 pub fn check_for_updates() -> Result<UpdateCheckResult, String> {
-    let current_version = "4.0.0".to_string();
+    let current_version = env!("CARGO_PKG_VERSION").to_string();
     let client = reqwest::blocking::Client::builder()
         .connect_timeout(Duration::from_secs(6))
         .timeout(Duration::from_secs(10))
-        .user_agent(format!("SpinoraNative/{current_version}"))
+        .user_agent(format!("AuraDisc/{current_version}"))
         .build()
         .map_err(|e| format!("初始化网络客户端失败: {e}"))?;
+
+    // Primary: GitHub Releases latest API for muyang13140101-a11y/spinora
+    if let Ok(resp) = client
+        .get(GITHUB_RELEASES_API)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .and_then(|r| r.error_for_status())
+        && let Ok(val) = resp.json::<serde_json::Value>()
+        && let Some(tag) = val.get("tag_name").and_then(|v| v.as_str())
+    {
+        let latest = tag.trim().trim_start_matches(['v', 'V']).to_string();
+        let notes = val
+            .get("body")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_string();
+        let mut download_url = String::new();
+        if let Some(assets) = val.get("assets").and_then(|v| v.as_array()) {
+            for asset in assets {
+                let name = asset.get("name").and_then(|v| v.as_str()).unwrap_or_default();
+                let url = asset
+                    .get("browser_download_url")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default();
+                if name.ends_with(".zip") && download_url.is_empty() {
+                    download_url = url.to_string();
+                } else if name.ends_with(".exe") {
+                    download_url = url.to_string();
+                    break;
+                }
+            }
+        }
+        let has_update = parse_semver(&latest) > parse_semver(&current_version);
+        return Ok(UpdateCheckResult {
+            current_version,
+            latest_version: latest,
+            has_update,
+            notes,
+            download_url,
+            sha256: String::new(),
+        });
+    }
 
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -91,7 +134,7 @@ fn build_download_candidates(download_url: &str, version: &str) -> Vec<String> {
     let mut list = Vec::new();
     let clean_v = version.trim().trim_start_matches(['v', 'V']);
     let gh_url = if !clean_v.is_empty() {
-        format!("https://github.com/muyang13140101-a11y/spinora-website/releases/download/v{clean_v}/Spinora_Windows_x64_Setup.exe")
+        format!("https://github.com/muyang13140101-a11y/spinora/releases/download/v{clean_v}/SpinoraNative_Win64.zip")
     } else {
         download_url.to_string()
     };

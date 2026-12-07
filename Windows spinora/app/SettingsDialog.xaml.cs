@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text.Json;
@@ -278,6 +278,54 @@ public sealed partial class SettingsDialog : ContentDialog
                 bFbType.Click += (_, _) => OpenSettingsDropdown("fbtype", wFbType, FeedbackTypeOptions, _feedbackTypeTag, tag => { _feedbackTypeTag = tag; SyncSettingsDropdownLabels(); });
 
             if (root.FindName(nameof(BtnCheckUpdate)) is Button bUpd) bUpd.Click += CheckUpdateBtn_Click;
+            if (root.FindName("BtnInstallUpdate") is Button bInstallUpd) bInstallUpd.Click += InstallUpdateBtn_Click;
+            if (root.FindName("BtnCancelUpdate") is Button bCancelUpd) bCancelUpd.Click += (_, _) => _updateDownloadCts?.Cancel();
+            if (root.FindName("BtnOpenReleases") is Button bOpenRel)
+            {
+                bOpenRel.Click += (_, _) =>
+                {
+                    try { Process.Start(new ProcessStartInfo { FileName = AppUpdaterService.ReleasesPageUrl, UseShellExecute = true }); }
+                    catch { }
+                };
+            }
+            if (root.FindName("UpdateCurrentVersionText") is TextBlock verTxt)
+                verTxt.Text = $"AuraDisc 流光碟 · v{AppUpdaterService.CurrentVersion}";
+            if (root.FindName("UpdateModeBadgeText") is TextBlock modeBadge)
+                modeBadge.Text = AppUpdaterService.IsInstalledMode ? "安装版 · 引导升级" : "便携版 · 原地热替换";
+            if (root.FindName("AutoCheckUpdatesSwitch") is ToggleSwitch autoChkSw)
+            {
+                autoChkSw.IsOn = AtriumGlassSettings.AutoCheckUpdates;
+                autoChkSw.Toggled += (_, _) =>
+                {
+                    if (_initializing) return;
+                    AtriumGlassSettings.AutoCheckUpdates = autoChkSw.IsOn;
+                    SaveConfig();
+                };
+            }
+            if (root.FindName("AutoDownloadUpdatesSwitch") is ToggleSwitch autoDlSw)
+            {
+                autoDlSw.IsOn = AtriumGlassSettings.AutoDownloadUpdates;
+                autoDlSw.Toggled += (_, _) =>
+                {
+                    if (_initializing) return;
+                    AtriumGlassSettings.AutoDownloadUpdates = autoDlSw.IsOn;
+                    SaveConfig();
+                };
+            }
+            if (root.FindName("IncludePrereleasesSwitch") is ToggleSwitch preSw)
+            {
+                preSw.IsOn = AtriumGlassSettings.IncludePrereleases;
+                preSw.Toggled += (_, _) =>
+                {
+                    if (_initializing) return;
+                    AtriumGlassSettings.IncludePrereleases = preSw.IsOn;
+                    SaveConfig();
+                };
+            }
+            if (AppUpdaterService.CachedLatestRelease is { HasUpdate: true } cachedRel)
+            {
+                ShowAvailableReleaseInUi(cachedRel);
+            }
             if (root.FindName(nameof(BtnSubmitFeedback)) is Button bFb) bFb.Click += SubmitFeedbackBtn_Click;
             if (root.FindName("NavBtnLiquidGlass") is Button nGlass) nGlass.Click += (_, _) => OpenSubPage("liquid_glass");
             if (root.FindName("MotionCoverSourcePanel") is StackPanel mcPanel)
@@ -474,6 +522,103 @@ public sealed partial class SettingsDialog : ContentDialog
                             }
                             RefreshCoverCacheStats();
 
+
+            // App Icon selector (4 official icons + custom image picker)
+            var appIconStatusText = root.FindName("AppIconStatusText") as TextBlock;
+            var iconPresetButtons = new (string Id, string Label, Button? Btn, Image? Img)[]
+            {
+                ("cd",         "流光 CD", root.FindName("BtnIconPresetCd") as Button,         root.FindName("ImgIconPresetCd") as Image),
+                ("cd_case",    "CD 盒子", root.FindName("BtnIconPresetCdCase") as Button,     root.FindName("ImgIconPresetCdCase") as Image),
+                ("gramophone", "留声机",  root.FindName("BtnIconPresetGramophone") as Button, root.FindName("ImgIconPresetGramophone") as Image),
+                ("cassette",   "磁带",    root.FindName("BtnIconPresetCassette") as Button,   root.FindName("ImgIconPresetCassette") as Image),
+            };
+
+            foreach (var item in iconPresetButtons)
+            {
+                if (item.Img != null)
+                {
+                    try
+                    {
+                        string p = AppIconManager.GetPresetPngPath(item.Id);
+                        if (File.Exists(p))
+                        {
+                            item.Img.Source = new BitmapImage(new Uri(p));
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            void RefreshAppIconSelectionUi()
+            {
+                string activeId = AtriumGlassSettings.AppIconId;
+                foreach (var item in iconPresetButtons)
+                {
+                    if (item.Btn == null) continue;
+                    bool active = string.Equals(activeId, item.Id, StringComparison.OrdinalIgnoreCase);
+                    item.Btn.Background = new SolidColorBrush(active ? Color.FromArgb(0x2E, 0x38, 0xBD, 0xF8) : Color.FromArgb(0x0E, 0xFF, 0xFF, 0xFF));
+                    item.Btn.BorderBrush = new SolidColorBrush(active ? Color.FromArgb(0xCC, 0x7D, 0xD3, 0xFC) : Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+                    item.Btn.BorderThickness = new Thickness(active ? 1.6 : 1.0);
+                }
+
+                if (appIconStatusText != null)
+                {
+                    if (string.Equals(activeId, "custom", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string fileName = string.IsNullOrWhiteSpace(AtriumGlassSettings.CustomAppIconPath)
+                            ? "自定义图标"
+                            : Path.GetFileName(AtriumGlassSettings.CustomAppIconPath);
+                        appIconStatusText.Text = $"当前使用：自定义图标 ({fileName}) · 已实时同步";
+                    }
+                    else
+                    {
+                        var match = iconPresetButtons.FirstOrDefault(x => string.Equals(x.Id, activeId, StringComparison.OrdinalIgnoreCase));
+                        string label = string.IsNullOrEmpty(match.Label) ? "流光 CD" : match.Label;
+                        appIconStatusText.Text = $"当前使用：{label}（实时同步任务栏、托盘与窗口图标）";
+                    }
+                }
+            }
+
+            foreach (var item in iconPresetButtons)
+            {
+                if (item.Btn != null)
+                {
+                    string presetId = item.Id;
+                    item.Btn.Click += (_, _) =>
+                    {
+                        AppIconManager.SelectOfficialPreset(presetId);
+                        RefreshAppIconSelectionUi();
+                    };
+                }
+            }
+
+            if (root.FindName("BtnPickCustomAppIcon") is Button bPickIcon)
+            {
+                bPickIcon.Click += async (_, _) =>
+                {
+                    try
+                    {
+                        var picker = new Windows.Storage.Pickers.FileOpenPicker();
+                        picker.FileTypeFilter.Add(".png");
+                        picker.FileTypeFilter.Add(".ico");
+                        picker.FileTypeFilter.Add(".jpg");
+                        picker.FileTypeFilter.Add(".jpeg");
+                        picker.FileTypeFilter.Add(".webp");
+                        if (Application.Current is App appInst && appInst.MainWindowHandle != IntPtr.Zero)
+                        {
+                            WinRT.Interop.InitializeWithWindow.Initialize(picker, appInst.MainWindowHandle);
+                        }
+                        var file = await picker.PickSingleFileAsync();
+                        if (file != null && !string.IsNullOrWhiteSpace(file.Path))
+                        {
+                            bool ok = await AppIconManager.ImportCustomIconAsync(file.Path);
+                            if (ok) RefreshAppIconSelectionUi();
+                        }
+                    }
+                    catch { }
+                };
+            }
+            RefreshAppIconSelectionUi();
                         }
                     }
                     catch { }
@@ -515,6 +660,103 @@ public sealed partial class SettingsDialog : ContentDialog
                     catch { }
                     RefreshCoverCacheStats();
 
+
+            // App Icon selector (4 official icons + custom image picker)
+            var appIconStatusText = root.FindName("AppIconStatusText") as TextBlock;
+            var iconPresetButtons = new (string Id, string Label, Button? Btn, Image? Img)[]
+            {
+                ("cd",         "流光 CD", root.FindName("BtnIconPresetCd") as Button,         root.FindName("ImgIconPresetCd") as Image),
+                ("cd_case",    "CD 盒子", root.FindName("BtnIconPresetCdCase") as Button,     root.FindName("ImgIconPresetCdCase") as Image),
+                ("gramophone", "留声机",  root.FindName("BtnIconPresetGramophone") as Button, root.FindName("ImgIconPresetGramophone") as Image),
+                ("cassette",   "磁带",    root.FindName("BtnIconPresetCassette") as Button,   root.FindName("ImgIconPresetCassette") as Image),
+            };
+
+            foreach (var item in iconPresetButtons)
+            {
+                if (item.Img != null)
+                {
+                    try
+                    {
+                        string p = AppIconManager.GetPresetPngPath(item.Id);
+                        if (File.Exists(p))
+                        {
+                            item.Img.Source = new BitmapImage(new Uri(p));
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            void RefreshAppIconSelectionUi()
+            {
+                string activeId = AtriumGlassSettings.AppIconId;
+                foreach (var item in iconPresetButtons)
+                {
+                    if (item.Btn == null) continue;
+                    bool active = string.Equals(activeId, item.Id, StringComparison.OrdinalIgnoreCase);
+                    item.Btn.Background = new SolidColorBrush(active ? Color.FromArgb(0x2E, 0x38, 0xBD, 0xF8) : Color.FromArgb(0x0E, 0xFF, 0xFF, 0xFF));
+                    item.Btn.BorderBrush = new SolidColorBrush(active ? Color.FromArgb(0xCC, 0x7D, 0xD3, 0xFC) : Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+                    item.Btn.BorderThickness = new Thickness(active ? 1.6 : 1.0);
+                }
+
+                if (appIconStatusText != null)
+                {
+                    if (string.Equals(activeId, "custom", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string fileName = string.IsNullOrWhiteSpace(AtriumGlassSettings.CustomAppIconPath)
+                            ? "自定义图标"
+                            : Path.GetFileName(AtriumGlassSettings.CustomAppIconPath);
+                        appIconStatusText.Text = $"当前使用：自定义图标 ({fileName}) · 已实时同步";
+                    }
+                    else
+                    {
+                        var match = iconPresetButtons.FirstOrDefault(x => string.Equals(x.Id, activeId, StringComparison.OrdinalIgnoreCase));
+                        string label = string.IsNullOrEmpty(match.Label) ? "流光 CD" : match.Label;
+                        appIconStatusText.Text = $"当前使用：{label}（实时同步任务栏、托盘与窗口图标）";
+                    }
+                }
+            }
+
+            foreach (var item in iconPresetButtons)
+            {
+                if (item.Btn != null)
+                {
+                    string presetId = item.Id;
+                    item.Btn.Click += (_, _) =>
+                    {
+                        AppIconManager.SelectOfficialPreset(presetId);
+                        RefreshAppIconSelectionUi();
+                    };
+                }
+            }
+
+            if (root.FindName("BtnPickCustomAppIcon") is Button bPickIcon)
+            {
+                bPickIcon.Click += async (_, _) =>
+                {
+                    try
+                    {
+                        var picker = new Windows.Storage.Pickers.FileOpenPicker();
+                        picker.FileTypeFilter.Add(".png");
+                        picker.FileTypeFilter.Add(".ico");
+                        picker.FileTypeFilter.Add(".jpg");
+                        picker.FileTypeFilter.Add(".jpeg");
+                        picker.FileTypeFilter.Add(".webp");
+                        if (Application.Current is App appInst && appInst.MainWindowHandle != IntPtr.Zero)
+                        {
+                            WinRT.Interop.InitializeWithWindow.Initialize(picker, appInst.MainWindowHandle);
+                        }
+                        var file = await picker.PickSingleFileAsync();
+                        if (file != null && !string.IsNullOrWhiteSpace(file.Path))
+                        {
+                            bool ok = await AppIconManager.ImportCustomIconAsync(file.Path);
+                            if (ok) RefreshAppIconSelectionUi();
+                        }
+                    }
+                    catch { }
+                };
+            }
+            RefreshAppIconSelectionUi();
                 };
             }
             if (root.FindName("NavBtnCardGlass") is Button nCardGlass) nCardGlass.Click += (_, _) => OpenSubPage("card_glass");
@@ -1722,6 +1964,9 @@ public sealed partial class SettingsDialog : ContentDialog
             obj["motion_cover_source"] = AtriumGlassSettings.MotionCoverSource;
             obj["motion_cover_expand_tall"] = AtriumGlassSettings.MotionCoverExpandTall;
             obj["cover_cache_dir"] = AtriumGlassSettings.CoverCacheDir;
+            obj["auto_check_updates"] = AtriumGlassSettings.AutoCheckUpdates;
+            obj["auto_download_updates"] = AtriumGlassSettings.AutoDownloadUpdates;
+            obj["update_include_prereleases"] = AtriumGlassSettings.IncludePrereleases;
             obj["island_enabled"] = _preservedIslandEnabled;
             obj["island_glass_mode"] = "dxgi_refract";
             obj["convert_t2s"] = ConvertToSimplified;
@@ -1775,38 +2020,135 @@ public sealed partial class SettingsDialog : ContentDialog
         (Application.Current as App)?.ApplyLyricStyle(SelectedLyricFont, SelectedLyricColor, SelectedLyricScrollAnim, SelectedLyricActiveAnim);
     }
 
+    private UpdateReleaseInfo? _discoveredUpdate;
+    private CancellationTokenSource? _updateDownloadCts;
+
+    private void ShowAvailableReleaseInUi(UpdateReleaseInfo info)
+    {
+        _discoveredUpdate = info;
+        bool alreadyReady = !string.IsNullOrEmpty(AppUpdaterService.ReadyToInstallFilePath) &&
+                            AppUpdaterService.ReadyToInstallRelease?.LatestVersion == info.LatestVersion &&
+                            File.Exists(AppUpdaterService.ReadyToInstallFilePath);
+
+        if (ActionStatusText != null)
+        {
+            string sizeLabel = info.AssetSizeBytes > 0 ? $"（{AppUpdaterService.FormatBytes(info.AssetSizeBytes)}）" : "";
+            ActionStatusText.Text = alreadyReady
+                ? $"新版本 v{info.LatestVersion} 已下载并校验完成，点击下方按钮立即重启完成更新。"
+                : $"发现新版本 v{info.LatestVersion}{(info.IsPrerelease ? " [预览版]" : "")}{sizeLabel}，支持软件内直接更新。";
+        }
+        if (BtnInstallUpdate != null)
+        {
+            BtnInstallUpdate.Content = alreadyReady ? $"重启并安装 v{info.LatestVersion}" : $"下载并更新至 v{info.LatestVersion}";
+            BtnInstallUpdate.Visibility = Visibility.Visible;
+            BtnInstallUpdate.IsEnabled = true;
+        }
+        if (UpdateReleaseNotesPanel != null && UpdateReleaseNotesText != null && UpdateReleaseNotesTitle != null)
+        {
+            UpdateReleaseNotesTitle.Text = $"v{info.LatestVersion} 更新日志";
+            UpdateReleaseNotesText.Text = string.IsNullOrWhiteSpace(info.ReleaseNotes) ? "包含性能优化与问题修复。" : info.ReleaseNotes;
+            UpdateReleaseNotesPanel.Visibility = Visibility.Visible;
+        }
+    }
+
     private async void CheckUpdateBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (ActionStatusText != null) ActionStatusText.Text = "正在检查最新版本...";
-        string json = await Task.Run(() => NativeCore.ConsumeUtf8(NativeCore.spinora_l1_check_update_json()));
+        if (BtnCheckUpdate != null) BtnCheckUpdate.IsEnabled = false;
+        if (ActionStatusText != null) ActionStatusText.Text = "正在连接 GitHub Releases 检查最新版本...";
         try
         {
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            if (root.TryGetProperty("hasUpdate", out var hu) && hu.GetBoolean())
+            var info = await AppUpdaterService.CheckForUpdatesAsync(AtriumGlassSettings.IncludePrereleases);
+            if (info.HasUpdate)
             {
-                string ver = root.TryGetProperty("latestVersion", out var lv) ? lv.GetString() ?? "" : "";
-                string url = root.TryGetProperty("downloadUrl", out var du) ? du.GetString() ?? "" : "";
-                string sha = root.TryGetProperty("sha256", out var sh) ? sh.GetString() ?? "" : "";
-                if (ActionStatusText != null) ActionStatusText.Text = $"发现新版本 v{ver}，正在下载并校验 SHA256...";
-                string res = await Task.Run(() => NativeCore.ConsumeUtf8(NativeCore.spinora_l1_install_update_json(url, ver, sha)));
-                if (res.Contains("\"ok\":true"))
+                ShowAvailableReleaseInUi(info);
+            }
+            else
+            {
+                _discoveredUpdate = null;
+                if (BtnInstallUpdate != null) BtnInstallUpdate.Visibility = Visibility.Collapsed;
+                if (UpdateReleaseNotesPanel != null) UpdateReleaseNotesPanel.Visibility = Visibility.Collapsed;
+                if (ActionStatusText != null)
+                {
+                    ActionStatusText.Text = $"当前已是最新版本 v{info.CurrentVersion}（最新检测：{info.TagName}）。";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            if (ActionStatusText != null) ActionStatusText.Text = $"检查更新失败：{ex.Message}";
+        }
+        finally
+        {
+            if (BtnCheckUpdate != null) BtnCheckUpdate.IsEnabled = true;
+        }
+    }
+
+    private async void InstallUpdateBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var release = _discoveredUpdate ?? AppUpdaterService.CachedLatestRelease;
+        if (release is null || !release.HasUpdate) return;
+
+        // If already downloaded & verified in background, apply immediately
+        if (!string.IsNullOrEmpty(AppUpdaterService.ReadyToInstallFilePath) &&
+            AppUpdaterService.ReadyToInstallRelease?.LatestVersion == release.LatestVersion &&
+            File.Exists(AppUpdaterService.ReadyToInstallFilePath))
+        {
+            try
+            {
+                if (ActionStatusText != null) ActionStatusText.Text = "正在启动热更新程序并重启 AuraDisc...";
+                if (AppUpdaterService.ApplyDownloadedUpdate(release, AppUpdaterService.ReadyToInstallFilePath))
                 {
                     Application.Current.Exit();
                 }
-                else if (ActionStatusText != null)
-                {
-                    ActionStatusText.Text = "下载更新失败，请稍后重试。";
-                }
             }
-            else if (ActionStatusText != null)
+            catch (Exception ex)
             {
-                ActionStatusText.Text = "当前已是最新版本 v4.0.0。";
+                if (ActionStatusText != null) ActionStatusText.Text = $"启动更新失败：{ex.Message}";
+            }
+            return;
+        }
+
+        _updateDownloadCts?.Cancel();
+        _updateDownloadCts = new CancellationTokenSource();
+
+        if (BtnCheckUpdate != null) BtnCheckUpdate.IsEnabled = false;
+        if (BtnInstallUpdate != null) BtnInstallUpdate.IsEnabled = false;
+        if (BtnCancelUpdate != null) BtnCancelUpdate.Visibility = Visibility.Visible;
+        if (UpdateDownloadProgress != null)
+        {
+            UpdateDownloadProgress.Value = 0;
+            UpdateDownloadProgress.Visibility = Visibility.Visible;
+        }
+
+        var progress = new Progress<UpdateProgressInfo>(p =>
+        {
+            if (UpdateDownloadProgress != null) UpdateDownloadProgress.Value = p.Percent;
+            if (ActionStatusText != null) ActionStatusText.Text = p.StageText;
+        });
+
+        try
+        {
+            string pkgPath = await AppUpdaterService.DownloadUpdateAsync(release, progress, _updateDownloadCts.Token);
+            if (ActionStatusText != null) ActionStatusText.Text = "校验通过！正在应用更新并自动重启 AuraDisc...";
+            await Task.Delay(350);
+            if (AppUpdaterService.ApplyDownloadedUpdate(release, pkgPath))
+            {
+                Application.Current.Exit();
             }
         }
-        catch
+        catch (OperationCanceledException)
         {
-            if (ActionStatusText != null) ActionStatusText.Text = "检查更新失败，请检查网络连接。";
+            if (ActionStatusText != null) ActionStatusText.Text = "已取消下载更新。";
+        }
+        catch (Exception ex)
+        {
+            if (ActionStatusText != null) ActionStatusText.Text = $"下载或安装更新失败：{ex.Message}";
+        }
+        finally
+        {
+            if (BtnCheckUpdate != null) BtnCheckUpdate.IsEnabled = true;
+            if (BtnInstallUpdate != null) BtnInstallUpdate.IsEnabled = true;
+            if (BtnCancelUpdate != null) BtnCancelUpdate.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -1828,7 +2170,7 @@ public sealed partial class SettingsDialog : ContentDialog
             string payload = JsonSerializer.Serialize(new
             {
                 timestamp = DateTime.Now.ToString("O"),
-                version = "4.0.0",
+                version = AppUpdaterService.CurrentVersion,
                 type = typeTag,
                 content,
                 contact,

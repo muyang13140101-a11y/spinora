@@ -665,50 +665,114 @@ public sealed partial class MainWindow : Window
         {
             bUpd.Click += async (_, _) =>
             {
-                bUpd.Content = "正在下载更新...";
-                bUpd.IsEnabled = false;
-                string res = await Task.Run(() => NativeCore.ConsumeUtf8(
-                    NativeCore.spinora_l1_install_update_json(_pendingUpdateUrl, _pendingUpdateVersion, _pendingUpdateSha256)));
-                if (res.Contains("\"ok\":true"))
+                var rel = _pendingUpdateRelease ?? AppUpdaterService.CachedLatestRelease;
+                if (rel is null || !rel.HasUpdate) return;
+
+                // If background download already finished, apply & restart immediately
+                if (!string.IsNullOrEmpty(AppUpdaterService.ReadyToInstallFilePath) &&
+                    AppUpdaterService.ReadyToInstallRelease?.LatestVersion == rel.LatestVersion &&
+                    File.Exists(AppUpdaterService.ReadyToInstallFilePath))
                 {
-                    Application.Current.Exit();
+                    bUpd.Content = "正在重启升级...";
+                    bUpd.IsEnabled = false;
+                    try
+                    {
+                        if (AppUpdaterService.ApplyDownloadedUpdate(rel, AppUpdaterService.ReadyToInstallFilePath))
+                        {
+                            Application.Current.Exit();
+                            return;
+                        }
+                    }
+                    catch
+                    {
+                        bUpd.Content = "升级失败，点击重试";
+                        bUpd.IsEnabled = true;
+                        return;
+                    }
                 }
-                else
+
+                bUpd.Content = "正在连接更新源...";
+                bUpd.IsEnabled = false;
+                try
                 {
-                    bUpd.Content = "更新失败，点击重试";
+                    var progress = new Progress<UpdateProgressInfo>(p =>
+                    {
+                        bUpd.Content = p.Percent > 0 && p.Percent < 99.5
+                            ? $"下载更新 {p.Percent:F0}%"
+                            : (p.Percent >= 99.5 ? "校验并准备重启..." : "正在连接更新源...");
+                    });
+                    string pkgPath = await AppUpdaterService.DownloadUpdateAsync(rel, progress);
+                    bUpd.Content = "正在重启升级...";
+                    await Task.Delay(300);
+                    if (AppUpdaterService.ApplyDownloadedUpdate(rel, pkgPath))
+                    {
+                        Application.Current.Exit();
+                    }
+                }
+                catch
+                {
+                    bUpd.Content = $"升级失败，点击重试 v{rel.LatestVersion}";
                     bUpd.IsEnabled = true;
                 }
             };
         }
     }
 
-    private string _pendingUpdateUrl = "";
-    private string _pendingUpdateVersion = "";
-    private string _pendingUpdateSha256 = "";
+    private UpdateReleaseInfo? _pendingUpdateRelease;
+    private DispatcherTimer? _autoUpdateCheckTimer;
 
     private async Task CheckForUpdatesSilentlyAsync()
     {
-        await Task.Delay(2500);
-        string json = await Task.Run(() => NativeCore.ConsumeUtf8(NativeCore.spinora_l1_check_update_json()));
+        // Set up periodic 6-hour background check timer once
+        if (_autoUpdateCheckTimer == null)
+        {
+            _autoUpdateCheckTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            _autoUpdateCheckTimer.Tick += async (_, _) =>
+            {
+                if (AtriumGlassSettings.AutoCheckUpdates)
+                {
+                    await RunSilentUpdateCheckCoreAsync();
+                }
+            };
+            _autoUpdateCheckTimer.Start();
+        }
+
+        await Task.Delay(3000);
+        if (!AtriumGlassSettings.AutoCheckUpdates) return;
+        await RunSilentUpdateCheckCoreAsync();
+    }
+
+    private async Task RunSilentUpdateCheckCoreAsync()
+    {
         try
         {
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            if (root.TryGetProperty("hasUpdate", out var hu) && hu.GetBoolean())
+            var info = await AppUpdaterService.CheckForUpdatesAsync(AtriumGlassSettings.IncludePrereleases);
+            if (!info.HasUpdate) return;
+
+            _pendingUpdateRelease = info;
+            if (Content is FrameworkElement uiRoot && uiRoot.FindName("BtnUpdatePill") is Button bUpd)
             {
-                _pendingUpdateVersion = root.TryGetProperty("latestVersion", out var lv) ? lv.GetString() ?? "" : "";
-                _pendingUpdateUrl = root.TryGetProperty("downloadUrl", out var du) ? du.GetString() ?? "" : "";
-                _pendingUpdateSha256 = root.TryGetProperty("sha256", out var sh) ? sh.GetString() ?? "" : "";
-                if (Content is FrameworkElement uiRoot && uiRoot.FindName("BtnUpdatePill") is Button bUpd)
+                bUpd.Content = $"升级 v{info.LatestVersion}";
+                bUpd.Visibility = Visibility.Visible;
+            }
+
+            if (AtriumGlassSettings.AutoDownloadUpdates && !AppUpdaterService.IsDownloading)
+            {
+                try
                 {
-                    bUpd.Content = $"升级 v{_pendingUpdateVersion}";
-                    bUpd.Visibility = Visibility.Visible;
+                    await AppUpdaterService.DownloadUpdateAsync(info);
+                    if (Content is FrameworkElement uiRoot2 && uiRoot2.FindName("BtnUpdatePill") is Button bUpd2)
+                    {
+                        bUpd2.Content = $"重启升级 v{info.LatestVersion}";
+                        bUpd2.Visibility = Visibility.Visible;
+                    }
                 }
+                catch { }
             }
         }
         catch (Exception ex)
         {
-            NativeCore.spinora_l0_log("WARN", "UI::ColorExtractor", $"ApplyArtworkDataUrlAsync failed: {ex.Message}");
+            NativeCore.spinora_l0_log("WARN", "UI::Updater", $"Silent update check failed: {ex.Message}");
         }
     }
 

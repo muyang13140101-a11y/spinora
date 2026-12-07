@@ -121,6 +121,9 @@ public static class AtriumGlassSettings
     public static string CoverCacheDir { get; set; } = "";         // empty = default %LOCALAPPDATA%\SpinoraNative\Cache\Covers
     public static string AppIconId { get; set; } = "cd";            // "cd" | "cd_case" | "gramophone" | "cassette" | "custom"
     public static string CustomAppIconPath { get; set; } = "";
+    public static bool AutoCheckUpdates { get; set; } = true;
+    public static bool AutoDownloadUpdates { get; set; } = false;
+    public static bool IncludePrereleases { get; set; } = false;
     public static event Action? MotionCoverSettingsChanged;
     public static void NotifyMotionCoverSettingsChanged() => MotionCoverSettingsChanged?.Invoke();
 
@@ -226,6 +229,12 @@ public static class AtriumGlassSettings
                 AppIconId = aids.Trim();
             if (r.TryGetProperty("app_icon_custom_path", out var aicp) && aicp.GetString() is { } aicps)
                 CustomAppIconPath = aicps.Trim();
+            if (r.TryGetProperty("auto_check_updates", out var acu) && (acu.ValueKind == JsonValueKind.True || acu.ValueKind == JsonValueKind.False))
+                AutoCheckUpdates = acu.GetBoolean();
+            if (r.TryGetProperty("auto_download_updates", out var adu) && (adu.ValueKind == JsonValueKind.True || adu.ValueKind == JsonValueKind.False))
+                AutoDownloadUpdates = adu.GetBoolean();
+            if (r.TryGetProperty("update_include_prereleases", out var uip) && (uip.ValueKind == JsonValueKind.True || uip.ValueKind == JsonValueKind.False))
+                IncludePrereleases = uip.GetBoolean();
 
             ApplyLive(mainMat);
             ApplyPlayerCardLive(cardMat);
