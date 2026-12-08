@@ -438,7 +438,33 @@ fn engine_lock() -> &'static Mutex<Option<AtriumGlassEngine>> {
     GLASS_ENGINE.get_or_init(|| Mutex::new(None))
 }
 
+fn shader_cache_path(source: &str, entry: &str, target: &str) -> Option<std::path::PathBuf> {
+    use sha2::{Digest, Sha256};
+    let mut dir = dirs_next::cache_dir().or_else(dirs_next::data_local_dir)?;
+    dir.push("SpinoraNative");
+    dir.push("Cache");
+    dir.push("Shaders");
+    let mut hasher = Sha256::new();
+    hasher.update(entry.as_bytes());
+    hasher.update(b"|");
+    hasher.update(target.as_bytes());
+    hasher.update(b"|");
+    hasher.update(source.as_bytes());
+    let digest = hasher.finalize();
+    let hex: String = digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
+    dir.push(format!("{entry}_{target}_{hex}.dxbc"));
+    Some(dir)
+}
+
 fn compile_hlsl(source: &str, entry: &str, target: &str) -> Result<Vec<u8>, String> {
+    if let Some(cache_path) = shader_cache_path(source, entry, target)
+        && let Ok(cached) = std::fs::read(&cache_path)
+        && cached.len() >= 32
+        && &cached[..4] == b"DXBC"
+    {
+        return Ok(cached);
+    }
+
     let mut entry_bytes = entry.as_bytes().to_vec();
     entry_bytes.push(0);
     let mut target_bytes = target.as_bytes().to_vec();
@@ -480,6 +506,15 @@ fn compile_hlsl(source: &str, entry: &str, target: &str) -> Result<Vec<u8>, Stri
         std::slice::from_raw_parts(blob.GetBufferPointer() as *const u8, blob.GetBufferSize())
             .to_vec()
     };
+    if let Some(cache_path) = shader_cache_path(source, entry, target) {
+        if let Some(parent) = cache_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let tmp = cache_path.with_extension("dxbc.tmp");
+        if std::fs::write(&tmp, &bytes).is_ok() {
+            let _ = std::fs::rename(&tmp, &cache_path);
+        }
+    }
     Ok(bytes)
 }
 

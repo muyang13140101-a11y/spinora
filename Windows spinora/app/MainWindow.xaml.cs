@@ -331,9 +331,25 @@ public sealed partial class MainWindow : Window
         _ = PollSmtcAsync();
     }
 
+    public const uint InitialStageTexWidth = StageTexWidth;
+    public const uint InitialStageTexHeight = StageTexHeight;
+
     public void AlignBoundsWithSplash(Windows.Graphics.RectInt32 bounds)
     {
         _appWindow?.MoveAndResize(bounds);
+    }
+
+    public void CenterDefaultStartupBounds()
+    {
+        if (_appWindow == null) return;
+        try
+        {
+            var area = DisplayArea.GetFromWindowId(_appWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+            int w = Math.Min((int)(area.Width * 0.86), Math.Max(1180, (int)(area.Width * 0.80)));
+            int h = Math.Min((int)(area.Height * 0.86), Math.Max(720, (int)(area.Height * 0.78)));
+            _appWindow.MoveAndResize(new Windows.Graphics.RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
+        }
+        catch { }
     }
 
     public async Task FadeOutBootSplashAsync(double initialAngle)
@@ -342,22 +358,25 @@ public sealed partial class MainWindow : Window
         if (_bootCdRotate != null) _bootCdRotate.Angle = _bootCdAngle;
         if (_bootSplashOverlay != null)
         {
-            SpringHelper.AnimateOpacity(_bootSplashOverlay, 0.0f, 420);
-            await Task.Delay(430);
+            SpringHelper.AnimateOpacity(_bootSplashOverlay, 0.0f, 160);
+            await Task.Delay(170);
             _bootSplashOverlay.Visibility = Visibility.Collapsed;
         }
         _lastHudActivityTick = Stopwatch.GetTimestamp();
         if (_hudHidden) SetHudVisible(true);
     }
 
-    public async Task InitializeAsync()
+    public async Task InitializeAsync(Task? prewarmGlassTask = null, Task<int>? prewarmStageTask = null)
     {
-        int sceneRc = await Task.Run(() =>
+        var gTask = prewarmGlassTask ?? Task.Run(() => NativeCore.spinora_glass_init());
+        var sTask = prewarmStageTask ?? Task.Run(() =>
         {
-            NativeCore.spinora_glass_init();
             NativeCore.spinora_l2_init_dx12();
             return NativeCore.spinora_l3_init_scene(StageTexWidth, StageTexHeight);
         });
+
+        await gTask;
+        int sceneRc = await sTask;
         InitDx12OffscreenStageAfterCore(sceneRc);
         _ = CheckForUpdatesSilentlyAsync();
         _ = PollSmtcAsync();
@@ -424,7 +443,7 @@ public sealed partial class MainWindow : Window
         _mvTheaterLayer = root.FindName("MvTheaterLayer") as Grid;
         _mvVideoViewportHost = root.FindName("MvVideoViewportHost") as Grid;
         _mvVideoFrameImage = root.FindName("MvVideoFrameImage") as Image;
-        _mvWebView = root.FindName("MvWebView") as WebView2;
+        // MvWebView uses x:Load="False" — never eagerly instantiate WebView2 on startup!
         _mvStatusOverlay = root.FindName("MvStatusOverlay") as Border;
         _mvStatusText = root.FindName("MvStatusText") as TextBlock;
         _btnMvSwitchSource = root.FindName("BtnMvSwitchSource") as Button;
@@ -5501,8 +5520,10 @@ public sealed partial class MainWindow : Window
             mp.Play();
             try { oldSrc?.Dispose(); } catch { }
         }
-        else if (!string.IsNullOrWhiteSpace(cand.EmbedUrl) && _mvWebView != null)
+        else if (!string.IsNullOrWhiteSpace(cand.EmbedUrl))
         {
+            _mvWebView ??= RootGrid?.FindName("MvWebView") as WebView2;
+            if (_mvWebView == null) return;
             if (_mvNativePlayer != null) _mvNativePlayer.Pause();
             if (_mvVideoFrameImage != null) _mvVideoFrameImage.Visibility = Visibility.Collapsed;
             if (_mvStatusOverlay != null) _mvStatusOverlay.Visibility = Visibility.Visible;

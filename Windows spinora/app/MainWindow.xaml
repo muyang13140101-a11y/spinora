@@ -143,6 +143,7 @@
                        VerticalAlignment="Center"
                        IsHitTestVisible="False"/>
                 <WebView2 x:Name="MvWebView"
+                          x:Load="False"
                           Visibility="Collapsed"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Stretch"
@@ -805,7 +806,7 @@
                 </Grid>
 
                 <StackPanel Spacing="5" HorizontalAlignment="Center">
-                    <TextBlock Text="Spinora" FontSize="24" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" CharacterSpacing="60"/>
+                    <TextBlock Text="AuraDisc" FontSize="24" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" CharacterSpacing="60"/>
                     <TextBlock Text="正在唤醒 3D 声学舞台..." FontSize="12" Foreground="#B8FFFFFF" HorizontalAlignment="Center"/>
                 </StackPanel>
             </StackPanel>

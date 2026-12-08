@@ -38,26 +38,30 @@ public partial class App : Application
             return;
         }
 
-        // 1. Instantly show lightweight spinning CD SplashWindow (<50ms, zero heavy XAML)
-        var splash = new SplashWindow();
-        splash.Activate();
+        // 1. Pre-warm D3D11 LiquidGlass (DXBC shader cache) & wgpu DX12 3D stage IN PARALLEL
+        //    BEFORE MainWindow XAML even begins parsing — cuts cold-start latency dramatically!
+        var glassInitTask = Task.Run(() => NativeCore.spinora_glass_init());
+        var stageInitTask = Task.Run(() =>
+        {
+            NativeCore.spinora_l2_init_dx12();
+            return NativeCore.spinora_l3_init_scene(MainWindow.InitialStageTexWidth, MainWindow.InitialStageTexHeight);
+        });
 
         LoadIslandGlassModeFromConfig();
-        _ = Task.Run(() => NativeCore.spinora_l1_start_oauth_listener(8888));
-        await Task.Delay(30);
 
-        // 2. Construct MainWindow at the exact same screen bounds behind the topmost SplashWindow
+        // 2. Construct & Activate MainWindow directly (eliminates slow dual-Window SplashWindow overhead!)
         _mainWindow = new MainWindow();
-        _mainWindow.AlignBoundsWithSplash(splash.TargetBounds);
+        var hwnd = WindowNative.GetWindowHandle(_mainWindow);
+        AppIconManager.ApplyToWindow(hwnd);
+        _mainWindow.CenterDefaultStartupBounds();
         _mainWindow.Activate();
 
-        // Wait while MainWindow's DWM swapchain, LiquidGlass shaders, and DX12 3D stage finish rendering behind SplashWindow
-        await _mainWindow.InitializeAsync();
-        await Task.Delay(650);
+        // 3. Await the already-running parallel GPU tasks & reveal UI immediately (zero 650ms artificial sleep!)
+        await _mainWindow.InitializeAsync(glassInitTask, stageInitTask);
+        await _mainWindow.FadeOutBootSplashAsync(0.0);
 
-        double handoffAngle = splash.CurrentAngle;
-        splash.Close();
-        await _mainWindow.FadeOutBootSplashAsync(handoffAngle);
+        // 4. Defer non-critical background services until after the first interactive frame
+        _ = Task.Run(() => NativeCore.spinora_l1_start_oauth_listener(8888));
 
         string[] cliArgs = Environment.GetCommandLineArgs();
         for (int i = 0; i < cliArgs.Length - 1; i++)
@@ -76,8 +80,6 @@ public partial class App : Application
             }
         }
 
-        var hwnd = WindowNative.GetWindowHandle(_mainWindow);
-        AppIconManager.ApplyToWindow(hwnd);
         _tray = new TrayIconService(
             hwnd,
             onShow: () => _mainWindow.DispatcherQueue.TryEnqueue(() => _mainWindow.Activate()),
