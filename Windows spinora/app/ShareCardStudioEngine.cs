@@ -8,9 +8,11 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
 using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text.Json;
 using Windows.Foundation;
+using Windows.Storage.Pickers;
 using Windows.Media.Core;
 using Windows.Media.MediaProperties;
 using Windows.Media.Playback;
@@ -838,6 +840,118 @@ public static class ShareCardStudioEngine
         }
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct OPENFILENAMEW
+    {
+        public int lStructSize;
+        public IntPtr hwndOwner;
+        public IntPtr hInstance;
+        public string? lpstrFilter;
+        public IntPtr lpstrCustomFilter;
+        public int nMaxCustFilter;
+        public int nFilterIndex;
+        public IntPtr lpstrFile;
+        public int nMaxFile;
+        public IntPtr lpstrFileTitle;
+        public int nMaxFileTitle;
+        public string? lpstrInitialDir;
+        public string? lpstrTitle;
+        public int Flags;
+        public short nFileOffset;
+        public short nFileExtension;
+        public string? lpstrDefExt;
+        public IntPtr lCustData;
+        public IntPtr lpfnHook;
+        public string? lpTemplateName;
+        public IntPtr pvReserved;
+        public int dwReserved;
+        public int FlagsEx;
+    }
+
+    [DllImport("comdlg32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool GetSaveFileNameW(ref OPENFILENAMEW lpofn);
+
+    /// <summary>
+    /// Opens a native Windows Save File dialog for exporting PNG images or MP4 videos.
+    /// Uses modern WinUI 3 FileSavePicker first, with automatic Win32 GetSaveFileNameW fallback
+    /// for elevated processes. Returns null if the user cancels.
+    /// </summary>
+    public static async Task<string?> PickSaveFilePathAsync(
+        string suggestedFileName,
+        string fileTypeLabel,
+        string extensionWithDot,
+        PickerLocationId startLocation)
+    {
+        IntPtr hwnd = (Microsoft.UI.Xaml.Application.Current as App)?.MainWindowHandle ?? IntPtr.Zero;
+        string cleanExt = extensionWithDot.StartsWith('.') ? extensionWithDot : "." + extensionWithDot;
+        string extNoDot = cleanExt.TrimStart('.');
+
+        try
+        {
+            var picker = new FileSavePicker
+            {
+                SuggestedStartLocation = startLocation,
+                SuggestedFileName = Path.GetFileNameWithoutExtension(suggestedFileName),
+            };
+            picker.FileTypeChoices.Add(fileTypeLabel, new List<string> { cleanExt });
+            if (hwnd != IntPtr.Zero)
+            {
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
+            }
+            var file = await picker.PickSaveFileAsync();
+            return file?.Path;
+        }
+        catch
+        {
+            // Fallback for elevated/administrator sessions where WinRT FileSavePicker is blocked by UAC
+            return ShowWin32SaveDialog(hwnd, suggestedFileName, fileTypeLabel, extNoDot, startLocation);
+        }
+    }
+
+    private static string? ShowWin32SaveDialog(
+        IntPtr hwnd,
+        string suggestedFileName,
+        string fileTypeLabel,
+        string extNoDot,
+        PickerLocationId startLocation)
+    {
+        const int maxChars = 1024;
+        IntPtr buf = Marshal.AllocHGlobal(maxChars * 2);
+        try
+        {
+            string initName = suggestedFileName.EndsWith("." + extNoDot, StringComparison.OrdinalIgnoreCase)
+                ? suggestedFileName
+                : $"{suggestedFileName}.{extNoDot}";
+            byte[] zeros = new byte[maxChars * 2];
+            Marshal.Copy(zeros, 0, buf, zeros.Length);
+            char[] nameChars = initName.ToCharArray();
+            Marshal.Copy(nameChars, 0, buf, Math.Min(nameChars.Length, maxChars - 1));
+
+            string initialDir = startLocation == PickerLocationId.VideosLibrary
+                ? Environment.GetFolderPath(Environment.SpecialFolder.MyVideos)
+                : Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+
+            var ofn = new OPENFILENAMEW
+            {
+                lStructSize = Marshal.SizeOf<OPENFILENAMEW>(),
+                hwndOwner = hwnd,
+                lpstrFilter = $"{fileTypeLabel} (*.{extNoDot})\0*.{extNoDot}\0所有文件 (*.*)\0*.*\0\0",
+                nFilterIndex = 1,
+                lpstrFile = buf,
+                nMaxFile = maxChars,
+                lpstrInitialDir = initialDir,
+                lpstrTitle = "选择导出保存位置",
+                lpstrDefExt = extNoDot,
+                Flags = 0x00000002 | 0x00000800 | 0x00000008, // OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR
+            };
+            return GetSaveFileNameW(ref ofn) ? Marshal.PtrToStringUni(buf) : null;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buf);
+        }
+    }
+
     // =========================================================================
     // SHARED 1080P 60FPS PHASE-LOCKED MP4 EXPORT PIPELINE (6s / 10s / 15s)
     // =========================================================================
@@ -849,7 +963,8 @@ public static class ShareCardStudioEngine
         CanvasBitmap? staticCover,
         MotionCoverStreamSession? motionSession,
         Action<CanvasDevice, CanvasDrawingSession, double, double, ICanvasImage?> renderFrameCallback,
-        Action<string>? onProgressStatus = null)
+        Action<string>? onProgressStatus = null,
+        string? explicitOutPath = null)
     {
         outW = (outW + 1) & ~1;
         outH = (outH + 1) & ~1;
@@ -857,9 +972,19 @@ public static class ShareCardStudioEngine
         const int fps = 60;
         int totalFrames = dur * fps;
 
-        string videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
-        Directory.CreateDirectory(videos);
-        string outPath = Path.Combine(videos, $"{filePrefix}_{dur}s_60fps_{DateTime.Now:yyyyMMdd_HHmmss}.mp4");
+        string outPath;
+        if (!string.IsNullOrWhiteSpace(explicitOutPath))
+        {
+            outPath = explicitOutPath;
+            string? dir = Path.GetDirectoryName(outPath);
+            if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+        }
+        else
+        {
+            string videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+            Directory.CreateDirectory(videos);
+            outPath = Path.Combine(videos, $"{filePrefix}_{dur}s_60fps_{DateTime.Now:yyyyMMdd_HHmmss}.mp4");
+        }
 
         // If user selected motion stream and session just opened, give it up to 1.2s to buffer frames if needed
         if (motionSession != null)

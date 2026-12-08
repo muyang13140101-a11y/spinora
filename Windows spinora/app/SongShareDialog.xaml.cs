@@ -721,16 +721,22 @@ public sealed partial class SongShareDialog : ContentDialog
     {
         if (_isExporting) return;
         _isExporting = true;
-        if (CoverStatusText != null) CoverStatusText.Text = "正在渲染 4K 印刷级单曲名片 (PNG)...";
         try
         {
             var rSpec = SongRatios[_ratioIdx];
-            string pics = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
-            Directory.CreateDirectory(pics);
             string safeTitle = SanitizeFileName(_title);
             string tag = _isGiftCapsuleMode ? "GiftInvite4K" : $"SongCard4K_{rSpec.Tag}";
-            string outPath = Path.Combine(pics, $"Spinora_{tag}_{safeTitle}_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+            string suggested = $"AuraDisc_{tag}_{safeTitle}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
 
+            string? outPath = await ShareCardStudioEngine.PickSaveFilePathAsync(
+                suggested, "PNG 无损图片", ".png", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary);
+            if (string.IsNullOrWhiteSpace(outPath))
+            {
+                if (CoverStatusText != null) CoverStatusText.Text = "已取消导出。";
+                return;
+            }
+
+            if (CoverStatusText != null) CoverStatusText.Text = "正在渲染 4K 印刷级单曲名片 (PNG)...";
             var device = CanvasDevice.GetSharedDevice();
             var opt = BuildSongRenderOptions();
             using var target = new CanvasRenderTarget(device, rSpec.ExportW, rSpec.ExportH, 96f);
@@ -765,7 +771,16 @@ public sealed partial class SongShareDialog : ContentDialog
             int dur = _mp4DurSec;
             var opt = BuildSongRenderOptions();
             string safeTitle = SanitizeFileName(_title);
-            string prefix = _isGiftCapsuleMode ? $"Spinora_GiftLive_{safeTitle}" : $"Spinora_SongLive_{safeTitle}";
+            string prefix = _isGiftCapsuleMode ? $"AuraDisc_GiftLive_{safeTitle}" : $"AuraDisc_SongLive_{safeTitle}";
+            string suggested = $"{prefix}_{dur}s_60fps_{DateTime.Now:yyyyMMdd_HHmmss}.mp4";
+
+            string? chosenPath = await ShareCardStudioEngine.PickSaveFilePathAsync(
+                suggested, "MP4 高清视频", ".mp4", Windows.Storage.Pickers.PickerLocationId.VideosLibrary);
+            if (string.IsNullOrWhiteSpace(chosenPath))
+            {
+                if (CoverStatusText != null) CoverStatusText.Text = "已取消导出。";
+                return;
+            }
 
             MotionCoverStreamSession? activeMotion = _preferMotionStream ? _motionSession : null;
             string outPath = await ShareCardStudioEngine.ExportPhaseLockedMp4Async(
@@ -779,7 +794,8 @@ public sealed partial class SongShareDialog : ContentDialog
                 msg => DispatcherQueue?.TryEnqueue(() =>
                 {
                     if (CoverStatusText != null) CoverStatusText.Text = msg;
-                }));
+                }),
+                explicitOutPath: chosenPath);
 
             if (CoverStatusText != null) CoverStatusText.Text = $"已导出 {dur}s · 60fps 实况推歌 MP4：{outPath}";
         }
@@ -798,11 +814,17 @@ public sealed partial class SongShareDialog : ContentDialog
         if (_coverBytes == null || _coverBytes.Length < 64) return;
         try
         {
+            string suggested = $"AuraDisc_Cover_{SanitizeFileName(_title)}_{_coverW}x{_coverH}.png";
+            string? outPath = await ShareCardStudioEngine.PickSaveFilePathAsync(
+                suggested, "PNG 无损封面", ".png", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary);
+            if (string.IsNullOrWhiteSpace(outPath))
+            {
+                if (CoverStatusText != null) CoverStatusText.Text = "已取消保存。";
+                return;
+            }
+
             byte[]? pngBytes = await EncodeLosslessPngAsync(_coverBytes);
             if (pngBytes == null) return;
-            string pics = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
-            Directory.CreateDirectory(pics);
-            string outPath = Path.Combine(pics, $"Spinora_Cover_{SanitizeFileName(_title)}_{_coverW}x{_coverH}.png");
             await File.WriteAllBytesAsync(outPath, pngBytes);
             if (CoverStatusText != null) CoverStatusText.Text = $"已保存原始无损封面 ({_coverW}×{_coverH})：{outPath}";
         }

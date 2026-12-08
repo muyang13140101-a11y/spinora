@@ -771,17 +771,23 @@ public sealed partial class LyricsShareDialog : ContentDialog
     {
         if (_isExporting) return;
         _isExporting = true;
-        if (ExportStatusText != null) ExportStatusText.Text = "正在渲染 4K 印刷级无损 PNG 海报...";
         try
         {
             var rSpec = RatioSpecs[_ratioIdx];
             int outW = rSpec.ExportW, outH = rSpec.ExportH;
             string ratioTag = rSpec.Label.Split(' ')[0].Replace(':', 'x');
-            string pics = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
-            Directory.CreateDirectory(pics);
             string safeTitle = SanitizeFileName(_title);
-            string outPath = System.IO.Path.Combine(pics, $"Spinora_Lyric4K_{safeTitle}_{ratioTag}_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+            string suggested = $"AuraDisc_Lyric4K_{safeTitle}_{ratioTag}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
 
+            string? outPath = await ShareCardStudioEngine.PickSaveFilePathAsync(
+                suggested, "PNG 无损图片", ".png", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary);
+            if (string.IsNullOrWhiteSpace(outPath))
+            {
+                if (ExportStatusText != null) ExportStatusText.Text = "已取消导出。";
+                return;
+            }
+
+            if (ExportStatusText != null) ExportStatusText.Text = "正在渲染 4K 印刷级无损 PNG 海报...";
             var device = CanvasDevice.GetSharedDevice();
             using var coverBmp = await LoadWin2dCoverAsync(device);
             var opt = BuildRenderOptions();
@@ -818,12 +824,22 @@ public sealed partial class LyricsShareDialog : ContentDialog
             int dur = _mp4DurSec;
             var opt = BuildRenderOptions();
             string safeTitle = SanitizeFileName(_title);
+            string suggested = $"AuraDisc_LyricLive_{safeTitle}_{dur}s_60fps_{DateTime.Now:yyyyMMdd_HHmmss}.mp4";
+
+            string? chosenPath = await ShareCardStudioEngine.PickSaveFilePathAsync(
+                suggested, "MP4 高清视频", ".mp4", Windows.Storage.Pickers.PickerLocationId.VideosLibrary);
+            if (string.IsNullOrWhiteSpace(chosenPath))
+            {
+                if (ExportStatusText != null) ExportStatusText.Text = "已取消导出。";
+                return;
+            }
+
             var device = CanvasDevice.GetSharedDevice();
             using var coverBmp = await LoadWin2dCoverAsync(device);
 
             MotionCoverStreamSession? activeMotion = opt.CoverMode == ShareCoverSourceMode.MotionStreamPreferred ? _motionSession : null;
             string outPath = await ShareCardStudioEngine.ExportPhaseLockedMp4Async(
-                outW, outH, dur, $"Spinora_LyricLive_{safeTitle}",
+                outW, outH, dur, $"AuraDisc_LyricLive_{safeTitle}",
                 coverBmp, activeMotion,
                 (dev, ds, t, loopDur, frameImg) =>
                 {
@@ -833,7 +849,8 @@ public sealed partial class LyricsShareDialog : ContentDialog
                 msg => DispatcherQueue?.TryEnqueue(() =>
                 {
                     if (ExportStatusText != null) ExportStatusText.Text = msg;
-                }));
+                }),
+                explicitOutPath: chosenPath);
 
             if (ExportStatusText != null) ExportStatusText.Text = $"已导出 {dur}s · 60fps 实况 MP4：{outPath}";
         }
