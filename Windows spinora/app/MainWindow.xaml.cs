@@ -828,10 +828,10 @@ public sealed partial class MainWindow : Window
 
     private async Task CheckForUpdatesSilentlyAsync()
     {
-        // Set up periodic 6-hour background check timer once
+        // Set up periodic 30-minute background check timer once
         if (_autoUpdateCheckTimer == null)
         {
-            _autoUpdateCheckTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            _autoUpdateCheckTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
             _autoUpdateCheckTimer.Tick += async (_, _) =>
             {
                 if (AtriumGlassSettings.AutoCheckUpdates)

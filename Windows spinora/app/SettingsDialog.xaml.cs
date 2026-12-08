@@ -290,8 +290,6 @@ public sealed partial class SettingsDialog : ContentDialog
             }
             if (root.FindName("UpdateCurrentVersionText") is TextBlock verTxt)
                 verTxt.Text = $"AuraDisc 流光碟 · v{AppUpdaterService.CurrentVersion}";
-            if (root.FindName("UpdateModeBadgeText") is TextBlock modeBadge)
-                modeBadge.Text = AppUpdaterService.IsInstalledMode ? "安装版 · 引导升级" : "便携版 · 原地热替换";
             if (root.FindName("AutoCheckUpdatesSwitch") is ToggleSwitch autoChkSw)
             {
                 autoChkSw.IsOn = AtriumGlassSettings.AutoCheckUpdates;
@@ -1943,8 +1941,18 @@ public sealed partial class SettingsDialog : ContentDialog
             if (r.TryGetProperty("lyric_color", out var lc) && !string.IsNullOrWhiteSpace(lc.GetString())) _lyricColorTag = lc.GetString()!;
             if (r.TryGetProperty("lyric_scroll_anim", out var ls) && !string.IsNullOrWhiteSpace(ls.GetString())) _lyricScrollAnimTag = ls.GetString()!;
             if (r.TryGetProperty("lyric_active_anim", out var la) && !string.IsNullOrWhiteSpace(la.GetString())) _lyricActiveAnimTag = la.GetString()!;
+
+            if (r.TryGetProperty("auto_check_updates", out var acu) && (acu.ValueKind == JsonValueKind.True || acu.ValueKind == JsonValueKind.False))
+                AtriumGlassSettings.AutoCheckUpdates = acu.GetBoolean();
+            if (r.TryGetProperty("auto_download_updates", out var adu) && (adu.ValueKind == JsonValueKind.True || adu.ValueKind == JsonValueKind.False))
+                AtriumGlassSettings.AutoDownloadUpdates = adu.GetBoolean();
+            if (r.TryGetProperty("update_include_prereleases", out var uip) && (uip.ValueKind == JsonValueKind.True || uip.ValueKind == JsonValueKind.False))
+                AtriumGlassSettings.IncludePrereleases = uip.GetBoolean();
         }
         catch { }
+        if (_rootElement?.FindName("AutoCheckUpdatesSwitch") is ToggleSwitch sChk) sChk.IsOn = AtriumGlassSettings.AutoCheckUpdates;
+        if (_rootElement?.FindName("AutoDownloadUpdatesSwitch") is ToggleSwitch sDl) sDl.IsOn = AtriumGlassSettings.AutoDownloadUpdates;
+        if (_rootElement?.FindName("IncludePrereleasesSwitch") is ToggleSwitch sPre) sPre.IsOn = AtriumGlassSettings.IncludePrereleases;
         SyncSettingsDropdownLabels();
     }
 
@@ -2043,24 +2051,164 @@ public sealed partial class SettingsDialog : ContentDialog
             BtnInstallUpdate.Visibility = Visibility.Visible;
             BtnInstallUpdate.IsEnabled = true;
         }
-        if (UpdateReleaseNotesPanel != null && UpdateReleaseNotesText != null && UpdateReleaseNotesTitle != null)
+        if (UpdateReleaseNotesPanel != null && UpdateReleaseNotesHost != null && UpdateReleaseNotesTitle != null)
         {
-            UpdateReleaseNotesTitle.Text = $"v{info.LatestVersion} 更新日志";
-            UpdateReleaseNotesText.Text = string.IsNullOrWhiteSpace(info.ReleaseNotes) ? "包含性能优化与问题修复。" : info.ReleaseNotes;
+            UpdateReleaseNotesTitle.Text = $"AuraDisc v{info.LatestVersion} 更新内容";
+            RenderStyledReleaseNotes(UpdateReleaseNotesHost, info.ReleaseNotes);
             UpdateReleaseNotesPanel.Visibility = Visibility.Visible;
+        }
+    }
+
+    private static string StripMarkdownInline(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        return text.Replace("**", "").Replace("`", "").Trim();
+    }
+
+    private static void RenderStyledReleaseNotes(StackPanel host, string? rawNotes)
+    {
+        host.Children.Clear();
+        string source = string.IsNullOrWhiteSpace(rawNotes) ? "包含性能优化与体验改进。" : rawNotes;
+        var lines = source.Replace("\r\n", "\n").Split('\n');
+
+        foreach (string rawLine in lines)
+        {
+            string line = rawLine.Trim();
+            if (string.IsNullOrWhiteSpace(line)) continue;
+
+            // Skip top-level release header (already shown in card title)
+            if (line.StartsWith("## ") && !line.StartsWith("### ")) continue;
+
+            if (line.StartsWith("### "))
+            {
+                string heading = StripMarkdownInline(line[4..]);
+                var hdrPanel = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 7,
+                    Margin = new Thickness(0, host.Children.Count > 0 ? 6 : 0, 0, 2),
+                };
+                hdrPanel.Children.Add(new Border
+                {
+                    Width = 3,
+                    Height = 13,
+                    CornerRadius = new CornerRadius(1.5),
+                    Background = new SolidColorBrush(Color.FromArgb(255, 167, 139, 250)),
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+                hdrPanel.Children.Add(new TextBlock
+                {
+                    Text = heading,
+                    FontSize = 13,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = new SolidColorBrush(Colors.White),
+                    TextWrapping = TextWrapping.Wrap,
+                });
+                host.Children.Add(hdrPanel);
+                continue;
+            }
+
+            // Bullet or numbered list item
+            string marker = "•";
+            string content = line;
+            if (line.StartsWith("- ") || line.StartsWith("* "))
+            {
+                content = line[2..].Trim();
+            }
+            else
+            {
+                int dotIdx = line.IndexOf(". ");
+                if (dotIdx > 0 && dotIdx <= 3 && int.TryParse(line[..dotIdx], out int num))
+                {
+                    marker = $"{num}.";
+                    content = line[(dotIdx + 2)..].Trim();
+                }
+            }
+
+            var rowGrid = new Grid { ColumnSpacing = 8, Margin = new Thickness(4, 1, 0, 1) };
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var bulletTb = new TextBlock
+            {
+                Text = marker,
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Color.FromArgb(210, 126, 232, 250)),
+                Margin = new Thickness(0, 1, 0, 0),
+            };
+            Grid.SetColumn(bulletTb, 0);
+            rowGrid.Children.Add(bulletTb);
+
+            var tb = new TextBlock
+            {
+                FontSize = 12.2,
+                LineHeight = 20,
+                TextWrapping = TextWrapping.Wrap,
+            };
+
+            // Highlight bold lead-in before colon (e.g., "**标题**：说明" or "**标题**: 说明")
+            int boldStart = content.IndexOf("**", StringComparison.Ordinal);
+            int boldEnd = boldStart >= 0 ? content.IndexOf("**", boldStart + 2, StringComparison.Ordinal) : -1;
+            if (boldStart == 0 && boldEnd > 2)
+            {
+                string lead = StripMarkdownInline(content[2..boldEnd]);
+                string rest = StripMarkdownInline(content[(boldEnd + 2)..]);
+                tb.Inlines.Add(new Run
+                {
+                    Text = lead,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Colors.White),
+                });
+                if (!string.IsNullOrEmpty(rest))
+                {
+                    tb.Inlines.Add(new Run
+                    {
+                        Text = rest,
+                        Foreground = new SolidColorBrush(Color.FromArgb(208, 255, 255, 255)),
+                    });
+                }
+            }
+            else
+            {
+                tb.Inlines.Add(new Run
+                {
+                    Text = StripMarkdownInline(content),
+                    Foreground = new SolidColorBrush(Color.FromArgb(214, 255, 255, 255)),
+                });
+            }
+
+            Grid.SetColumn(tb, 1);
+            rowGrid.Children.Add(tb);
+            host.Children.Add(rowGrid);
         }
     }
 
     private async void CheckUpdateBtn_Click(object sender, RoutedEventArgs e)
     {
         if (BtnCheckUpdate != null) BtnCheckUpdate.IsEnabled = false;
-        if (ActionStatusText != null) ActionStatusText.Text = "正在连接 GitHub Releases 检查最新版本...";
+        if (ActionStatusText != null) ActionStatusText.Text = "正在检查最新版本...";
         try
         {
             var info = await AppUpdaterService.CheckForUpdatesAsync(AtriumGlassSettings.IncludePrereleases);
             if (info.HasUpdate)
             {
                 ShowAvailableReleaseInUi(info);
+            }
+            else if (AppUpdaterService.CompareSemVer(info.LatestVersion, info.CurrentVersion) > 0 && string.IsNullOrWhiteSpace(info.DownloadUrl))
+            {
+                _discoveredUpdate = null;
+                if (BtnInstallUpdate != null) BtnInstallUpdate.Visibility = Visibility.Collapsed;
+                if (UpdateReleaseNotesPanel != null && UpdateReleaseNotesHost != null && UpdateReleaseNotesTitle != null)
+                {
+                    UpdateReleaseNotesTitle.Text = $"AuraDisc v{info.LatestVersion} 更新内容";
+                    RenderStyledReleaseNotes(UpdateReleaseNotesHost, info.ReleaseNotes);
+                    UpdateReleaseNotesPanel.Visibility = Visibility.Visible;
+                }
+                if (ActionStatusText != null)
+                {
+                    ActionStatusText.Text = $"发现新版本 v{info.LatestVersion}，安装包正在云端构建中，请稍候几分钟再试。";
+                }
             }
             else
             {
@@ -2069,7 +2217,7 @@ public sealed partial class SettingsDialog : ContentDialog
                 if (UpdateReleaseNotesPanel != null) UpdateReleaseNotesPanel.Visibility = Visibility.Collapsed;
                 if (ActionStatusText != null)
                 {
-                    ActionStatusText.Text = $"当前已是最新版本 v{info.CurrentVersion}（最新检测：{info.TagName}）。";
+                    ActionStatusText.Text = $"当前已是最新版本 v{info.CurrentVersion}。";
                 }
             }
         }

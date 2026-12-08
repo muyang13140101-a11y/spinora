@@ -122,8 +122,8 @@ public static class AtriumGlassSettings
     public static string AppIconId { get; set; } = "cd";            // "cd" | "cd_case" | "gramophone" | "cassette" | "custom"
     public static string CustomAppIconPath { get; set; } = "";
     public static bool AutoCheckUpdates { get; set; } = true;
-    public static bool AutoDownloadUpdates { get; set; } = false;
-    public static bool IncludePrereleases { get; set; } = false;
+    public static bool AutoDownloadUpdates { get; set; } = true;
+    public static bool IncludePrereleases { get; set; } = true;
     public static event Action? MotionCoverSettingsChanged;
     public static void NotifyMotionCoverSettingsChanged() => MotionCoverSettingsChanged?.Invoke();
 
