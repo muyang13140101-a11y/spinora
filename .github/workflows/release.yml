@@ -62,6 +62,7 @@ jobs:
             -c Release `
             -r win-x64 `
             -p:Platform=x64 `
+            -p:PublicRelease=true `
             --self-contained true `
             -o "release-artifacts/SpinoraNative-win-x64"
 

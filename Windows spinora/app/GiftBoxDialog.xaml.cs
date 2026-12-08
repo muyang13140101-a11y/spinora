@@ -67,6 +67,30 @@ public sealed partial class GiftBoxDialog : ContentDialog
             if (_tabSealBtn != null) _tabSealBtn.Click += (_, _) => SwitchTab(2);
 
             if (root.FindName("BtnCloseModal") is Button bClose) bClose.Click += (_, _) => Hide();
+#if PUBLIC_RELEASE
+            if (root.FindName("GiftPublicShieldHitLayer") is Grid shieldHit &&
+                root.FindName("GiftComingSoonPopupOverlay") is Grid popupOverlay)
+            {
+                shieldHit.Visibility = Visibility.Visible;
+                shieldHit.PointerPressed += (_, ev) =>
+                {
+                    popupOverlay.Visibility = Visibility.Visible;
+                    ev.Handled = true;
+                };
+                popupOverlay.PointerPressed += (_, ev) =>
+                {
+                    if (ReferenceEquals(ev.OriginalSource, popupOverlay))
+                    {
+                        popupOverlay.Visibility = Visibility.Collapsed;
+                        ev.Handled = true;
+                    }
+                };
+                if (root.FindName("BtnDismissGiftComingSoon") is Button bDismiss)
+                {
+                    bDismiss.Click += (_, _) => popupOverlay.Visibility = Visibility.Collapsed;
+                }
+            }
+#endif
             if (root.FindName(nameof(BtnLookupGift)) is Button bLookup) bLookup.Click += LookupBtn_Click;
             if (root.FindName(nameof(BtnRandomGift)) is Button bRand) bRand.Click += RandomBtn_Click;
             if (root.FindName(nameof(BtnSendEcho)) is Button bEcho) bEcho.Click += SendEchoBtn_Click;

@@ -11,6 +11,7 @@
                               GlareFactor="74"
                               TintOpacity="0.11"
                               Padding="36,28">
+        <Grid x:Name="GiftDialogRootGrid">
         <Grid RowSpacing="14">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -128,6 +129,43 @@
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
+        </Grid>
+
+        <!-- Public Release v5.0 Coming-Soon Intercept & Liquid Glass Popover -->
+        <Grid x:Name="GiftPublicShieldHitLayer"
+              Visibility="Collapsed"
+              Margin="0,56,0,0"
+              Background="#01000000"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Stretch"/>
+
+        <Grid x:Name="GiftComingSoonPopupOverlay"
+              Visibility="Collapsed"
+              Background="#55060812"
+              CornerRadius="22"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Stretch">
+            <local:LiquidGlassControl Width="410"
+                                      Preset="ModalShell"
+                                      GlassCornerRadius="22"
+                                      BlurAmount="2.4"
+                                      RefThickness="24"
+                                      TintOpacity="0.16"
+                                      Padding="28,24"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center">
+                <StackPanel Spacing="12">
+                    <Border Padding="10,3" CornerRadius="10" Background="#2AA78BFA" BorderBrush="#5FC4B5FD" BorderThickness="1" HorizontalAlignment="Left">
+                        <TextBlock Text="AURADISC 5.0 · 敬请期待" FontSize="10.5" FontWeight="Bold" Foreground="#FFE9D5FF" CharacterSpacing="60"/>
+                    </Border>
+                    <TextBlock Text="3D 音乐礼物盒 · 敬请期待" FontSize="17" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="匿名 3D CD 礼物盒与云端心意回响功能正在全面重构升级，将于 AuraDisc 5.0 正式上线，敬请期待！"
+                               FontSize="12.5" Foreground="#DCFFFFFF" TextWrapping="Wrap" LineHeight="21"/>
+                    <Button x:Name="BtnDismissGiftComingSoon" Content="知道了" HorizontalAlignment="Right" Margin="0,4,0,0"
+                            Style="{StaticResource SpinoraPrimaryPillButtonStyle}"/>
+                </StackPanel>
+            </local:LiquidGlassControl>
+        </Grid>
         </Grid>
     </local:LiquidGlassControl>
 </ContentDialog>

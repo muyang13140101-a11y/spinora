@@ -182,7 +182,20 @@ public sealed partial class SongShareDialog : ContentDialog
         _btnCycleQr = root.FindName("BtnSongCycleQr") as Button;
 
         if (_btnTabSongCard != null) _btnTabSongCard.Click += (_, _) => SwitchStudioMode(false);
-        if (_btnTabGiftCapsule != null) _btnTabGiftCapsule.Click += (_, _) => SwitchStudioMode(true);
+        if (_btnTabGiftCapsule != null)
+        {
+#if PUBLIC_RELEASE
+            _btnTabGiftCapsule.Click += (_, _) =>
+            {
+                if (root.FindName("CopyStatusText") is TextBlock st)
+                    st.Text = "✨ 3D 音乐礼物盒与礼物胶囊将于 AuraDisc 5.0 正式上线，敬请期待！";
+                else if (GiftSealStatusText != null)
+                    GiftSealStatusText.Text = "✨ 3D 音乐礼物盒与礼物胶囊将于 AuraDisc 5.0 正式上线，敬请期待！";
+            };
+#else
+            _btnTabGiftCapsule.Click += (_, _) => SwitchStudioMode(true);
+#endif
+        }
 
         if (_btnRatio3x4 != null) _btnRatio3x4.Click += (_, _) => { _ratioIdx = 0; RefreshUiStates(); };
         if (_btnRatio1x1 != null) _btnRatio1x1.Click += (_, _) => { _ratioIdx = 1; RefreshUiStates(); };

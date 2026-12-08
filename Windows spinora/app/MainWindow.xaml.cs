@@ -3418,8 +3418,91 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private async Task ShowComingSoonDialogAsync(string title, string message, string buttonText = "知道了")
+    {
+        var body = new StackPanel { Spacing = 14 };
+        var badgeBorder = new Border
+        {
+            Padding = new Thickness(10, 3, 10, 3),
+            CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(42, 167, 139, 250)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(95, 196, 181, 253)),
+            BorderThickness = new Thickness(1),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = new TextBlock
+            {
+                Text = "AURADISC 5.0 · 敬请期待",
+                FontSize = 10.5,
+                FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 233, 213, 255)),
+                CharacterSpacing = 60,
+            }
+        };
+        body.Children.Add(badgeBorder);
+        body.Children.Add(new TextBlock
+        {
+            Text = title,
+            FontSize = 18,
+            FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+            Foreground = new SolidColorBrush(Colors.White),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        body.Children.Add(new TextBlock
+        {
+            Text = message,
+            FontSize = 13,
+            Foreground = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)),
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 22,
+        });
+        var okBtn = new Button
+        {
+            Name = "BtnCloseModal",
+            Content = buttonText,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 6, 0, 0),
+        };
+        if (Application.Current.Resources.TryGetValue("SpinoraPrimaryPillButtonStyle", out var styleObj) && styleObj is Style pillStyle)
+        {
+            okBtn.Style = pillStyle;
+        }
+        okBtn.Click += (_, _) => _closeActiveVerifyModal?.Invoke();
+        body.Children.Add(okBtn);
+
+        var glass = new LiquidGlassControl
+        {
+            Width = 440,
+            Preset = AtriumGlassPreset.ModalShell,
+            GlassCornerRadius = 24,
+            BlurAmount = 2.4,
+            RefThickness = 28,
+            TintOpacity = 0.14,
+            Padding = new Thickness(32, 26, 32, 24),
+        };
+        glass.Children.Add(body);
+
+        var dlg = new ContentDialog { Content = glass };
+        await ShowDialogSafeAsync(dlg);
+    }
+
+    private async Task ShowMvComingSoonAndJumpToDynamicCoverAsync()
+    {
+        await ShowComingSoonDialogAsync(
+            "MV 沉浸剧场 · 敬请期待",
+            "MV 沉浸剧场正在深度打磨多源高清画质与音画毫秒级同步体验，将于 AuraDisc 5.0 正式上线，敬请期待！\n\n关闭提示后将自动为您切换至「动态封面」模式。",
+            "切换至动态封面");
+        SwitchCarrierMode(4);
+    }
+
     private void SwitchCarrierMode(uint mode)
     {
+#if PUBLIC_RELEASE
+        if (mode == 5)
+        {
+            _ = ShowMvComingSoonAndJumpToDynamicCoverAsync();
+            return;
+        }
+#endif
         if (_playlistsGallery?.Visibility == Visibility.Visible)
         {
             SetPlaylistsGalleryOpen(false);
