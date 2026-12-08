@@ -188,9 +188,9 @@ public sealed partial class SongShareDialog : ContentDialog
             _btnTabGiftCapsule.Click += (_, _) =>
             {
                 if (root.FindName("CopyStatusText") is TextBlock st)
-                    st.Text = "✨ 3D 音乐礼物盒与礼物胶囊将于 AuraDisc 5.0 正式上线，敬请期待！";
+                    st.Text = "敬请期待";
                 else if (GiftSealStatusText != null)
-                    GiftSealStatusText.Text = "✨ 3D 音乐礼物盒与礼物胶囊将于 AuraDisc 5.0 正式上线，敬请期待！";
+                    GiftSealStatusText.Text = "敬请期待";
             };
 #else
             _btnTabGiftCapsule.Click += (_, _) => SwitchStudioMode(true);
@@ -267,6 +267,8 @@ public sealed partial class SongShareDialog : ContentDialog
             bExpPng.Click += async (_, _) => await ExportSongPosterPngAsync();
         if (root.FindName("BtnExportSongMp4") is Button bExpMp4)
             bExpMp4.Click += async (_, _) => await ExportSongLiveMp4Async();
+        if (root.FindName("BtnExportSongLivePhoto") is Button bExpLp)
+            bExpLp.Click += async (_, _) => await ExportSongLivePhotoAsync();
 
         if (ShareTemplatePillsPanel != null)
         {
@@ -802,6 +804,58 @@ public sealed partial class SongShareDialog : ContentDialog
         catch (Exception ex)
         {
             if (CoverStatusText != null) CoverStatusText.Text = $"MP4 导出失败：{ex.Message}";
+        }
+        finally
+        {
+            _isExporting = false;
+        }
+    }
+
+    private async Task ExportSongLivePhotoAsync()
+    {
+        if (_isExporting) return;
+        _isExporting = true;
+        try
+        {
+            var rSpec = SongRatios[_ratioIdx];
+            int outW = rSpec.VideoW, outH = rSpec.VideoH;
+            int dur = _mp4DurSec;
+            var opt = BuildSongRenderOptions();
+            string safeTitle = SanitizeFileName(_title);
+            string suggested = $"AuraDisc_SongLivePhoto_{safeTitle}_{DateTime.Now:yyyyMMdd_HHmmss}.jpg";
+
+            string? chosenJpgPath = await ShareCardStudioEngine.PickSaveFilePathAsync(
+                suggested, "实况照片 (JPG + MOV)", ".jpg", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary);
+            if (string.IsNullOrWhiteSpace(chosenJpgPath))
+            {
+                if (CoverStatusText != null) CoverStatusText.Text = "已取消导出。";
+                return;
+            }
+
+            MotionCoverStreamSession? activeMotion = _preferMotionStream ? _motionSession : null;
+            var (jpgPath, movPath) = await ShareCardStudioEngine.ExportLivePhotoPairAsync(
+                outW, outH, outW, outH, _animTimeSec, dur, $"AuraDisc_SongLP_{safeTitle}", chosenJpgPath,
+                _cachedCoverBmp, activeMotion,
+                (dev, ds, t, loopDur, frameImg) =>
+                {
+                    ICanvasImage? liveImg = _preferMotionStream ? frameImg : null;
+                    ShareCardStudioEngine.RenderSongCard(dev, ds, outW, outH, t, loopDur, _cachedCoverBmp, liveImg, opt, isPreview: false);
+                },
+                (dev, ds, t, loopDur, frameImg) =>
+                {
+                    ICanvasImage? liveImg = _preferMotionStream ? frameImg : null;
+                    ShareCardStudioEngine.RenderSongCard(dev, ds, outW, outH, t, loopDur, _cachedCoverBmp, liveImg, opt, isPreview: false);
+                },
+                msg => DispatcherQueue?.TryEnqueue(() =>
+                {
+                    if (CoverStatusText != null) CoverStatusText.Text = msg;
+                }));
+
+            if (CoverStatusText != null) CoverStatusText.Text = $"已导出实况照片：{jpgPath} + {Path.GetFileName(movPath)}";
+        }
+        catch (Exception ex)
+        {
+            if (CoverStatusText != null) CoverStatusText.Text = $"实况照片导出失败：{ex.Message}";
         }
         finally
         {

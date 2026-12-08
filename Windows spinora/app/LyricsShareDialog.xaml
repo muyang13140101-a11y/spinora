@@ -125,6 +125,12 @@
                                 <TextBlock x:Name="TxtExportMp4Btn" Text="导出 10s MP4"/>
                             </Button>
 
+                            <Button x:Name="BtnExportLivePhoto"
+                                    Height="32"
+                                    Style="{StaticResource SpinoraPrimaryPillButtonStyle}" CornerRadius="16" Padding="11,0" FontSize="11">
+                                <TextBlock Text="实况照片"/>
+                            </Button>
+
                             <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="32"
                                                       InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="18" TintOpacity="0.14">
                                 <Button x:Name="BtnCopyLyricsText" Style="{StaticResource StudioLiquidButtonStyle}" Padding="9,0" FontSize="11">

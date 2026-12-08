@@ -370,6 +370,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
         if (root.FindName("BtnCopyCardImage") is Button bCopyImg) bCopyImg.Click += async (_, _) => await CopyCardPngToClipboardAsync();
         if (root.FindName(nameof(BtnExport4kCard)) is Button bExpPng) bExpPng.Click += async (_, _) => await Export4kCardAsync();
         if (root.FindName(nameof(BtnExportLiveMp4)) is Button bExpMp4) bExpMp4.Click += async (_, _) => await ExportLiveVideoMp4Async();
+        if (root.FindName("BtnExportLivePhoto") is Button bExpLp) bExpLp.Click += async (_, _) => await ExportLivePhotoAsync();
     }
 
     private void SetMp4Duration(int sec)
@@ -857,6 +858,61 @@ public sealed partial class LyricsShareDialog : ContentDialog
         catch (Exception ex)
         {
             if (ExportStatusText != null) ExportStatusText.Text = $"MP4 导出失败：{ex.Message}";
+        }
+        finally
+        {
+            _isExporting = false;
+        }
+    }
+
+    private async Task ExportLivePhotoAsync()
+    {
+        if (_isExporting) return;
+        _isExporting = true;
+        try
+        {
+            var rSpec = RatioSpecs[_ratioIdx];
+            int outW = rSpec.VideoW, outH = rSpec.VideoH;
+            int dur = _mp4DurSec;
+            var opt = BuildRenderOptions();
+            string safeTitle = SanitizeFileName(_title);
+            string suggested = $"AuraDisc_LyricLivePhoto_{safeTitle}_{DateTime.Now:yyyyMMdd_HHmmss}.jpg";
+
+            string? chosenJpgPath = await ShareCardStudioEngine.PickSaveFilePathAsync(
+                suggested, "实况照片 (JPG + MOV)", ".jpg", Windows.Storage.Pickers.PickerLocationId.PicturesLibrary);
+            if (string.IsNullOrWhiteSpace(chosenJpgPath))
+            {
+                if (ExportStatusText != null) ExportStatusText.Text = "已取消导出。";
+                return;
+            }
+
+            var device = CanvasDevice.GetSharedDevice();
+            using var coverBmp = await LoadWin2dCoverAsync(device);
+            MotionCoverStreamSession? activeMotion = opt.CoverMode == ShareCoverSourceMode.MotionStreamPreferred ? _motionSession : null;
+
+            var (jpgPath, movPath) = await ShareCardStudioEngine.ExportLivePhotoPairAsync(
+                outW, outH, outW, outH, _animTimeSec, dur, $"AuraDisc_LyricLP_{safeTitle}", chosenJpgPath,
+                coverBmp, activeMotion,
+                (dev, ds, t, loopDur, frameImg) =>
+                {
+                    ICanvasImage? liveImg = opt.CoverMode == ShareCoverSourceMode.MotionStreamPreferred ? frameImg : null;
+                    ShareCardStudioEngine.RenderLyricCard(dev, ds, outW, outH, t, loopDur, coverBmp, liveImg, opt, isPreview: false);
+                },
+                (dev, ds, t, loopDur, frameImg) =>
+                {
+                    ICanvasImage? liveImg = opt.CoverMode == ShareCoverSourceMode.MotionStreamPreferred ? frameImg : null;
+                    ShareCardStudioEngine.RenderLyricCard(dev, ds, outW, outH, t, loopDur, coverBmp, liveImg, opt, isPreview: false);
+                },
+                msg => DispatcherQueue?.TryEnqueue(() =>
+                {
+                    if (ExportStatusText != null) ExportStatusText.Text = msg;
+                }));
+
+            if (ExportStatusText != null) ExportStatusText.Text = $"已导出实况照片：{jpgPath} + {System.IO.Path.GetFileName(movPath)}";
+        }
+        catch (Exception ex)
+        {
+            if (ExportStatusText != null) ExportStatusText.Text = $"实况照片导出失败：{ex.Message}";
         }
         finally
         {
