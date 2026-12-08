@@ -739,14 +739,16 @@ public sealed partial class SongShareDialog : ContentDialog
             }
 
             if (CoverStatusText != null) CoverStatusText.Text = "正在渲染 4K 印刷级单曲名片 (PNG)...";
+            _motionSession?.SetExportPaused(true);
             var device = CanvasDevice.GetSharedDevice();
             var opt = BuildSongRenderOptions();
             using var target = new CanvasRenderTarget(device, rSpec.ExportW, rSpec.ExportH, 96f);
             using (var ds = target.CreateDrawingSession())
             {
+                using var stillBmp = _motionSession?.CreateExportLoopFrameBitmap(device, _animTimeSec, _mp4DurSec);
                 ShareCardStudioEngine.RenderSongCard(
                     device, ds, rSpec.ExportW, rSpec.ExportH, _animTimeSec, _mp4DurSec,
-                    _cachedCoverBmp, _motionSession?.GetLiveCanvasImage(), opt, isPreview: false);
+                    _cachedCoverBmp, (ICanvasImage?)stillBmp, opt, isPreview: false);
             }
             using var fs = File.Open(outPath, FileMode.Create, FileAccess.ReadWrite);
             await target.SaveAsync(fs.AsRandomAccessStream(), CanvasBitmapFileFormat.Png);
@@ -758,6 +760,7 @@ public sealed partial class SongShareDialog : ContentDialog
         }
         finally
         {
+            _motionSession?.SetExportPaused(false);
             _isExporting = false;
         }
     }
@@ -807,6 +810,7 @@ public sealed partial class SongShareDialog : ContentDialog
         }
         finally
         {
+            _motionSession?.SetExportPaused(false);
             _isExporting = false;
         }
     }
@@ -859,6 +863,7 @@ public sealed partial class SongShareDialog : ContentDialog
         }
         finally
         {
+            _motionSession?.SetExportPaused(false);
             _isExporting = false;
         }
     }

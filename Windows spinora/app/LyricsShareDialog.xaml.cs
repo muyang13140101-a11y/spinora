@@ -741,6 +741,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
     private async Task CopyCardPngToClipboardAsync()
     {
         if (ExportStatusText != null) ExportStatusText.Text = "正在渲染超清卡片并复制到剪贴板...";
+        _motionSession?.SetExportPaused(true);
         try
         {
             var rSpec = RatioSpecs[_ratioIdx];
@@ -750,9 +751,10 @@ public sealed partial class LyricsShareDialog : ContentDialog
             using var target = new CanvasRenderTarget(device, w, h, 96f);
             using (var ds = target.CreateDrawingSession())
             {
+                using var stillBmp = _motionSession?.CreateExportLoopFrameBitmap(device, _animTimeSec, _mp4DurSec);
                 ShareCardStudioEngine.RenderLyricCard(
                     device, ds, w, h, _animTimeSec, _mp4DurSec,
-                    _cachedCoverBmp, _motionSession?.GetLiveCanvasImage(), opt, isPreview: false);
+                    _cachedCoverBmp, (ICanvasImage?)stillBmp ?? _motionSession?.GetLiveCanvasImage(), opt, isPreview: false);
             }
             var ras = new InMemoryRandomAccessStream();
             await target.SaveAsync(ras, CanvasBitmapFileFormat.Png);
@@ -765,6 +767,10 @@ public sealed partial class LyricsShareDialog : ContentDialog
         catch (Exception ex)
         {
             if (ExportStatusText != null) ExportStatusText.Text = $"复制失败：{ex.Message}";
+        }
+        finally
+        {
+            _motionSession?.SetExportPaused(false);
         }
     }
 
@@ -789,6 +795,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
             }
 
             if (ExportStatusText != null) ExportStatusText.Text = "正在渲染 4K 印刷级无损 PNG 海报...";
+            _motionSession?.SetExportPaused(true);
             var device = CanvasDevice.GetSharedDevice();
             using var coverBmp = await LoadWin2dCoverAsync(device);
             var opt = BuildRenderOptions();
@@ -796,9 +803,10 @@ public sealed partial class LyricsShareDialog : ContentDialog
             using var target = new CanvasRenderTarget(device, outW, outH, 96f);
             using (var ds = target.CreateDrawingSession())
             {
+                using var stillBmp = _motionSession?.CreateExportLoopFrameBitmap(device, _animTimeSec, _mp4DurSec);
                 ShareCardStudioEngine.RenderLyricCard(
                     device, ds, outW, outH, _animTimeSec, _mp4DurSec,
-                    coverBmp, _motionSession?.GetLiveCanvasImage(), opt, isPreview: false);
+                    coverBmp, (ICanvasImage?)stillBmp, opt, isPreview: false);
             }
             using var fs = File.Open(outPath, FileMode.Create, FileAccess.ReadWrite);
             await target.SaveAsync(fs.AsRandomAccessStream(), CanvasBitmapFileFormat.Png);
@@ -810,6 +818,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
         }
         finally
         {
+            _motionSession?.SetExportPaused(false);
             _isExporting = false;
         }
     }
@@ -861,6 +870,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
         }
         finally
         {
+            _motionSession?.SetExportPaused(false);
             _isExporting = false;
         }
     }
@@ -916,6 +926,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
         }
         finally
         {
+            _motionSession?.SetExportPaused(false);
             _isExporting = false;
         }
     }

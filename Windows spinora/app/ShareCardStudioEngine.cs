@@ -99,6 +99,7 @@ public sealed class MotionCoverStreamSession : IDisposable
     private int _frameBusy;
     private int _hasUnreadFrame;
     private bool _disposed;
+    private volatile bool _exportPaused;
 
     private readonly object _ringLock = new();
     private readonly List<byte[]> _ringFrames = new(192);
@@ -246,8 +247,14 @@ public sealed class MotionCoverStreamSession : IDisposable
         }
     }
 
+    public void SetExportPaused(bool paused)
+    {
+        _exportPaused = paused;
+    }
+
     private void DrainOneFrame(MediaPlayer sender)
     {
+                if (_exportPaused) return;
                 uint nw = sender.PlaybackSession.NaturalVideoWidth;
                 uint nh = sender.PlaybackSession.NaturalVideoHeight;
                 if (nw < 16 || nh < 16) return;
@@ -260,15 +267,15 @@ public sealed class MotionCoverStreamSession : IDisposable
                 }
                 sender.CopyFrameToVideoSurface(_liveRt);
 
-                // Buffer up to 180 frames (~7.5s at 24fps, max 540px) for instant 60fps MP4 export with seamless loop blend
+                // Buffer up to 150 frames (~6.25s at 24fps, max 1080px) for full-HD 60fps MP4/Live Photo export with seamless loop blend
                 long now = Stopwatch.GetTimestamp();
                 double elapsedMs = (now - _lastRingCaptureTick) * 1000.0 / Stopwatch.Frequency;
                 bool needCapture;
-                lock (_ringLock) { needCapture = _ringFrames.Count < 180 && elapsedMs >= 40.0; }
+                lock (_ringLock) { needCapture = _ringFrames.Count < 150 && elapsedMs >= 40.0; }
 
                 if (needCapture)
                 {
-                    int maxSide = 540;
+                    int maxSide = 1080;
                     int bw = nw >= nh ? Math.Min((int)nw, maxSide) : Math.Max(16, (int)Math.Round(maxSide * (double)nw / nh));
                     int bh = nh > nw ? Math.Min((int)nh, maxSide) : Math.Max(16, (int)Math.Round(maxSide * (double)nh / nw));
                     bw = (bw + 1) & ~1;
@@ -302,7 +309,7 @@ public sealed class MotionCoverStreamSession : IDisposable
                                 _ringW = bw;
                                 _ringH = bh;
                             }
-                            if (_ringFrames.Count < 180)
+                            if (_ringFrames.Count < 150)
                             {
                                 _ringFrames.Add(px);
                             }
@@ -399,7 +406,12 @@ public sealed class MotionCoverStreamSession : IDisposable
         try { _mediaSource?.Dispose(); } catch { }
         _mediaSource = null;
         _adaptiveSource = null;
-        lock (_ringLock) _ringFrames.Clear();
+        lock (_ringLock)
+        {
+            _ringFrames.Clear();
+            _ringFrames.TrimExcess();
+        }
+        GC.Collect(2, GCCollectionMode.Optimized);
     }
 }
 
@@ -868,8 +880,13 @@ public static class ShareCardStudioEngine
         public int FlagsEx;
     }
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
     [DllImport("comdlg32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool GetSaveFileNameW(ref OPENFILENAMEW lpofn);
+
+    private static readonly object _win2dExportLock = new();
 
     /// <summary>
     /// Opens a native Windows Save File dialog for exporting PNG images or MP4 videos.
@@ -882,7 +899,9 @@ public static class ShareCardStudioEngine
         string extensionWithDot,
         PickerLocationId startLocation)
     {
-        IntPtr hwnd = (Microsoft.UI.Xaml.Application.Current as App)?.MainWindowHandle ?? IntPtr.Zero;
+        IntPtr mainHwnd = (Microsoft.UI.Xaml.Application.Current as App)?.MainWindowHandle ?? IntPtr.Zero;
+        IntPtr fgHwnd = GetForegroundWindow();
+        IntPtr hwnd = fgHwnd != IntPtr.Zero ? fgHwnd : mainHwnd;
         string cleanExt = extensionWithDot.StartsWith('.') ? extensionWithDot : "." + extensionWithDot;
         string extNoDot = cleanExt.TrimStart('.');
 
@@ -904,7 +923,12 @@ public static class ShareCardStudioEngine
         catch
         {
             // Fallback for elevated/administrator sessions where WinRT FileSavePicker is blocked by UAC
-            return ShowWin32SaveDialog(hwnd, suggestedFileName, fileTypeLabel, extNoDot, startLocation);
+            string? p = ShowWin32SaveDialog(hwnd, suggestedFileName, fileTypeLabel, extNoDot, startLocation);
+            if (!string.IsNullOrWhiteSpace(p) && !p.EndsWith(cleanExt, StringComparison.OrdinalIgnoreCase))
+            {
+                p += cleanExt;
+            }
+            return p;
         }
     }
 
@@ -986,95 +1010,136 @@ public static class ShareCardStudioEngine
             outPath = Path.Combine(videos, $"{filePrefix}_{dur}s_60fps_{DateTime.Now:yyyyMMdd_HHmmss}.mp4");
         }
 
-        // If user selected motion stream and session just opened, give it up to 1.2s to buffer frames if needed
+        // Wait up to 4.5s for at least 72 buffered motion frames (~3s full dynamic loop) before encoding
         if (motionSession != null)
         {
-            for (int wait = 0; wait < 12; wait++)
+            for (int wait = 0; wait < 45; wait++)
             {
                 var info = motionSession.GetBufferedClipInfo();
-                if (info.Count >= 36) break;
-                onProgressStatus?.Invoke($"正在同步动态视频流关键帧 ({info.Count}/36)...");
+                if (info.Count >= 72) break;
+                onProgressStatus?.Invoke($"正在缓冲 1080P 完整动态视频流 ({info.Count}/72)...");
                 await Task.Delay(100);
             }
         }
 
-        var device = CanvasDevice.GetSharedDevice();
-        using var target = new CanvasRenderTarget(device, outW, outH, 96f);
-
-        int frameIdx = 0;
-        int stride = outW * 4;
-        byte[] flippedBgra = new byte[stride * outH];
-        var videoProps = VideoEncodingProperties.CreateUncompressed(MediaEncodingSubtypes.Bgra8, (uint)outW, (uint)outH);
-        videoProps.FrameRate.Numerator = fps;
-        videoProps.FrameRate.Denominator = 1;
-
-        var mss = new MediaStreamSource(new VideoStreamDescriptor(videoProps))
+        motionSession?.SetExportPaused(true);
+        try
         {
-            Duration = TimeSpan.FromSeconds(dur),
-            CanSeek = false,
-            IsLive = false,
-            BufferTime = TimeSpan.Zero,
-        };
+            var device = CanvasDevice.GetSharedDevice();
+            using var target = new CanvasRenderTarget(device, outW, outH, 96f);
 
-        mss.Starting += (_, startArgs) =>
-        {
-            startArgs.Request.SetActualStartPosition(TimeSpan.Zero);
-        };
+            int frameIdx = 0;
+            int stride = outW * 4;
+            byte[] flippedBgra = new byte[stride * outH];
+            Exception? sampleError = null;
+            var videoProps = VideoEncodingProperties.CreateUncompressed(MediaEncodingSubtypes.Bgra8, (uint)outW, (uint)outH);
+            videoProps.FrameRate.Numerator = fps;
+            videoProps.FrameRate.Denominator = 1;
 
-        mss.SampleRequested += (_, args) =>
-        {
-            if (frameIdx >= totalFrames)
+            MediaStreamSource CreateMss()
             {
-                args.Request.Sample = null;
-                return;
-            }
-            long curTicks = (long)Math.Round(frameIdx * (double)TimeSpan.TicksPerSecond / fps);
-            long nextTicks = (long)Math.Round((frameIdx + 1) * (double)TimeSpan.TicksPerSecond / fps);
-            double t = (double)frameIdx / fps;
+                frameIdx = 0;
+                sampleError = null;
+                var m = new MediaStreamSource(new VideoStreamDescriptor(videoProps))
+                {
+                    Duration = TimeSpan.FromSeconds(dur),
+                    CanSeek = false,
+                    IsLive = false,
+                    BufferTime = TimeSpan.Zero,
+                };
+                m.Starting += (_, startArgs) =>
+                {
+                    startArgs.Request.SetActualStartPosition(TimeSpan.Zero);
+                };
+                m.SampleRequested += (_, args) =>
+                {
+                    try
+                    {
+                        if (sampleError != null || frameIdx >= totalFrames)
+                        {
+                            args.Request.Sample = null;
+                            return;
+                        }
+                        long curTicks = (long)Math.Round(frameIdx * (double)TimeSpan.TicksPerSecond / fps);
+                        long nextTicks = (long)Math.Round((frameIdx + 1) * (double)TimeSpan.TicksPerSecond / fps);
+                        double t = (double)frameIdx / fps;
 
-            using var motionBmp = motionSession?.CreateExportLoopFrameBitmap(device, t, dur);
-            using (var ds = target.CreateDrawingSession())
+                        byte[] bgra;
+                        lock (_win2dExportLock)
+                        {
+                            using var motionBmp = motionSession?.CreateExportLoopFrameBitmap(device, t, dur);
+                            using (var ds = target.CreateDrawingSession())
+                            {
+                                renderFrameCallback(device, ds, t, dur, (ICanvasImage?)motionBmp ?? staticCover);
+                            }
+                            bgra = target.GetPixelBytes();
+                        }
+
+                        // MediaEncodingSubtypes.Bgra8 in MediaStreamSource expects bottom-up scanlines;
+                        // flip rows vertically so exported MP4/MOV videos are always right-side up!
+                        for (int y = 0; y < outH; y++)
+                        {
+                            System.Buffer.BlockCopy(bgra, y * stride, flippedBgra, (outH - 1 - y) * stride, stride);
+                        }
+
+                        var sample = MediaStreamSample.CreateFromBuffer(flippedBgra.AsBuffer(), TimeSpan.FromTicks(curTicks));
+                        sample.Duration = TimeSpan.FromTicks(Math.Max(1, nextTicks - curTicks));
+                        sample.KeyFrame = true;
+                        args.Request.Sample = sample;
+                        frameIdx++;
+
+                        if (frameIdx % 90 == 0)
+                        {
+                            GC.Collect(2, GCCollectionMode.Optimized);
+                        }
+
+                        if (frameIdx % 30 == 0 || frameIdx == totalFrames)
+                        {
+                            int pct = (int)Math.Round(frameIdx * 100.0 / totalFrames);
+                            onProgressStatus?.Invoke($"正在编码 {dur}s · 60fps ({pct}%)...");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        sampleError = ex;
+                        args.Request.Sample = null;
+                    }
+                };
+                return m;
+            }
+
+            var profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD1080p);
+            profile.Video.Width = (uint)outW;
+            profile.Video.Height = (uint)outH;
+            profile.Video.FrameRate.Numerator = fps;
+            profile.Video.FrameRate.Denominator = 1;
+            profile.Video.Bitrate = 28_000_000;
+            profile.Audio = null;
+
+            using var outStream = File.Open(outPath, FileMode.Create, FileAccess.ReadWrite).AsRandomAccessStream();
+            var transcoder = new MediaTranscoder { HardwareAccelerationEnabled = true };
+            var prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(), outStream, profile);
+            if (!prep.CanTranscode)
             {
-                renderFrameCallback(device, ds, t, dur, (ICanvasImage?)motionBmp ?? staticCover);
+                outStream.Seek(0);
+                transcoder = new MediaTranscoder { HardwareAccelerationEnabled = false };
+                prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(), outStream, profile);
+                if (!prep.CanTranscode)
+                {
+                    throw new InvalidOperationException($"视频编码器不可用 ({prep.FailureReason})");
+                }
             }
-            byte[] bgra = target.GetPixelBytes();
-            // MediaEncodingSubtypes.Bgra8 in MediaStreamSource expects bottom-up scanlines;
-            // flip rows vertically so exported MP4/MOV videos are always right-side up!
-            for (int y = 0; y < outH; y++)
+            await prep.TranscodeAsync();
+            if (sampleError != null)
             {
-                System.Buffer.BlockCopy(bgra, y * stride, flippedBgra, (outH - 1 - y) * stride, stride);
+                throw new InvalidOperationException($"视频帧渲染失败：{sampleError.Message}", sampleError);
             }
-
-            var sample = MediaStreamSample.CreateFromBuffer(flippedBgra.AsBuffer(), TimeSpan.FromTicks(curTicks));
-            sample.Duration = TimeSpan.FromTicks(Math.Max(1, nextTicks - curTicks));
-            sample.KeyFrame = true;
-            args.Request.Sample = sample;
-            frameIdx++;
-
-            if (frameIdx % 30 == 0 || frameIdx == totalFrames)
-            {
-                int pct = (int)Math.Round(frameIdx * 100.0 / totalFrames);
-                onProgressStatus?.Invoke($"正在硬件编码 {dur}s · 60fps ({pct}%)...");
-            }
-        };
-
-        var profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD1080p);
-        profile.Video.Width = (uint)outW;
-        profile.Video.Height = (uint)outH;
-        profile.Video.FrameRate.Numerator = fps;
-        profile.Video.FrameRate.Denominator = 1;
-        profile.Video.Bitrate = 18_000_000; // 18 Mbps crisp studio bitrate (preserves paper grain & fine typography!)
-        profile.Audio = null;
-
-        using var outStream = File.Open(outPath, FileMode.Create, FileAccess.ReadWrite).AsRandomAccessStream();
-        var transcoder = new MediaTranscoder { HardwareAccelerationEnabled = true };
-        var prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(mss, outStream, profile);
-        if (!prep.CanTranscode)
-        {
-            throw new InvalidOperationException($"视频编码器不可用 ({prep.FailureReason})");
+            return outPath;
         }
-        await prep.TranscodeAsync();
-        return outPath;
+        finally
+        {
+            motionSession?.SetExportPaused(false);
+        }
     }
 
     /// <summary>
@@ -1103,21 +1168,24 @@ public static class ShareCardStudioEngine
         string tempMp4 = Path.Combine(Path.GetTempPath(), $"auradisc_lp_{Guid.NewGuid():N}.mp4");
 
         string contentUuid = Guid.NewGuid().ToString("D").ToUpperInvariant();
+        motionSession?.SetExportPaused(true);
         try
         {
             onProgressStatus?.Invoke("正在生成实况照片静帧 (JPG)...");
             var device = CanvasDevice.GetSharedDevice();
             using var jpgTarget = new CanvasRenderTarget(device, jpgW, jpgH, 96f);
-            using (var ds = jpgTarget.CreateDrawingSession())
+            lock (_win2dExportLock)
             {
-                renderStillCallback(device, ds, keyFrameSec, Math.Max(3, movDurationSec), motionSession?.GetLiveCanvasImage() ?? staticCover);
+                using var stillMotionBmp = motionSession?.CreateExportLoopFrameBitmap(device, keyFrameSec, Math.Max(3, movDurationSec));
+                using var ds = jpgTarget.CreateDrawingSession();
+                renderStillCallback(device, ds, keyFrameSec, Math.Max(3, movDurationSec), (ICanvasImage?)stillMotionBmp ?? staticCover);
             }
             using var jpgMs = new InMemoryRandomAccessStream();
             await jpgTarget.SaveAsync(jpgMs, CanvasBitmapFileFormat.Jpeg, 0.96f);
             jpgMs.Seek(0);
             byte[] rawJpg = new byte[jpgMs.Size];
             await jpgMs.ReadAsync(rawJpg.AsBuffer(), (uint)jpgMs.Size, InputStreamOptions.None);
-            LivePhotoPackager.WriteLivePhotoJpegWithUuid(rawJpg, jpgPath, contentUuid);
+            await Task.Run(() => LivePhotoPackager.WriteLivePhotoJpegWithUuid(rawJpg, jpgPath, contentUuid));
 
             await ExportPhaseLockedMp4Async(
                 movW, movH, movDurationSec, filePrefix,
@@ -1125,11 +1193,12 @@ public static class ShareCardStudioEngine
                 onProgressStatus, explicitOutPath: tempMp4);
 
             onProgressStatus?.Invoke("正在封装 QuickTime 实况照片 (.mov)...");
-            LivePhotoPackager.ConvertMp4ToLivePhotoMov(tempMp4, movPath, contentUuid);
+            await Task.Run(() => LivePhotoPackager.ConvertMp4ToLivePhotoMov(tempMp4, movPath, contentUuid));
             return (jpgPath, movPath);
         }
         finally
         {
+            motionSession?.SetExportPaused(false);
             try { if (File.Exists(tempMp4)) File.Delete(tempMp4); } catch { }
         }
     }

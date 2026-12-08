@@ -1463,7 +1463,7 @@ public sealed partial class MainWindow : Window
                 if (TrackTitleText != null) TrackTitleText.Text = title;
                 if (_btnArtistLink != null) _btnArtistLink.Content = string.IsNullOrEmpty(artist) ? "未知歌手" : artist;
                 if (_trackAlbumText != null) _trackAlbumText.Text = string.IsNullOrEmpty(album) ? "" : $"· 《{album}》";
-                LyricsView?.LoadForTrack(title, artist, _convertToSimplified);
+                LyricsView?.LoadForTrack(title, artist, _convertToSimplified, album, _durationMs);
                 if (trackChanged)
                 {
                     NativeCore.spinora_l3_trigger_disc_swap_ceremony($"{title}-{artist}");
@@ -1803,7 +1803,7 @@ public sealed partial class MainWindow : Window
                 if (shouldUpgradeHd && hdKey != _hdArtworkTrackKey)
                 {
                     _hdArtworkTrackKey = hdKey;
-                    _ = TryUpgradeHdArtworkAsync(_currentTrackTitle, _currentTrackArtist, _currentTrackAlbum, smtcFp, hdKey);
+                    await TryUpgradeHdArtworkAsync(_currentTrackTitle, _currentTrackArtist, _currentTrackAlbum, smtcFp, hdKey);
                 }
                 if (_currentCarrierMode == 4)
                 {
@@ -2527,8 +2527,8 @@ public sealed partial class MainWindow : Window
         mp.CopyFrameToVideoSurface(_motionVideoFrameRt);
         Volatile.Write(ref _lastMotionVideoFrameTick, Stopwatch.GetTimestamp());
 
-        // Downscale on GPU to max 480px for LiquidGlass real-time refraction + black-frame lead-in guard
-        int glassMax = 480;
+        // Downscale on GPU to max 280px for LiquidGlass real-time refraction + black-frame lead-in guard
+        int glassMax = 280;
         int gw, gh;
         if (natW >= natH)
         {
@@ -2565,7 +2565,7 @@ public sealed partial class MainWindow : Window
             glassBgra = _motionVideoGlassRt.GetPixelBytes();
 
             // Skip all-black lead-in frames before revealing so there is ZERO black flash!
-            if (needRevealCheck && _motionVideoBlackSkipCount < 10)
+            if (needRevealCheck && _motionVideoBlackSkipCount < 25)
             {
                 int maxLuma = 0;
                 int[] sx = { gw / 4, gw / 2, (gw * 3) / 4, gw / 4, (gw * 3) / 4 };
@@ -2579,7 +2579,7 @@ public sealed partial class MainWindow : Window
                         if (sum > maxLuma) maxLuma = sum;
                     }
                 }
-                if (maxLuma < 18)
+                if (maxLuma < 14)
                 {
                     _motionVideoBlackSkipCount++;
                     return;
@@ -2822,9 +2822,7 @@ public sealed partial class MainWindow : Window
         if (_motionVideoPlayer == null || !_motionVideoActive) return;
         try
         {
-            // Keep HLS AdaptiveMediaSource at 1.0x (Windows MF HLS FrameServer can stall at fractional rates < 1.0);
-            // direct MP4 streams smoothly support 0.45x slow-motion when music is paused.
-            _motionVideoPlayer.PlaybackSession.PlaybackRate = (_isPlaying || _motionVideoIsHls) ? 1.0 : 0.45;
+            _motionVideoPlayer.PlaybackSession.PlaybackRate = 1.0;
         }
         catch { }
     }
@@ -4520,6 +4518,13 @@ public sealed partial class MainWindow : Window
             string ls = root.TryGetProperty("lyric_scroll_anim", out var p3) ? p3.GetString() ?? "spring" : "spring";
             string la = root.TryGetProperty("lyric_active_anim", out var p4) ? p4.GetString() ?? "pop" : "pop";
             LyricsView?.ApplyStyleOptions(lf, lc, ls, la);
+            bool showTrans = !root.TryGetProperty("lyric_show_translation", out var p5) || p5.GetBoolean();
+            bool showPron = !root.TryGetProperty("lyric_show_pronunciation", out var p6) || p6.GetBoolean();
+            bool pronEn = root.TryGetProperty("lyric_pron_english", out var p7) && p7.GetBoolean();
+            bool pronZh = root.TryGetProperty("lyric_pron_mandarin", out var p8) && p8.GetBoolean();
+            bool pronYue = root.TryGetProperty("lyric_pron_cantonese", out var p9) && p9.GetBoolean();
+            bool autoMt = !root.TryGetProperty("lyric_auto_machine_translate", out var p10) || p10.GetBoolean();
+            LyricsView?.ApplyDisplayOptions(showTrans, showPron, pronEn, pronZh, pronYue, autoMt);
         }
         catch { }
     }

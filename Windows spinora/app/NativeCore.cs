@@ -95,6 +95,14 @@ internal static partial class NativeCore
     public static partial IntPtr spinora_l1_fetch_lyrics_json(string title, string artist);
 
     [LibraryImport(DllName, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial IntPtr spinora_l1_fetch_lyrics_v2_json(
+        string title,
+        string artist,
+        string album,
+        long durationMs,
+        [MarshalAs(UnmanagedType.I1)] bool allowMachineTranslate);
+
+    [LibraryImport(DllName, StringMarshalling = StringMarshalling.Utf8)]
     public static partial IntPtr spinora_l1_resolve_motion_cover_json(string title, string artist, string album, string sourcePref);
 
     [LibraryImport(DllName, StringMarshalling = StringMarshalling.Utf8)]

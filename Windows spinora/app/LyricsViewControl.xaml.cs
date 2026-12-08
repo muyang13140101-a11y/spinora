@@ -4,11 +4,13 @@ using Microsoft.UI.Composition;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using System.Numerics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Windows.UI;
 
 namespace SpinoraNative;
@@ -19,6 +21,9 @@ public sealed partial class LyricsViewControl : UserControl
     {
         public long TimeMs { get; init; }
         public string Text { get; init; } = string.Empty;
+        public string Translation { get; init; } = string.Empty;
+        public string Pronunciation { get; init; } = string.Empty;
+        public string PronLang { get; init; } = string.Empty;
     }
 
     private sealed class LyricSlot
@@ -26,6 +31,8 @@ public sealed partial class LyricsViewControl : UserControl
         public int Offset { get; init; } // -4 .. +4 (0 = fixed center active slot)
         public Button Button { get; init; } = null!;
         public TextBlock Block { get; init; } = null!;
+        public TextBlock PronBlock { get; init; } = null!;
+        public TextBlock TransBlock { get; init; } = null!;
         public Border BlurOverlay { get; init; } = null!;
         public CompositionPropertySet? BlurProps { get; set; }
         public DropShadow? HdrGlowShadow { get; set; }
@@ -45,6 +52,18 @@ public sealed partial class LyricsViewControl : UserControl
     private string _colorTheme = "white";
     private string _scrollAnimMode = "spring";
     private string _activeAnimMode = "pop";
+    private bool _showTranslation = true;
+    private bool _showPronunciation = true;
+    private bool _pronEnglish;
+    private bool _pronMandarin;
+    private bool _pronCantonese;
+    private bool _autoMachineTranslate = true;
+    private bool _isMachineTranslated;
+    private string _lastTitle = string.Empty;
+    private string _lastArtist = string.Empty;
+    private string _lastAlbum = string.Empty;
+    private long _lastDurationMs;
+    private bool _lastConvertToSimplified = true;
     private Color _dynamicAccentColor = Color.FromArgb(255, 196, 181, 253);
     private bool _isLightCover;
     private Color _adaptivePrimaryColor = Colors.White;
@@ -68,6 +87,7 @@ public sealed partial class LyricsViewControl : UserControl
         if (LyricsViewport != null)
         {
             LyricsViewport.PointerWheelChanged += LyricsViewport_PointerWheelChanged;
+            LyricsViewport.RightTapped += LyricsViewport_RightTapped;
         }
     }
 
@@ -90,8 +110,39 @@ public sealed partial class LyricsViewControl : UserControl
                 TextAlignment = TextAlignment.Left,
             };
 
+            var pronTb = new TextBlock
+            {
+                Text = "",
+                FontSize = 12.5,
+                FontFamily = new FontFamily(_fontFamilyName),
+                FontWeight = FontWeights.Normal,
+                Foreground = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)),
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Left,
+                Margin = new Thickness(0, 2, 0, 0),
+                Visibility = Visibility.Collapsed,
+            };
+
+            var transTb = new TextBlock
+            {
+                Text = "",
+                FontSize = 14.5,
+                FontFamily = new FontFamily(_fontFamilyName),
+                FontWeight = FontWeights.Medium,
+                Foreground = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)),
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Left,
+                Margin = new Thickness(0, 2, 0, 0),
+                Visibility = Visibility.Collapsed,
+            };
+
+            var textStack = new StackPanel { Spacing = 0 };
+            textStack.Children.Add(tb);
+            textStack.Children.Add(pronTb);
+            textStack.Children.Add(transTb);
+
             var rowGrid = new Grid();
-            rowGrid.Children.Add(tb);
+            rowGrid.Children.Add(textStack);
 
             var blurOverlay = new Border
             {
@@ -119,6 +170,8 @@ public sealed partial class LyricsViewControl : UserControl
                 Offset = offset,
                 Button = btn,
                 Block = tb,
+                PronBlock = pronTb,
+                TransBlock = transTb,
                 BlurOverlay = blurOverlay,
             };
             AttachBlurVisual(slot, blurOverlay);
@@ -280,6 +333,8 @@ public sealed partial class LyricsViewControl : UserControl
         foreach (var slot in _slots)
         {
             slot.Block.FontFamily = ff;
+            slot.PronBlock.FontFamily = ff;
+            slot.TransBlock.FontFamily = ff;
         }
         if (EmptyLyricsText != null)
         {
@@ -353,13 +408,150 @@ public sealed partial class LyricsViewControl : UserControl
         }
     }
 
-    public async void LoadForTrack(string title, string artist, bool convertToSimplified = true)
+    public void ApplyDisplayOptions(
+        bool showTranslation,
+        bool showPronunciation,
+        bool pronEnglish,
+        bool pronMandarin,
+        bool pronCantonese,
+        bool autoMachineTranslate)
     {
-        string key = $"{title.Trim()}|{artist.Trim()}";
+        _showTranslation = showTranslation;
+        _showPronunciation = showPronunciation;
+        _pronEnglish = pronEnglish;
+        _pronMandarin = pronMandarin;
+        _pronCantonese = pronCantonese;
+        _autoMachineTranslate = autoMachineTranslate;
+
+        if (_lines.Count > 0)
+        {
+            int center = _manualScrollPaused ? _viewCenterIndex : _activeIndex;
+            RenderFixedWindow(Math.Max(0, center), stepDirection: 0);
+        }
+    }
+
+    private bool ShouldShowPronunciation(LyricLine line)
+    {
+        if (!_showPronunciation || string.IsNullOrWhiteSpace(line.Pronunciation))
+            return false;
+
+        return line.PronLang switch
+        {
+            "en" => _pronEnglish,
+            "zh" => _pronMandarin,
+            "yue" => _pronCantonese,
+            "other" => false,
+            _ => true,
+        };
+    }
+
+    private void SaveDisplayOptionsToConfig()
+    {
+        try
+        {
+            string raw = NativeCore.ConsumeUtf8(NativeCore.spinora_l0_load_config_json());
+            var node = JsonNode.Parse(string.IsNullOrWhiteSpace(raw) ? "{}" : raw) as JsonObject ?? new JsonObject();
+            node["lyric_show_translation"] = _showTranslation;
+            node["lyric_show_pronunciation"] = _showPronunciation;
+            node["lyric_pron_english"] = _pronEnglish;
+            node["lyric_pron_mandarin"] = _pronMandarin;
+            node["lyric_pron_cantonese"] = _pronCantonese;
+            node["lyric_auto_machine_translate"] = _autoMachineTranslate;
+            NativeCore.spinora_l0_save_config_json(node.ToJsonString());
+        }
+        catch { }
+    }
+
+    private void LyricsViewport_RightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        if (LyricsViewport == null) return;
+
+        var panel = new StackPanel
+        {
+            Spacing = 6,
+            MinWidth = 250,
+            Padding = new Thickness(4, 2, 4, 2),
+        };
+
+        ToggleSwitch MakeToggle(string header, bool initial, Action<bool> onChanged)
+        {
+            var ts = new ToggleSwitch
+            {
+                Header = header,
+                IsOn = initial,
+                OnContent = "开",
+                OffContent = "关",
+                Margin = new Thickness(0, 0, 0, 2),
+            };
+            ts.Toggled += (_, _) => onChanged(ts.IsOn);
+            return ts;
+        }
+
+        void RefreshCurrentView()
+        {
+            SaveDisplayOptionsToConfig();
+            if (_lines.Count > 0)
+            {
+                int center = _manualScrollPaused ? _viewCenterIndex : _activeIndex;
+                RenderFixedWindow(Math.Max(0, center), stepDirection: 0);
+            }
+        }
+
+        panel.Children.Add(MakeToggle("显示翻译", _showTranslation, v => { _showTranslation = v; RefreshCurrentView(); }));
+        panel.Children.Add(MakeToggle("显示外语罗马音 / 发音", _showPronunciation, v => { _showPronunciation = v; RefreshCurrentView(); }));
+        panel.Children.Add(MakeToggle("英语音标", _pronEnglish, v => { _pronEnglish = v; RefreshCurrentView(); }));
+        panel.Children.Add(MakeToggle("中文拼音", _pronMandarin, v => { _pronMandarin = v; RefreshCurrentView(); }));
+        panel.Children.Add(MakeToggle("粤语拼音", _pronCantonese, v => { _pronCantonese = v; RefreshCurrentView(); }));
+        panel.Children.Add(MakeToggle("无译文时自动机翻补全", _autoMachineTranslate, v =>
+        {
+            _autoMachineTranslate = v;
+            SaveDisplayOptionsToConfig();
+            if (!string.IsNullOrWhiteSpace(_lastTitle))
+            {
+                _currentTrackKey = string.Empty;
+                LoadForTrack(_lastTitle, _lastArtist, _lastConvertToSimplified, _lastAlbum, _lastDurationMs);
+            }
+        }));
+        panel.Children.Add(new TextBlock
+        {
+            Text = "机翻存在误差，可能出现翻译错误",
+            FontSize = 11.5,
+            Opacity = 0.72,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 2, 0, 0),
+        });
+
+        var flyout = new Flyout
+        {
+            Content = panel,
+            Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
+        };
+        flyout.ShowAt(LyricsViewport, new FlyoutShowOptions
+        {
+            Position = e.GetPosition(LyricsViewport),
+        });
+        e.Handled = true;
+    }
+
+    public async void LoadForTrack(
+        string title,
+        string artist,
+        bool convertToSimplified = true,
+        string album = "",
+        long durationMs = 0)
+    {
+        _lastTitle = title;
+        _lastArtist = artist;
+        _lastAlbum = album;
+        _lastDurationMs = durationMs;
+        _lastConvertToSimplified = convertToSimplified;
+
+        string key = $"{title.Trim()}|{artist.Trim()}|{album.Trim()}|{durationMs / 2000}|{_autoMachineTranslate}";
         if (string.IsNullOrWhiteSpace(title) || key == _currentTrackKey) return;
         _currentTrackKey = key;
 
         _lines.Clear();
+        _isMachineTranslated = false;
         _activeIndex = -1;
         _viewCenterIndex = -1;
         _lastPositionMs = 0;
@@ -368,6 +560,10 @@ public sealed partial class LyricsViewControl : UserControl
         foreach (var slot in _slots)
         {
             slot.Block.Text = string.Empty;
+            slot.PronBlock.Text = string.Empty;
+            slot.PronBlock.Visibility = Visibility.Collapsed;
+            slot.TransBlock.Text = string.Empty;
+            slot.TransBlock.Visibility = Visibility.Collapsed;
             slot.Button.Opacity = 0;
             slot.Button.IsHitTestVisible = false;
         }
@@ -375,13 +571,14 @@ public sealed partial class LyricsViewControl : UserControl
         EmptyLyricsText.Visibility = Visibility.Visible;
 
         string json = await Task.Run(() =>
-            NativeCore.ConsumeUtf8(NativeCore.spinora_l1_fetch_lyrics_json(title, artist)));
+            NativeCore.ConsumeUtf8(NativeCore.spinora_l1_fetch_lyrics_v2_json(title, artist, album, durationMs, _autoMachineTranslate)));
 
         if (key != _currentTrackKey) return;
 
         try
         {
             using var doc = JsonDocument.Parse(json);
+            _isMachineTranslated = doc.RootElement.TryGetProperty("is_machine_translated", out var mt) && mt.ValueKind == JsonValueKind.True;
             if (doc.RootElement.TryGetProperty("lines", out var arr) && arr.ValueKind == JsonValueKind.Array)
             {
                 foreach (var el in arr.EnumerateArray())
@@ -389,9 +586,19 @@ public sealed partial class LyricsViewControl : UserControl
                     long timeMs = el.TryGetProperty("time_ms", out var tSnake) ? tSnake.GetInt64()
                                 : (el.TryGetProperty("timeMs", out var tCamel) ? tCamel.GetInt64() : 0);
                     string text = el.TryGetProperty("text", out var tx) ? tx.GetString() ?? "" : "";
+                    string translation = el.TryGetProperty("translation", out var tr) ? tr.GetString() ?? "" : "";
+                    string pronunciation = el.TryGetProperty("pronunciation", out var pr) ? pr.GetString() ?? "" : "";
+                    string pronLang = el.TryGetProperty("pron_lang", out var pl) ? pl.GetString() ?? "" : "";
                     if (!string.IsNullOrWhiteSpace(text))
                     {
-                        _lines.Add(new LyricLine { TimeMs = timeMs, Text = text });
+                        _lines.Add(new LyricLine
+                        {
+                            TimeMs = timeMs,
+                            Text = text,
+                            Translation = translation,
+                            Pronunciation = pronunciation,
+                            PronLang = pronLang,
+                        });
                     }
                 }
             }
@@ -458,13 +665,40 @@ public sealed partial class LyricsViewControl : UserControl
             int lineIdx = centerIdx + slot.Offset;
             if (lineIdx >= 0 && lineIdx < _lines.Count)
             {
-                slot.Block.Text = _lines[lineIdx].Text;
-                slot.TargetMs = _lines[lineIdx].TimeMs;
+                var line = _lines[lineIdx];
+                slot.Block.Text = line.Text;
+                if (ShouldShowPronunciation(line))
+                {
+                    slot.PronBlock.Text = line.Pronunciation;
+                    slot.PronBlock.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    slot.PronBlock.Text = string.Empty;
+                    slot.PronBlock.Visibility = Visibility.Collapsed;
+                }
+                if (_showTranslation && !string.IsNullOrWhiteSpace(line.Translation))
+                {
+                    slot.TransBlock.Text = _isMachineTranslated && slot.Offset == 0
+                        ? $"{line.Translation}  (机翻)"
+                        : line.Translation;
+                    slot.TransBlock.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    slot.TransBlock.Text = string.Empty;
+                    slot.TransBlock.Visibility = Visibility.Collapsed;
+                }
+                slot.TargetMs = line.TimeMs;
                 slot.Button.IsHitTestVisible = true;
             }
             else
             {
                 slot.Block.Text = string.Empty;
+                slot.PronBlock.Text = string.Empty;
+                slot.PronBlock.Visibility = Visibility.Collapsed;
+                slot.TransBlock.Text = string.Empty;
+                slot.TransBlock.Visibility = Visibility.Collapsed;
                 slot.TargetMs = 0;
                 slot.Button.IsHitTestVisible = false;
             }
@@ -591,9 +825,17 @@ public sealed partial class LyricsViewControl : UserControl
             weight = FontWeights.Normal;
         }
 
-        slot.Block.FontSize = Math.Round(fontSize * _responsiveScale, 1);
+        double scaledMain = Math.Round(fontSize * _responsiveScale, 1);
+        var mainColor = dist == 0 ? ResolveActiveColor() : ResolveInactiveColor();
+        slot.Block.FontSize = scaledMain;
         slot.Block.FontWeight = weight;
-        slot.Block.Foreground = new SolidColorBrush(dist == 0 ? ResolveActiveColor() : ResolveInactiveColor());
+        slot.Block.Foreground = new SolidColorBrush(mainColor);
+
+        slot.PronBlock.FontSize = Math.Round(scaledMain * 0.56, 1);
+        slot.PronBlock.Foreground = new SolidColorBrush(Color.FromArgb(dist == 0 ? (byte)215 : (byte)175, mainColor.R, mainColor.G, mainColor.B));
+
+        slot.TransBlock.FontSize = Math.Round(scaledMain * 0.68, 1);
+        slot.TransBlock.Foreground = new SolidColorBrush(Color.FromArgb(dist == 0 ? (byte)232 : (byte)195, mainColor.R, mainColor.G, mainColor.B));
 
         // HDR Optical Luminance Halo on the active lyric line (masked to exact glyph alpha)
         if (dist == 0 && hasText)

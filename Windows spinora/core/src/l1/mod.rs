@@ -2,6 +2,7 @@ pub mod lyrics;
 pub mod motion_cover;
 pub mod mv_resolver;
 pub mod oauth;
+pub mod pronounce;
 pub mod smtc;
 pub mod t2s;
 pub mod updater;
@@ -70,6 +71,23 @@ pub extern "C" fn spinora_l1_fetch_lyrics_json(
     let title = unsafe { from_c_str(title_utf8) }.unwrap_or_default();
     let artist = unsafe { from_c_str(artist_utf8) }.unwrap_or_default();
     match lyrics::fetch_lyrics_native(&title, &artist) {
+        Ok(res) => to_c_string(&serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())),
+        Err(err) => to_c_string(&serde_json::json!({ "found": false, "error": err }).to_string()),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn spinora_l1_fetch_lyrics_v2_json(
+    title_utf8: *const c_char,
+    artist_utf8: *const c_char,
+    album_utf8: *const c_char,
+    duration_ms: i64,
+    allow_machine_translate: bool,
+) -> *mut c_char {
+    let title = unsafe { from_c_str(title_utf8) }.unwrap_or_default();
+    let artist = unsafe { from_c_str(artist_utf8) }.unwrap_or_default();
+    let album = unsafe { from_c_str(album_utf8) }.unwrap_or_default();
+    match lyrics::fetch_lyrics_native_v2(&title, &artist, &album, duration_ms, allow_machine_translate) {
         Ok(res) => to_c_string(&serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())),
         Err(err) => to_c_string(&serde_json::json!({ "found": false, "error": err }).to_string()),
     }

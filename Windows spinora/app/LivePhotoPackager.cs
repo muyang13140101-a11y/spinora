@@ -139,6 +139,8 @@ public static class LivePhotoPackager
     /// </summary>
     public static void ConvertMp4ToLivePhotoMov(string srcMp4Path, string dstMovPath, string contentUuid)
     {
+        string? dstDir = Path.GetDirectoryName(dstMovPath);
+        if (!string.IsNullOrWhiteSpace(dstDir)) Directory.CreateDirectory(dstDir);
         byte[] src = File.ReadAllBytes(srcMp4Path);
         var topBoxes = ParseBoxes(src, 0, src.Length);
 
@@ -149,7 +151,7 @@ public static class LivePhotoPackager
         // Compute exact byte shift for mdat so stco / co64 chunk offsets remain 100% accurate.
         var mdatBox = topBoxes.FirstOrDefault(b => b.Type == "mdat");
         var moovBox = topBoxes.FirstOrDefault(b => b.Type == "moov");
-        if (mdatBox.Length == 0 || moovBox.Length == 0)
+        if (mdatBox.Length < 8 || moovBox.Length < 16 || moovBox.Offset + moovBox.Length > src.Length)
         {
             File.Copy(srcMp4Path, dstMovPath, overwrite: true);
             return;
@@ -204,16 +206,27 @@ public static class LivePhotoPackager
         int pos = start;
         while (pos + 8 <= end)
         {
-            uint size = BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(pos, 4));
+            uint size32 = BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(pos, 4));
             string type = Encoding.ASCII.GetString(data, pos + 4, 4);
-            if (size == 0)
+            long boxSize;
+            if (size32 == 0)
             {
-                list.Add(new BoxSpan(type, pos, end - pos));
-                break;
+                boxSize = end - pos;
             }
-            if (size < 8 || pos + size > end) break;
-            list.Add(new BoxSpan(type, pos, (int)size));
-            pos += (int)size;
+            else if (size32 == 1)
+            {
+                if (pos + 16 > end) break;
+                ulong large = BinaryPrimitives.ReadUInt64BigEndian(data.AsSpan(pos + 8, 8));
+                if (large < 16 || large > (ulong)(end - pos)) break;
+                boxSize = (long)large;
+            }
+            else
+            {
+                if (size32 < 8 || pos + (long)size32 > end) break;
+                boxSize = size32;
+            }
+            list.Add(new BoxSpan(type, pos, (int)boxSize));
+            pos += (int)boxSize;
         }
         return list;
     }
