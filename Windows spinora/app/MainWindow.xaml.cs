@@ -2657,48 +2657,51 @@ public sealed partial class MainWindow : Window
         }
 
         double winW = RootGrid != null && RootGrid.ActualWidth > 10 ? RootGrid.ActualWidth : 1280.0;
-        double vidW = _dynamicCoverVideoHost != null && _dynamicCoverVideoHost.Width > 10
-            ? _dynamicCoverVideoHost.Width
+        double vidW = _dynamicCoverVideoHost != null
+            ? (_dynamicCoverVideoHost.ActualWidth > 10 ? _dynamicCoverVideoHost.ActualWidth : _dynamicCoverVideoHost.Width)
             : Math.Min(RootGrid?.ActualHeight ?? 720.0, winW * 0.62);
-        float splitFrac = (float)Math.Clamp(vidW / winW, 0.25, 0.72);
+        if (double.IsNaN(vidW) || vidW <= 10) vidW = Math.Min(RootGrid?.ActualHeight ?? 720.0, winW * 0.62);
+        float splitFrac = (float)Math.Clamp(vidW / winW, 0.25, 0.75);
 
-        // 1. Sample right 42% of the live video frame, mirror horizontally & stretch across full seam canvas
-        float stripX = natW * 0.58f;
+        // 1. Sample right-most 24% edge strip of the live video frame UNFLIPPED so vertical color continuity
+        //    (top sky -> mid horizon -> bottom ground) matches the video edge 1:1 with zero mirror jump!
+        float stripX = natW * 0.76f;
         float stripW = Math.Max(8f, natW - stripX);
         using (var rds = _motionVideoRightStripRt.CreateDrawingSession())
         {
             rds.Clear(Colors.Black);
-            rds.Transform = Matrix3x2.CreateScale(-1f, 1f, new Vector2(seamW * 0.5f, seamH * 0.5f));
             rds.DrawImage(_motionVideoFrameRt, new Rect(0, 0, seamW, seamH), new Rect(stripX, 0, stripW, natH), 1.0f, CanvasImageInterpolation.Linear);
-            rds.Transform = Matrix3x2.Identity;
         }
 
-        // 2. Blur & enrich the live video backdrop, then composite with a wide raised-cosine alpha feather
+        // 2. Silky wide Gaussian blur + 7-stop raised-cosine feather that reaches 100% opacity strictly BEFORE splitFrac
+        //    so the physical right edge of the video frame is 100% invisible (zero vertical seam!).
         using (var blurFx = new GaussianBlurEffect
         {
             Source = _motionVideoRightStripRt,
-            BlurAmount = 34f,
+            BlurAmount = 48f,
             BorderMode = EffectBorderMode.Hard,
             Optimization = EffectOptimization.Speed,
         })
         using (var satFx = new SaturationEffect
         {
             Source = blurFx,
-            Saturation = 1.14f,
+            Saturation = 1.12f,
         })
         using (var ds = _motionVideoSeamSource.CreateDrawingSession(Colors.Transparent))
         {
-            float featherStart = Math.Clamp(splitFrac - 0.18f, 0.12f, 0.58f);
-            float featherEnd = Math.Clamp(splitFrac + 0.04f, featherStart + 0.08f, 0.85f);
-            float mid1 = featherStart + (featherEnd - featherStart) * 0.35f;
-            float mid2 = featherStart + (featherEnd - featherStart) * 0.68f;
+            float featherEnd = Math.Clamp(splitFrac - 0.014f, 0.20f, 0.78f);
+            float featherStart = Math.Clamp(featherEnd - 0.28f, 0.06f, featherEnd - 0.12f);
+            float span = featherEnd - featherStart;
 
             using var maskBrush = new Microsoft.Graphics.Canvas.Brushes.CanvasLinearGradientBrush(device, new[]
             {
                 new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 0.0f, Color = Color.FromArgb(0, 255, 255, 255) },
                 new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart, Color = Color.FromArgb(0, 255, 255, 255) },
-                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = mid1, Color = Color.FromArgb(78, 255, 255, 255) },
-                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = mid2, Color = Color.FromArgb(198, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart + span * 0.17f, Color = Color.FromArgb(16, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart + span * 0.33f, Color = Color.FromArgb(64, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart + span * 0.50f, Color = Color.FromArgb(128, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart + span * 0.67f, Color = Color.FromArgb(192, 255, 255, 255) },
+                new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart + span * 0.83f, Color = Color.FromArgb(239, 255, 255, 255) },
                 new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherEnd, Color = Color.FromArgb(255, 255, 255, 255) },
                 new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(255, 255, 255, 255) },
             })
@@ -2710,13 +2713,13 @@ public sealed partial class MainWindow : Window
             using (ds.CreateLayer(maskBrush))
             {
                 ds.DrawImage(satFx);
-                // Subtle cinematic readability scrim over the right lyrics zone so text always pops
+                // Ultra-gentle readability scrim ramping smoothly across the lyrics zone
                 using var scrim = new Microsoft.Graphics.Canvas.Brushes.CanvasLinearGradientBrush(device, new[]
                 {
                     new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 0.0f, Color = Color.FromArgb(0, 6, 8, 16) },
                     new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart, Color = Color.FromArgb(0, 6, 8, 16) },
-                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherEnd, Color = Color.FromArgb(58, 6, 8, 16) },
-                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(72, 6, 8, 16) },
+                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherEnd, Color = Color.FromArgb(44, 6, 8, 16) },
+                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(62, 6, 8, 16) },
                 })
                 {
                     StartPoint = new Vector2(0, 0),

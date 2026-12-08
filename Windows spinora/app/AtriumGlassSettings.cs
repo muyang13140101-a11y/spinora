@@ -744,18 +744,25 @@ internal static class AtriumPreviewRenderer
             float washMix = Sat(p.TintMix + tintNonWhite * 0.10f * (1f - p.TintMix));
             col = transmitted + (p.Tint - transmitted) * washMix;
 
-            float lit = Sat(nx * Light.X + ny * Light.Y);
-            float back = Sat(-(nx * Light.X + ny * Light.Y));
-            float rimLine = 1f - Smoothstep(0f, 1.6f, depth);
-            float glow = Sat(1f - depth / (edge * 1.6f));
-            Vector3 rimTint = dynamicEnvRim + (p.Tint - dynamicEnvRim) * (0.48f * tintNonWhite);
+            float ndl = nx * Light.X + ny * Light.Y;
+            float lit = Sat(ndl);
+            float litWide = MathF.Pow(lit, 1.85f);
+            float litCore = MathF.Pow(lit, 5.5f);
+            float backShade = MathF.Pow(Sat(-ndl), 1.55f);
+            float rimLine = Smoothstep(0f, 0.95f, depth) * (1f - Smoothstep(0.95f, 2.85f, depth));
+            float glow = Sat(1f - depth / (edge * 1.5f));
+            Vector3 rimTint = dynamicEnvRim + (p.Tint - dynamicEnvRim) * (0.45f * tintNonWhite);
+
+            // Strictly directional light-facing specular rim; back side sinks softly into shadow
             col += rimTint * (
-                p.Highlight * rimLine * (0.22f + 0.78f * lit + 0.35f * back)
-                + p.Highlight * glow * glow * lit * 0.16f
+                p.Highlight * rimLine * (0.92f * litWide + 0.68f * litCore)
+                + p.Highlight * glow * glow * litWide * 0.22f
                 + sheen);
+            col *= 1f - backShade * rimLine * (0.28f + 0.14f * p.Shadow);
+            col *= 1f - backShade * glow * (0.10f + 0.08f * p.Shadow);
 
             float band = Smoothstep(0f, edge * 0.5f, depth) * (1f - Smoothstep(edge * 0.5f, edge * 1.3f, depth));
-            col *= 1f - 0.05f * band * (1f - lit);
+            col *= 1f - 0.045f * band * backShade;
             col = Vector3.Clamp(col, Vector3.Zero, Vector3.One);
 
             float a = cov + (1f - cov) * shadowA;

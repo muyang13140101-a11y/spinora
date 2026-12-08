@@ -316,40 +316,67 @@ float4 PSImpl(VSOut i, bool basic)
     float washMix = saturate(TintMix + tintNonWhite * 0.10 * (1.0 - TintMix));
     col = lerp(transmitted, Tint.rgb, washMix);
 
-    // 3-component Specular Lighting with dynamic background + tint iridescent rim (no longer flat white!)
-    float lit = saturate(dot(n, LightDir));
-    float back = saturate(dot(n, -LightDir));
+    // Dynamic directional studio key light: rotates smoothly toward pointer when hovering,
+    // resting at top-left LightDir otherwise. ONLY the light-facing edge illuminates;
+    // the opposite (back) edge sinks cleanly into optical shadow (zero 360-degree uniform white outline!).
+    float2 shapeCenterSurf = (Shape.xy + Shape.zw) * 0.5;
+    float2 dynLight = LightDir;
+    float hoverWeight = basic ? 0.0 : saturate(Wave.z / 3.8);
+    if (hoverWeight > 0.001) {
+        float2 ptrVec = float2(Wave.x, Wave.w) - shapeCenterSurf;
+        float ptrLen = length(ptrVec);
+        float2 ptrDir = ptrLen > 2.0 ? (ptrVec / ptrLen) : float2(cos(Pad1), sin(Pad1));
+        dynLight = normalize(lerp(LightDir, ptrDir, hoverWeight * 0.92));
+    }
+
+    float ndl = dot(n, dynLight);
+    float lit = saturate(ndl);
+    float litWide = pow(lit, 1.85);   // silky flowing light-facing rim
+    float litCore = pow(lit, 5.5);    // crisp liquid-specular hotspot at exact light angle
+    float backShade = pow(saturate(-ndl), 1.55); // back edge sinks softly into shadow
+
     // Dual-feathered specular ridge: softly ramps up inside the anti-aliased silhouette (0 -> 0.95px)
     // and decays inward (0.95 -> 2.85px), eliminating high-contrast stair-stepping on curved arcs & flowing waves.
     float rimLine = smoothstep(0.0, 0.95, depth) * (1.0 - smoothstep(0.95, 2.85, depth));
-    float glow = saturate(1 - depth / max(effEdge * 1.6, 1.0));
-    float3 rimTint = lerp(dynamicEnvRim, Tint.rgb, 0.48 * tintNonWhite);
-    col += rimTint * (Highlight * rimLine * (0.22 + 0.78 * lit + 0.35 * back));
-    col += rimTint * (Highlight * glow * glow * lit * 0.16);
+    float glow = saturate(1.0 - depth / max(effEdge * 1.5, 1.0));
+    float3 rimTint = lerp(dynamicEnvRim, Tint.rgb, 0.45 * tintNonWhite);
+
+    // Light-facing specular rim + inner liquid glow (zero uniform ambient ring!)
+    col += rimTint * (Highlight * rimLine * (0.92 * litWide + 0.68 * litCore));
+    col += rimTint * (Highlight * glow * glow * litWide * 0.22);
+
+    // Back-facing edge sinks into subtle depth shadow for true 3D curved glass volume
+    col *= 1.0 - backShade * rimLine * (0.28 + 0.14 * Shadow);
+    col *= 1.0 - backShade * glow * (0.10 + 0.08 * Shadow);
+
+    // Directional surface sheen rotating with dynLight
     float2 shapeA = toArea(Shape.xy), shapeB = toArea(Shape.zw);
-    float shapeTop = min(shapeA.y, shapeB.y), shapeBottom = max(shapeA.y, shapeB.y);
-    float sheen = saturate(1 - (px.y - shapeTop) / max(shapeBottom - shapeTop, 1));
-    col += rimTint * (Highlight * 0.045 * sheen * sheen);
+    float2 areaCenter = (shapeA + shapeB) * 0.5;
+    float2 areaHalf = max(abs(shapeB - shapeA) * 0.5, float2(1.0, 1.0));
+    float2 relPos = (px - areaCenter) / areaHalf;
+    float sheen = saturate(dot(relPos, dynLight) * 0.5 + 0.35);
+    col += rimTint * (Highlight * 0.042 * sheen * sheen);
 
     if (!basic && (localAmp > 0.001 || ring > 0.001)) {
         if (localAmp > 0.001) {
             float2 toPtr = float2(Wave.x, Wave.w) - px;
             float toPtrLen = length(toPtr);
             float2 toPtrDir = toPtrLen > 1e-3 ? toPtr / toPtrLen : n;
-            float align = pow(saturate(dot(n, toPtrDir) * 0.5 + 0.5), 1.6);
-            col += Highlight * rimLine * localAmp * (0.28 + 0.55 * align);
-            col += Highlight * glow * glow * localAmp * (0.18 + 0.24 * align);
+            // Strictly directional hover highlight: only the rim facing the pointer catches the glint
+            float ptrFacing = pow(saturate(dot(n, toPtrDir)), 2.2);
+            col += rimTint * (Highlight * rimLine * localAmp * 0.88 * ptrFacing);
+            col += rimTint * (Highlight * glow * glow * localAmp * 0.32 * ptrFacing);
         }
         if (ring > 0.001) {
-            col += Highlight * rimLine * ring * 0.60;
+            col += rimTint * (Highlight * rimLine * ring * 0.55 * (0.25 + 0.75 * litWide));
         }
     }
 
-    // Anti-muddy bevel shade: fades out automatically on bright or frosted panels
+    // Anti-muddy bevel shade: deepens gently on the shadow side while staying crystal clear on the lit side
     float band = smoothstep(0.0, max(Edge * 0.5, 0.5), depth) * (1 - smoothstep(max(Edge * 0.5, 0.5), max(Edge * 1.3, 1.0), depth));
     float colLuma = dot(saturate(col), float3(0.2126, 0.7152, 0.0722));
-    float shadeWeight = 0.025 * (1 - smoothstep(0.50, 0.88, colLuma)) * (1 - 0.75 * TintMix);
-    col *= 1 - shadeWeight * band * (1 - lit);
+    float shadeWeight = 0.045 * (1 - smoothstep(0.55, 0.90, colLuma)) * (1 - 0.75 * TintMix);
+    col *= 1 - shadeWeight * band * backShade;
     col += ring * 0.10 * (0.4 + Highlight);
 
     float4 glass = float4(saturate(col) * cov, cov) * keep;
