@@ -48,7 +48,8 @@ public sealed partial class LyricsShareDialog : ContentDialog
     private int _presetIdx = 0;
     private int _ratioIdx = 2;   // Default 3:4 Editorial Poster
     private int _themeIdx = 6;   // Default 07 · 日版黑胶侧标 (Tokyo OBI)
-    private int _fxIdx = 1;      // Default 午后百叶窗影
+    private int _fxIdx = 1;      // Default 星芒流星雨
+    private readonly OpticalFxParams _fxParams = new();
     private int _alignIdx = 0;   // Left Swiss alignment
     private int _sizeIdx = 1;
     private int _fontIdx = 0;
@@ -209,6 +210,11 @@ public sealed partial class LyricsShareDialog : ContentDialog
     {
         if (root.FindName("BtnCloseStudio") is Button bClose) bClose.Click += (_, _) => Hide();
 
+        if (root.FindName("BtnLyricFxParams") is Button bFxParams)
+        {
+            bFxParams.Click += (_, _) =>
+                ShareCardStudioEngine.ShowFxSubPageFlyout(bFxParams, _fxIdx, _fxParams, UpdateControlsAndPreview);
+        }
         _btnModeLinePicker = root.FindName("BtnModeLinePicker") as Button;
         _btnModeManualEdit = root.FindName("BtnModeManualEdit") as Button;
         _txtSelectedLineCount = root.FindName("TxtSelectedLineCount") as TextBlock;
@@ -669,6 +675,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
             LyricLines = lines,
             ThemeIndex = _themeIdx,
             FxIndex = _fxIdx,
+            FxParams = _fxParams.Clone(),
             AlignIndex = _alignIdx,
             SizeIndex = _sizeIdx,
             FontFamily = FontSpecs[_fontIdx].Family,

@@ -260,16 +260,23 @@
 
                             <StackPanel Grid.Row="1" Grid.Column="1" Spacing="3" HorizontalAlignment="Left">
                                 <TextBlock Text="光学微动效 (8款)" FontSize="10.5" FontWeight="SemiBold" Foreground="#C4FFFFFF" Margin="2,0,0,0"/>
-                                <local:LiquidGlassControl x:Name="DropWrapFx" DisableAutoSafePadding="True" Padding="0" Height="30"
-                                                          HorizontalAlignment="Left" InsetDipOverride="5"
-                                                          GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.14">
-                                    <Button x:Name="BtnDropFx" Style="{StaticResource StudioLiquidButtonStyle}" Padding="10,0" CornerRadius="15" FontSize="11.5">
-                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                            <TextBlock x:Name="TxtDropFx" Text="午后百叶窗影" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="▾" FontSize="9" Foreground="#A8FFFFFF" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
-                                </local:LiquidGlassControl>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <local:LiquidGlassControl x:Name="DropWrapFx" DisableAutoSafePadding="True" Padding="0" Height="30"
+                                                              HorizontalAlignment="Left" InsetDipOverride="5"
+                                                              GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.14">
+                                        <Button x:Name="BtnDropFx" Style="{StaticResource StudioLiquidButtonStyle}" Padding="10,0" CornerRadius="15" FontSize="11.5">
+                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtDropFx" Text="星芒流星雨" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="▾" FontSize="9" Foreground="#A8FFFFFF" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </local:LiquidGlassControl>
+                                    <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="30"
+                                                              HorizontalAlignment="Left" InsetDipOverride="4"
+                                                              GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.14">
+                                        <Button x:Name="BtnLyricFxParams" Style="{StaticResource StudioLiquidButtonStyle}" Padding="9,0" CornerRadius="15" FontSize="11.5" Content="⚙ 参数" ToolTipService.ToolTip="调节特效密度/速度/颜色/避让封面"/>
+                                    </local:LiquidGlassControl>
+                                </StackPanel>
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Grid.Column="2" Spacing="3" HorizontalAlignment="Left">

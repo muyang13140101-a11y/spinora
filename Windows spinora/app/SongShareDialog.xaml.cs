@@ -64,7 +64,9 @@ public sealed partial class SongShareDialog : ContentDialog
     private bool _isGiftCapsuleMode;
     private int _cardStyleIdx = 0; // 0 = 日版黑胶 OBI 名片
     private int _ratioIdx = 0;     // 0 = 3:4, 1 = 1:1, 2 = 9:16
-    private int _fxIdx = 1;        // 1 = 午后百叶窗影
+    private int _fxIdx = 1;
+    private readonly OpticalFxParams _fxParams = new();
+    private int _surfaceOverrideIdx = -1; // -1 = 自动跟随版式, 0..3 = 4种物理材质
     private int _qrPlatformIdx = 1; // 1 = Spotify, 2 = Apple, 3 = 网易云, 4 = QQ, 0 = 隐藏
     private bool _preferMotionStream = true;
     private int _mp4DurSec = 10;   // Selectable 6 / 10 / 15s!
@@ -85,6 +87,7 @@ public sealed partial class SongShareDialog : ContentDialog
     private Button? _btnDur15s;
     private Button? _btnCycleCoverSrc;
     private Button? _btnCycleFx;
+    private Button? _btnCycleSurface;
     private Button? _btnCycleQr;
 
     public SongShareDialog(
@@ -179,6 +182,7 @@ public sealed partial class SongShareDialog : ContentDialog
         _btnDur15s = root.FindName("BtnSongDur15s") as Button;
         _btnCycleCoverSrc = root.FindName("BtnSongCycleCoverSrc") as Button;
         _btnCycleFx = root.FindName("BtnSongCycleFx") as Button;
+        _btnCycleSurface = root.FindName("BtnSongCycleSurface") as Button;
         _btnCycleQr = root.FindName("BtnSongCycleQr") as Button;
 
         if (_btnTabSongCard != null) _btnTabSongCard.Click += (_, _) => SwitchStudioMode(false);
@@ -230,11 +234,22 @@ public sealed partial class SongShareDialog : ContentDialog
         }
         if (_btnCycleFx != null)
         {
-            int[] curatedCycle = { 1, 4, 3, 2, 0 }; // 百叶窗影 -> 烫金扫光 -> 胶片片门 -> 变形宽银幕 -> 原生静谧
             _btnCycleFx.Click += (_, _) =>
             {
-                int curPos = Array.IndexOf(curatedCycle, _fxIdx);
-                _fxIdx = curatedCycle[(curPos + 1) % curatedCycle.Length];
+                _fxIdx = (_fxIdx + 1) % ShareCardStudioEngine.OpticalFxSpecs.Length;
+                RefreshUiStates();
+            };
+        }
+        if (root.FindName("BtnSongFxParams") is Button bSongFxParams)
+        {
+            bSongFxParams.Click += (_, _) =>
+                ShareCardStudioEngine.ShowFxSubPageFlyout(bSongFxParams, _fxIdx, _fxParams, RefreshUiStates);
+        }
+        if (_btnCycleSurface != null)
+        {
+            _btnCycleSurface.Click += (_, _) =>
+            {
+                _surfaceOverrideIdx = _surfaceOverrideIdx >= 3 ? -1 : _surfaceOverrideIdx + 1;
                 RefreshUiStates();
             };
         }
@@ -387,6 +402,26 @@ public sealed partial class SongShareDialog : ContentDialog
             string fxName = ShareCardStudioEngine.OpticalFxSpecs[Math.Clamp(_fxIdx, 0, ShareCardStudioEngine.OpticalFxSpecs.Length - 1)].Label;
             _btnCycleFx.Content = $"动效: {fxName}";
         }
+        if (_btnCycleSurface != null)
+        {
+            _btnCycleSurface.Content = _surfaceOverrideIdx switch
+            {
+                0 => "材质: 光学原画",
+                1 => "材质: 300g棉纸",
+                2 => "材质: 35mm银盐",
+                3 => "材质: 亚麻封套",
+                _ => "材质: 自动",
+            };
+            _btnCycleSurface.Background = new SolidColorBrush(_surfaceOverrideIdx >= 0 ? Color.FromArgb(52, 255, 255, 255) : Color.FromArgb(24, 255, 255, 255));
+        }
+        if (_btnCycleSurface != null)
+        {
+            _btnCycleSurface.Click += (_, _) =>
+            {
+                _surfaceOverrideIdx = _surfaceOverrideIdx >= 3 ? -1 : _surfaceOverrideIdx + 1;
+                RefreshUiStates();
+            };
+        }
         if (_btnCycleQr != null)
         {
             _btnCycleQr.Content = _qrPlatformIdx switch
@@ -455,14 +490,16 @@ public sealed partial class SongShareDialog : ContentDialog
             ? (string.IsNullOrWhiteSpace(GiftNoteBox?.Text) ? "借这首歌的旋律，把此刻的心情寄给你。" : GiftNoteBox!.Text.Trim())
             : (ShareNoteBox?.Text?.Trim() ?? "");
 
-        ShareSurfaceFinish finish = _isGiftCapsuleMode
-            ? ShareSurfaceFinish.LinenBookcloth
-            : (_cardStyleIdx switch
-            {
-                0 => ShareSurfaceFinish.LinenBookcloth,
-                1 => ShareSurfaceFinish.PureOptical,
-                _ => ShareSurfaceFinish.CottonRag300g,
-            });
+        ShareSurfaceFinish finish = _surfaceOverrideIdx >= 0
+            ? (ShareSurfaceFinish)Math.Clamp(_surfaceOverrideIdx, 0, 3)
+            : (_isGiftCapsuleMode
+                ? ShareSurfaceFinish.LinenBookcloth
+                : (_cardStyleIdx switch
+                {
+                    0 => ShareSurfaceFinish.LinenBookcloth,
+                    1 => ShareSurfaceFinish.PureOptical,
+                    _ => ShareSurfaceFinish.CottonRag300g,
+                }));
 
         return new SongCardRenderOptions
         {
@@ -472,6 +509,7 @@ public sealed partial class SongShareDialog : ContentDialog
             ListenerNote = note,
             StyleIndex = _cardStyleIdx,
             FxIndex = _isGiftCapsuleMode ? 4 : _fxIdx,
+            FxParams = _fxParams.Clone(),
             CoverMode = _preferMotionStream ? ShareCoverSourceMode.MotionStreamPreferred : ShareCoverSourceMode.StaticLosslessOnly,
             SurfaceFinish = finish,
             QrUrl = qrUrl,
