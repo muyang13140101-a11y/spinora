@@ -1863,7 +1863,7 @@ public sealed partial class MainWindow : Window
 
             // 2. Build Unified 1280x640 Dynamic Cover Mode Backdrop (Exact Approach 3!)
             byte[] cardBgra = new byte[cardW * cardH * 4];
-            bool isUniform = _currentPalette?.IsUniformEdgeCover ?? false;
+            bool isUniform = (_currentPalette?.IsUniformEdgeCover ?? false) || HasUniformOuterPerimeter(leftBgra, sq);
             if (isUniform)
             {
                 Color bg = ExtractExactCornerModeFromBgra(leftBgra, sq);
@@ -3041,14 +3041,57 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private static bool HasUniformOuterPerimeter(byte[] bgra, int size)
+    {
+        if (bgra == null || size < 32 || bgra.Length < size * size * 4) return false;
+        double vTop   = ComputeEdgeBandVariance(bgra, size, 0.03, 0.01, 0.97, 0.04);
+        double vBot   = ComputeEdgeBandVariance(bgra, size, 0.03, 0.96, 0.97, 0.99);
+        double vLeft  = ComputeEdgeBandVariance(bgra, size, 0.01, 0.03, 0.04, 0.97);
+        double vRight = ComputeEdgeBandVariance(bgra, size, 0.96, 0.03, 0.99, 0.97);
+        if (vTop > 220 || vBot > 220 || vLeft > 220 || vRight > 220) return false;
+
+        Color cTop   = SampleBandMeanColor(bgra, size, 0.03, 0.01, 0.97, 0.04);
+        Color cBot   = SampleBandMeanColor(bgra, size, 0.03, 0.96, 0.97, 0.99);
+        Color cLeft  = SampleBandMeanColor(bgra, size, 0.01, 0.03, 0.04, 0.97);
+        Color cRight = SampleBandMeanColor(bgra, size, 0.96, 0.03, 0.99, 0.97);
+
+        static int ColorDist(Color a, Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
+        return ColorDist(cTop, cBot) < 42 && ColorDist(cLeft, cRight) < 42 && ColorDist(cTop, cLeft) < 42;
+    }
+
+    private static Color SampleBandMeanColor(byte[] bgra, int size, double fx0, double fy0, double fx1, double fy1)
+    {
+        int x0 = Math.Clamp((int)(size * fx0), 0, size - 1);
+        int y0 = Math.Clamp((int)(size * fy0), 0, size - 1);
+        int x1 = Math.Clamp((int)(size * fx1), x0 + 1, size);
+        int y1 = Math.Clamp((int)(size * fy1), y0 + 1, size);
+        int stepX = Math.Max(1, (x1 - x0) / 10);
+        int stepY = Math.Max(1, (y1 - y0) / 10);
+        long sr = 0, sg = 0, sb = 0, n = 0;
+        for (int y = y0; y < y1; y += stepY)
+        {
+            int row = y * size * 4;
+            for (int x = x0; x < x1; x += stepX)
+            {
+                int idx = row + x * 4;
+                sb += bgra[idx + 0]; sg += bgra[idx + 1]; sr += bgra[idx + 2];
+                n++;
+            }
+        }
+        if (n == 0) return Colors.Black;
+        return Color.FromArgb(255, (byte)(sr / n), (byte)(sg / n), (byte)(sb / n));
+    }
+
     private static Rect SelectCleanestEdgeStripRect(byte[] bgra, int size, double srcX, double srcY, double side)
     {
-        double vRight = ComputeEdgeBandVariance(bgra, size, 0.82, 0.00, 1.00, 1.00) * 0.80; // Slight tie-breaker for vertical continuity
-        double vTop   = ComputeEdgeBandVariance(bgra, size, 0.00, 0.00, 1.00, 0.18);
-        double vLeft  = ComputeEdgeBandVariance(bgra, size, 0.00, 0.00, 0.18, 1.00);
-        double vBot   = ComputeEdgeBandVariance(bgra, size, 0.00, 0.82, 1.00, 1.00);
+        // Sample strictly the outermost 6% perimeter strips so inner framed artwork or bright foreground
+        // subjects never leak into the extended lyrics backdrop.
+        double vRight = ComputeEdgeBandVariance(bgra, size, 0.94, 0.02, 0.99, 0.98) * 0.80;
+        double vTop   = ComputeEdgeBandVariance(bgra, size, 0.02, 0.01, 0.98, 0.06);
+        double vLeft  = ComputeEdgeBandVariance(bgra, size, 0.01, 0.02, 0.06, 0.98);
+        double vBot   = ComputeEdgeBandVariance(bgra, size, 0.02, 0.94, 0.98, 0.99);
 
-        double stripMin = Math.Max(8.0, side * 0.18);
+        double stripMin = Math.Max(6.0, side * 0.06);
         double best = vRight;
         int bestIdx = 0;
         if (vTop < best)  { best = vTop;  bestIdx = 1; }
@@ -3057,10 +3100,10 @@ public sealed partial class MainWindow : Window
 
         return bestIdx switch
         {
-            1 => new Rect(srcX, srcY, side, stripMin),                   // Top 18%
-            2 => new Rect(srcX, srcY, stripMin, side),                   // Left 18%
-            3 => new Rect(srcX, srcY + side * 0.82, side, stripMin),     // Bottom 18%
-            _ => new Rect(srcX + side * 0.82, srcY, stripMin, side),     // Right 18%
+            1 => new Rect(srcX, srcY + side * 0.01, side, stripMin),   // Top 6%
+            2 => new Rect(srcX + side * 0.01, srcY, stripMin, side),   // Left 6%
+            3 => new Rect(srcX, srcY + side * 0.93, side, stripMin),   // Bottom 6%
+            _ => new Rect(srcX + side * 0.93, srcY, stripMin, side),   // Right 6%
         };
     }
 
@@ -3252,7 +3295,7 @@ public sealed partial class MainWindow : Window
             int videoFeatherStartPx = (int)Math.Round(videoRightEdgePx * 0.68);
             int videoFeatherSpanPx = Math.Max(1, videoRightEdgePx - videoFeatherStartPx);
 
-            if (isUniformEdgeCover)
+            if (isUniformEdgeCover || HasUniformOuterPerimeter(leftBytes, squarePx))
             {
                 Color bg = ExtractExactCornerModeFromBgra(leftBytes, squarePx);
                 exactEdgeBg = bg;
