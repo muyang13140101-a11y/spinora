@@ -1909,10 +1909,9 @@ public sealed partial class MainWindow : Window
                 using var mirrorSrc = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var glowTarget = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var bgTarget = new CanvasRenderTarget(device, cardW, cardH, 96f);
-                // Unified 18% right-edge strip ambient extension (zero center-subject blob!)
-                double stripX = srcRect.X + side * 0.82;
-                double stripW = Math.Max(8.0, side * 0.18);
-                var edgeStripRect = new Rect(stripX, srcRect.Y, stripW, side);
+                // Smart 4-edge cleanliness scorer: prefers Right 18% for seamless vertical continuity,
+                // but automatically switches to Top / Left / Bottom 18% if Right has busy foreground subjects!
+                var edgeStripRect = SelectCleanestEdgeStripRect(leftBgra, sq, srcRect.X, srcRect.Y, side);
                 using (var ds = mirrorSrc.CreateDrawingSession())
                 {
                     ds.Clear(Colors.Transparent);
@@ -3042,6 +3041,65 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private static Rect SelectCleanestEdgeStripRect(byte[] bgra, int size, double srcX, double srcY, double side)
+    {
+        double vRight = ComputeEdgeBandVariance(bgra, size, 0.82, 0.00, 1.00, 1.00) * 0.80; // Slight tie-breaker for vertical continuity
+        double vTop   = ComputeEdgeBandVariance(bgra, size, 0.00, 0.00, 1.00, 0.18);
+        double vLeft  = ComputeEdgeBandVariance(bgra, size, 0.00, 0.00, 0.18, 1.00);
+        double vBot   = ComputeEdgeBandVariance(bgra, size, 0.00, 0.82, 1.00, 1.00);
+
+        double stripMin = Math.Max(8.0, side * 0.18);
+        double best = vRight;
+        int bestIdx = 0;
+        if (vTop < best)  { best = vTop;  bestIdx = 1; }
+        if (vLeft < best) { best = vLeft; bestIdx = 2; }
+        if (vBot < best)  { bestIdx = 3; }
+
+        return bestIdx switch
+        {
+            1 => new Rect(srcX, srcY, side, stripMin),                   // Top 18%
+            2 => new Rect(srcX, srcY, stripMin, side),                   // Left 18%
+            3 => new Rect(srcX, srcY + side * 0.82, side, stripMin),     // Bottom 18%
+            _ => new Rect(srcX + side * 0.82, srcY, stripMin, side),     // Right 18%
+        };
+    }
+
+    private static double ComputeEdgeBandVariance(byte[] bgra, int size, double fx0, double fy0, double fx1, double fy1)
+    {
+        if (bgra == null || size < 16 || bgra.Length < size * size * 4) return double.MaxValue;
+        int x0 = Math.Clamp((int)(size * fx0), 0, size - 1);
+        int y0 = Math.Clamp((int)(size * fy0), 0, size - 1);
+        int x1 = Math.Clamp((int)(size * fx1), x0 + 1, size);
+        int y1 = Math.Clamp((int)(size * fy1), y0 + 1, size);
+
+        int stepX = Math.Max(1, (x1 - x0) / 14);
+        int stepY = Math.Max(1, (y1 - y0) / 14);
+
+        double sumR = 0, sumG = 0, sumB = 0;
+        double sumR2 = 0, sumG2 = 0, sumB2 = 0;
+        int n = 0;
+
+        for (int y = y0; y < y1; y += stepY)
+        {
+            int row = y * size * 4;
+            for (int x = x0; x < x1; x += stepX)
+            {
+                int idx = row + x * 4;
+                double b = bgra[idx + 0];
+                double g = bgra[idx + 1];
+                double r = bgra[idx + 2];
+                sumR += r; sumG += g; sumB += b;
+                sumR2 += r * r; sumG2 += g * g; sumB2 += b * b;
+                n++;
+            }
+        }
+        if (n <= 1) return double.MaxValue;
+        double varR = (sumR2 / n) - (sumR / n) * (sumR / n);
+        double varG = (sumG2 / n) - (sumG / n) * (sumG / n);
+        double varB = (sumB2 / n) - (sumB / n) * (sumB / n);
+        return Math.Max(0.0, varR + varG + varB);
+    }
+
     private static Color ExtractExactCornerModeFromBgra(byte[] bgra, int size)
     {
         var hist = new int[32 * 32 * 32];
@@ -3255,12 +3313,11 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                // 2. Unified 18% right-edge strip glow extension (eliminates center-subject blobs behind lyrics)
+                // 2. Smart 4-edge ambient glow extension: scores Right / Top / Left / Bottom 18% strips
+                //    by color variance and picks the cleanest background edge (with slight Right preference for continuity).
                 const int glowSize = 640;
                 var glowDstRect = new Rect(0, 0, glowSize, glowSize);
-                float edgeStripX = sx + side * 0.82f;
-                float edgeStripW = Math.Max(8f, side * 0.18f);
-                var edgeStripRect = new Rect(edgeStripX, sy, edgeStripW, side);
+                var edgeStripRect = SelectCleanestEdgeStripRect(leftBytes, squarePx, sx, sy, side);
                 using var mirrorSrc = new CanvasRenderTarget(device, glowSize, glowSize, 96f);
                 using var glowTarget = new CanvasRenderTarget(device, glowSize, glowSize, 96f);
                 using var unifiedTarget = new CanvasRenderTarget(device, canvasW, canvasH, 96f);
