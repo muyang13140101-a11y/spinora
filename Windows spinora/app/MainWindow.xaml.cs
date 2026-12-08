@@ -1909,13 +1909,16 @@ public sealed partial class MainWindow : Window
                 using var mirrorSrc = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var glowTarget = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var bgTarget = new CanvasRenderTarget(device, cardW, cardH, 96f);
+                // Unified 18% right-edge strip ambient extension (zero center-subject blob!)
+                double stripX = srcRect.X + side * 0.82;
+                double stripW = Math.Max(8.0, side * 0.18);
+                var edgeStripRect = new Rect(stripX, srcRect.Y, stripW, side);
                 using (var ds = mirrorSrc.CreateDrawingSession())
                 {
-                    ds.Clear(Colors.Black);
-                    ds.Transform = Matrix3x2.CreateScale(-1f, 1f, new Vector2(sq * 0.5f, sq * 0.5f));
-                    ds.DrawImage(srcBmp, sqRect, srcRect, 1.0f, CanvasImageInterpolation.HighQualityCubic);
+                    ds.Clear(Colors.Transparent);
+                    ds.DrawImage(srcBmp, sqRect, edgeStripRect, 1.0f, CanvasImageInterpolation.HighQualityCubic);
                 }
-                using var blur = new GaussianBlurEffect { Source = mirrorSrc, BlurAmount = 34f, BorderMode = EffectBorderMode.Hard };
+                using var blur = new GaussianBlurEffect { Source = mirrorSrc, BlurAmount = 56f, BorderMode = EffectBorderMode.Hard };
                 using var sat = new SaturationEffect { Source = blur, Saturation = 0.96f };
                 using (var ds = glowTarget.CreateDrawingSession())
                 {
@@ -2703,7 +2706,7 @@ public sealed partial class MainWindow : Window
         using (var blurFx = new GaussianBlurEffect
         {
             Source = _motionVideoRightStripRt,
-            BlurAmount = 48f,
+            BlurAmount = 56f,
             BorderMode = EffectBorderMode.Hard,
             Optimization = EffectOptimization.Speed,
         })
@@ -3252,9 +3255,12 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                // 2. Render mirrored soft-light blurred right half + left HD cover onto a single opaque Win2D canvas
+                // 2. Unified 18% right-edge strip glow extension (eliminates center-subject blobs behind lyrics)
                 const int glowSize = 640;
                 var glowDstRect = new Rect(0, 0, glowSize, glowSize);
+                float edgeStripX = sx + side * 0.82f;
+                float edgeStripW = Math.Max(8f, side * 0.18f);
+                var edgeStripRect = new Rect(edgeStripX, sy, edgeStripW, side);
                 using var mirrorSrc = new CanvasRenderTarget(device, glowSize, glowSize, 96f);
                 using var glowTarget = new CanvasRenderTarget(device, glowSize, glowSize, 96f);
                 using var unifiedTarget = new CanvasRenderTarget(device, canvasW, canvasH, 96f);
@@ -3262,14 +3268,13 @@ public sealed partial class MainWindow : Window
                 using (var ds = mirrorSrc.CreateDrawingSession())
                 {
                     ds.Clear(Colors.Transparent);
-                    ds.Transform = Matrix3x2.CreateScale(-1f, 1f, new Vector2(glowSize * 0.5f, glowSize * 0.5f));
-                    ds.DrawImage(srcBmp, glowDstRect, srcRect, 1.0f, CanvasImageInterpolation.HighQualityCubic);
+                    ds.DrawImage(srcBmp, glowDstRect, edgeStripRect, 1.0f, CanvasImageInterpolation.HighQualityCubic);
                 }
 
                 using var blur = new GaussianBlurEffect
                 {
                     Source = mirrorSrc,
-                    BlurAmount = 38f,
+                    BlurAmount = 56f,
                     BorderMode = EffectBorderMode.Hard
                 };
                 using var sat = new SaturationEffect
