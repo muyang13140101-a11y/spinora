@@ -2527,8 +2527,8 @@ public sealed partial class MainWindow : Window
         mp.CopyFrameToVideoSurface(_motionVideoFrameRt);
         Volatile.Write(ref _lastMotionVideoFrameTick, Stopwatch.GetTimestamp());
 
-        // Downscale on GPU to max 280px for LiquidGlass real-time refraction + black-frame lead-in guard
-        int glassMax = 280;
+        // Keep 480px HighQualityCubic refraction for crisp Liquid Glass edges while throttling uploads to ~30fps
+        int glassMax = 480;
         int gw, gh;
         if (natW >= natH)
         {
@@ -2552,7 +2552,7 @@ public sealed partial class MainWindow : Window
         long nowTick = Stopwatch.GetTimestamp();
         bool needRevealCheck = !_motionVideoRevealed;
         double sinceUploadMs = (nowTick - _lastMotionVideoGlassUploadTick) * 1000.0 / Stopwatch.Frequency;
-        bool shouldUploadGlass = needRevealCheck || sinceUploadMs >= 28.0;
+        bool shouldUploadGlass = needRevealCheck || sinceUploadMs >= 33.0;
 
         byte[]? glassBgra = null;
         if (shouldUploadGlass)
@@ -2560,7 +2560,7 @@ public sealed partial class MainWindow : Window
             using (var dsGlass = _motionVideoGlassRt.CreateDrawingSession())
             {
                 dsGlass.Clear(Colors.Black);
-                dsGlass.DrawImage(_motionVideoFrameRt, new Rect(0, 0, gw, gh), new Rect(0, 0, natW, natH), 1.0f, CanvasImageInterpolation.Linear);
+                dsGlass.DrawImage(_motionVideoFrameRt, new Rect(0, 0, gw, gh), new Rect(0, 0, natW, natH), 1.0f, CanvasImageInterpolation.HighQualityCubic);
             }
             glassBgra = _motionVideoGlassRt.GetPixelBytes();
 
@@ -4089,9 +4089,9 @@ public sealed partial class MainWindow : Window
             _durationMs / 1000.0));
     }
 
-    public void ApplyLyricStyle(string fontFamily, string colorTheme, string scrollAnim, string activeAnim)
+    public void ApplyLyricStyle(string fontFamily, string colorTheme, string scrollAnim, string activeAnim, string latinFontFamily = "Segoe UI Variable Display")
     {
-        LyricsView?.ApplyStyleOptions(fontFamily, colorTheme, scrollAnim, activeAnim);
+        LyricsView?.ApplyStyleOptions(fontFamily, colorTheme, scrollAnim, activeAnim, latinFontFamily);
     }
 
     private void ApplyAdaptiveForegroundTheme(AlbumColorPalette pal)
@@ -4514,10 +4514,11 @@ public sealed partial class MainWindow : Window
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
             string lf = root.TryGetProperty("lyric_font", out var p1) ? p1.GetString() ?? "Microsoft YaHei UI" : "Microsoft YaHei UI";
-            string lc = root.TryGetProperty("lyric_color", out var p2) ? p2.GetString() ?? "white" : "white";
+            string lfl = root.TryGetProperty("lyric_font_latin", out var p1b) ? p1b.GetString() ?? "Segoe UI Variable Display" : "Segoe UI Variable Display";
+            string lc = root.TryGetProperty("lyric_color", out var p2) ? p2.GetString() ?? "auto" : "auto";
             string ls = root.TryGetProperty("lyric_scroll_anim", out var p3) ? p3.GetString() ?? "spring" : "spring";
             string la = root.TryGetProperty("lyric_active_anim", out var p4) ? p4.GetString() ?? "pop" : "pop";
-            LyricsView?.ApplyStyleOptions(lf, lc, ls, la);
+            LyricsView?.ApplyStyleOptions(lf, lc, ls, la, lfl);
             bool showTrans = !root.TryGetProperty("lyric_show_translation", out var p5) || p5.GetBoolean();
             bool showPron = !root.TryGetProperty("lyric_show_pronunciation", out var p6) || p6.GetBoolean();
             bool pronEn = root.TryGetProperty("lyric_pron_english", out var p7) && p7.GetBoolean();

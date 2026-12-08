@@ -1,6 +1,6 @@
 [package]
 name = "spinora_core"
-version = "4.1.8"
+version = "4.2.0"
 edition = "2024"
 rust-version = "1.90"
 description = "Spinora Pure Native Core (Windows x64)"

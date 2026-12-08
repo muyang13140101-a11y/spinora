@@ -77,46 +77,68 @@ public sealed partial class SettingsDialog : ContentDialog
             s => s.Shadow * 100.0, (s, v) => s.Shadow = v / 100.0, true),
     };
 
-    private static readonly (string Tag, string Label)[] LyricFontOptions =
+    private static readonly (string Tag, string Label)[] LyricCjkFontOptions =
     {
         ("Microsoft YaHei UI", "微软雅黑 UI (中文默认)"),
+        ("DengXian", "等线 DengXian (现代几何)"),
         ("SimSun", "宋体 SimSun (经典书卷)"),
+        ("NSimSun", "新宋体 NSimSun (印刷工整)"),
         ("KaiTi", "楷体 KaiTi (诗意手写)"),
         ("FangSong", "仿宋 FangSong (清雅古风)"),
-        ("DengXian", "等线 DengXian (极简几何)"),
         ("SimHei", "黑体 SimHei (醒目厚重)"),
-        ("Segoe UI Variable Display", "Segoe UI Variable (英文现代)"),
-        ("Georgia", "Georgia (英文优雅衬线)"),
-        ("Calibri", "Calibri (英文柔和圆润)"),
-        ("Cambria", "Cambria (英文古典书卷)"),
-        ("Trebuchet MS", "Trebuchet MS (英文轻盈人文)"),
-        ("Consolas", "Consolas (英文极客等宽)"),
+        ("YouYuan", "幼圆 YouYuan (温润圆体)"),
+        ("LiSu", "隶书 LiSu (东方碑帖)"),
+        ("STZhongsong", "华文中宋 (人文刊物)"),
+        ("STFangsong", "华文仿宋 (清瘦雅致)"),
+        ("STKaiti", "华文楷体 (温婉笔锋)"),
+    };
+
+    private static readonly (string Tag, string Label)[] LyricLatinFontOptions =
+    {
+        ("Segoe UI Variable Display", "Segoe UI Variable (英文默认)"),
+        ("Georgia", "Georgia (优雅衬线)"),
+        ("Bahnschrift", "Bahnschrift (工业无衬线)"),
+        ("Calibri", "Calibri (柔和圆润)"),
+        ("Cambria", "Cambria (古典书卷)"),
+        ("Palatino Linotype", "Palatino (杂志刊物)"),
+        ("Garamond", "Garamond (文艺复古)"),
+        ("Trebuchet MS", "Trebuchet MS (轻盈人文)"),
+        ("Verdana", "Verdana (宽距清晰)"),
+        ("Times New Roman", "Times New Roman (经典报刊)"),
+        ("Consolas", "Consolas (等宽代码感)"),
+        ("Cascadia Mono", "Cascadia Mono (现代等宽)"),
     };
 
     private static readonly (string Tag, string Label)[] LyricColorOptions =
     {
-        ("white", "纯净极光白"),
+        ("auto", "动态黑白 (随封面自适应)"),
         ("dynamic", "随封面流光动态取色"),
-        ("gold", "暖金微醺"),
-        ("cyan", "冰川青蓝"),
-        ("sakura", "樱雾粉紫"),
-        ("mint", "薄荷翡翠"),
+        ("ink_black", "纯净墨黑"),
+        ("deep_navy", "深海藏青"),
+        ("wine_red", "暗调酒红"),
+        ("forest_green", "深森墨绿"),
+        ("royal_purple", "暗夜深紫"),
+        ("espresso", "深烘咖啡"),
     };
 
     private static readonly (string Tag, string Label)[] LyricScrollAnimOptions =
     {
-        ("spring", "苹果弹簧 (弹性居中)"),
-        ("smooth", "丝滑阻尼 (柔和推进)"),
+        ("spring", "苹果灵动弹簧 (丝滑居中)"),
+        ("silk", "丝绸缓动流 (Apple Music 曲线)"),
+        ("wave", "涟漪错峰流 (逐行波浪递进)"),
+        ("float", "云端漂浮 (柔缓呼吸)"),
+        ("cascade", "瀑布落差 (弹性层叠)"),
         ("snappy", "极速直达 (零拖影)"),
-        ("float", "柔浪漂浮 (慢速梦幻)"),
     };
 
     private static readonly (string Tag, string Label)[] LyricActiveAnimOptions =
     {
-        ("pop", "微弹放大 (弹性缩放)"),
+        ("pop", "微弹放大 (丝滑回弹)"),
         ("glow", "霓虹呼吸 (柔光脉冲)"),
-        ("sweep", "流光扫色 (高亮渐显)"),
-        ("calm", "沉稳聚焦 (纯净无跳动)"),
+        ("sweep", "流光扫入 (微移渐显)"),
+        ("pulse", "心律脉动 (双段律动)"),
+        ("focus", "电影景深 (极速聚焦)"),
+        ("calm", "静谧渐变 (纯净平滑)"),
     };
 
     private static readonly (string Tag, string Label)[] FeedbackTypeOptions =
@@ -126,7 +148,8 @@ public sealed partial class SettingsDialog : ContentDialog
     };
 
     private string _lyricFontTag = "Microsoft YaHei UI";
-    private string _lyricColorTag = "white";
+    private string _lyricLatinFontTag = "Segoe UI Variable Display";
+    private string _lyricColorTag = "auto";
     private string _lyricScrollAnimTag = "spring";
     private string _lyricActiveAnimTag = "pop";
     private string _feedbackTypeTag = "bug";
@@ -137,6 +160,7 @@ public sealed partial class SettingsDialog : ContentDialog
     private StackPanel? _settingsDropdownItemsPanel;
     private string? _openSettingsDropdownKey;
     private TextBlock? _txtDropLyricFont;
+    private TextBlock? _txtDropLyricFontLatin;
     private TextBlock? _txtDropLyricColor;
     private TextBlock? _txtDropLyricScrollAnim;
     private TextBlock? _txtDropLyricActiveAnim;
@@ -144,6 +168,7 @@ public sealed partial class SettingsDialog : ContentDialog
 
     public bool ConvertToSimplified => T2sToggle?.IsOn ?? true;
     public string SelectedLyricFont => _lyricFontTag;
+    public string SelectedLyricLatinFont => _lyricLatinFontTag;
     public string SelectedLyricColor => _lyricColorTag;
     public string SelectedLyricScrollAnim => _lyricScrollAnimTag;
     public string SelectedLyricActiveAnim => _lyricActiveAnimTag;
@@ -225,6 +250,7 @@ public sealed partial class SettingsDialog : ContentDialog
             _settingsDropdownMenuCard = root.FindName("SettingsDropdownMenuCard") as LiquidGlassControl;
             _settingsDropdownItemsPanel = root.FindName("SettingsDropdownItemsPanel") as StackPanel;
             _txtDropLyricFont = root.FindName("TxtDropLyricFont") as TextBlock;
+            _txtDropLyricFontLatin = root.FindName("TxtDropLyricFontLatin") as TextBlock;
             _txtDropLyricColor = root.FindName("TxtDropLyricColor") as TextBlock;
             _txtDropLyricScrollAnim = root.FindName("TxtDropLyricScrollAnim") as TextBlock;
             _txtDropLyricActiveAnim = root.FindName("TxtDropLyricActiveAnim") as TextBlock;
@@ -261,13 +287,15 @@ public sealed partial class SettingsDialog : ContentDialog
                 SyncSettingsDropdownLabels();
                 if (!_initializing)
                 {
-                    (Application.Current as App)?.ApplyLyricStyle(SelectedLyricFont, SelectedLyricColor, SelectedLyricScrollAnim, SelectedLyricActiveAnim);
+                    (Application.Current as App)?.ApplyLyricStyle(SelectedLyricFont, SelectedLyricColor, SelectedLyricScrollAnim, SelectedLyricActiveAnim, SelectedLyricLatinFont);
                     SaveConfig();
                 }
             }
 
             if (root.FindName("BtnDropLyricFont") is Button bFont && root.FindName("DropWrapLyricFont") is FrameworkElement wFont)
-                bFont.Click += (_, _) => OpenSettingsDropdown("font", wFont, LyricFontOptions, _lyricFontTag, tag => { _lyricFontTag = tag; NotifyLyricStyleChanged(); });
+                bFont.Click += (_, _) => OpenSettingsDropdown("font", wFont, LyricCjkFontOptions, _lyricFontTag, tag => { _lyricFontTag = tag; NotifyLyricStyleChanged(); });
+            if (root.FindName("BtnDropLyricFontLatin") is Button bFontLat && root.FindName("DropWrapLyricFontLatin") is FrameworkElement wFontLat)
+                bFontLat.Click += (_, _) => OpenSettingsDropdown("font_latin", wFontLat, LyricLatinFontOptions, _lyricLatinFontTag, tag => { _lyricLatinFontTag = tag; NotifyLyricStyleChanged(); });
             if (root.FindName("BtnDropLyricColor") is Button bCol && root.FindName("DropWrapLyricColor") is FrameworkElement wCol)
                 bCol.Click += (_, _) => OpenSettingsDropdown("color", wCol, LyricColorOptions, _lyricColorTag, tag => { _lyricColorTag = tag; NotifyLyricStyleChanged(); });
             if (root.FindName("BtnDropLyricScrollAnim") is Button bScr && root.FindName("DropWrapLyricScrollAnim") is FrameworkElement wScr)
@@ -1841,7 +1869,8 @@ public sealed partial class SettingsDialog : ContentDialog
 
     private void SyncSettingsDropdownLabels()
     {
-        if (_txtDropLyricFont != null) _txtDropLyricFont.Text = ResolveOptionLabel(LyricFontOptions, _lyricFontTag);
+        if (_txtDropLyricFont != null) _txtDropLyricFont.Text = ResolveOptionLabel(LyricCjkFontOptions, _lyricFontTag);
+        if (_txtDropLyricFontLatin != null) _txtDropLyricFontLatin.Text = ResolveOptionLabel(LyricLatinFontOptions, _lyricLatinFontTag);
         if (_txtDropLyricColor != null) _txtDropLyricColor.Text = ResolveOptionLabel(LyricColorOptions, _lyricColorTag);
         if (_txtDropLyricScrollAnim != null) _txtDropLyricScrollAnim.Text = ResolveOptionLabel(LyricScrollAnimOptions, _lyricScrollAnimTag);
         if (_txtDropLyricActiveAnim != null) _txtDropLyricActiveAnim.Text = ResolveOptionLabel(LyricActiveAnimOptions, _lyricActiveAnimTag);
@@ -1938,7 +1967,12 @@ public sealed partial class SettingsDialog : ContentDialog
             if (r.TryGetProperty("webdav_url", out var u) && WebDavUrlBox != null)
                 WebDavUrlBox.Text = u.GetString() ?? "";
             if (r.TryGetProperty("lyric_font", out var lf) && !string.IsNullOrWhiteSpace(lf.GetString())) _lyricFontTag = lf.GetString()!;
-            if (r.TryGetProperty("lyric_color", out var lc) && !string.IsNullOrWhiteSpace(lc.GetString())) _lyricColorTag = lc.GetString()!;
+            if (r.TryGetProperty("lyric_font_latin", out var lfl) && !string.IsNullOrWhiteSpace(lfl.GetString())) _lyricLatinFontTag = lfl.GetString()!;
+            if (r.TryGetProperty("lyric_color", out var lc) && !string.IsNullOrWhiteSpace(lc.GetString()))
+            {
+                string cTag = lc.GetString()!;
+                _lyricColorTag = cTag == "white" ? "auto" : cTag;
+            }
             if (r.TryGetProperty("lyric_scroll_anim", out var ls) && !string.IsNullOrWhiteSpace(ls.GetString())) _lyricScrollAnimTag = ls.GetString()!;
             if (r.TryGetProperty("lyric_active_anim", out var la) && !string.IsNullOrWhiteSpace(la.GetString())) _lyricActiveAnimTag = la.GetString()!;
 
@@ -1979,6 +2013,7 @@ public sealed partial class SettingsDialog : ContentDialog
             obj["island_glass_mode"] = "dxgi_refract";
             obj["convert_t2s"] = ConvertToSimplified;
             obj["lyric_font"] = SelectedLyricFont;
+            obj["lyric_font_latin"] = SelectedLyricLatinFont;
             obj["lyric_color"] = SelectedLyricColor;
             obj["lyric_scroll_anim"] = SelectedLyricScrollAnim;
             obj["lyric_active_anim"] = SelectedLyricActiveAnim;
@@ -2025,7 +2060,7 @@ public sealed partial class SettingsDialog : ContentDialog
         });
 
         (Application.Current as App)?.ApplyIslandGlassMode("dxgi_refract");
-        (Application.Current as App)?.ApplyLyricStyle(SelectedLyricFont, SelectedLyricColor, SelectedLyricScrollAnim, SelectedLyricActiveAnim);
+        (Application.Current as App)?.ApplyLyricStyle(SelectedLyricFont, SelectedLyricColor, SelectedLyricScrollAnim, SelectedLyricActiveAnim, SelectedLyricLatinFont);
     }
 
     private UpdateReleaseInfo? _discoveredUpdate;

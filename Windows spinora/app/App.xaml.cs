@@ -148,9 +148,9 @@ public partial class App : Application
         _islandWindow?.SetGlassMode(_islandGlassMode);
     }
 
-    public void ApplyLyricStyle(string fontFamily, string colorTheme, string scrollAnim, string activeAnim)
+    public void ApplyLyricStyle(string fontFamily, string colorTheme, string scrollAnim, string activeAnim, string latinFontFamily = "Segoe UI Variable Display")
     {
-        _mainWindow?.ApplyLyricStyle(fontFamily, colorTheme, scrollAnim, activeAnim);
+        _mainWindow?.ApplyLyricStyle(fontFamily, colorTheme, scrollAnim, activeAnim, latinFontFamily);
     }
 
     private async Task RunSelfVerifyIslandStressAsync(string outDir)

@@ -49,9 +49,13 @@ public sealed partial class LyricsViewControl : UserControl
     private double _responsiveScale = 1.0;
 
     private string _fontFamilyName = "Microsoft YaHei UI";
-    private string _colorTheme = "white";
+    private string _latinFontName = "Segoe UI Variable Display";
+    private string _colorTheme = "auto";
     private string _scrollAnimMode = "spring";
     private string _activeAnimMode = "pop";
+    private Grid? _contextOverlay;
+    private LiquidGlassControl? _contextCard;
+    private StackPanel? _contextItemsPanel;
     private bool _showTranslation = true;
     private bool _showPronunciation = true;
     private bool _pronEnglish;
@@ -80,6 +84,30 @@ public sealed partial class LyricsViewControl : UserControl
             LyricsViewport ??= root.FindName(nameof(LyricsViewport)) as Grid ?? root as Grid;
             LyricsSlotsStack ??= root.FindName(nameof(LyricsSlotsStack)) as StackPanel;
             EmptyLyricsText ??= root.FindName(nameof(EmptyLyricsText)) as TextBlock;
+            _contextOverlay = root.FindName("LyricsContextOverlay") as Grid;
+            _contextCard = root.FindName("LyricsContextCard") as LiquidGlassControl;
+            _contextItemsPanel = root.FindName("LyricsContextItemsPanel") as StackPanel;
+            if (_contextOverlay != null)
+            {
+                _contextOverlay.PointerPressed += (_, ev) =>
+                {
+                    if (_contextCard != null)
+                    {
+                        var pt = ev.GetCurrentPoint(_contextCard).Position;
+                        bool inside = pt.X >= 0 && pt.Y >= 0 && pt.X <= _contextCard.ActualWidth && pt.Y <= _contextCard.ActualHeight;
+                        if (!inside)
+                        {
+                            _contextOverlay.Visibility = Visibility.Collapsed;
+                            ev.Handled = true;
+                        }
+                    }
+                    else
+                    {
+                        _contextOverlay.Visibility = Visibility.Collapsed;
+                        ev.Handled = true;
+                    }
+                };
+            }
         }
 
         BuildFixedNineSlots();
@@ -322,14 +350,18 @@ public sealed partial class LyricsViewControl : UserControl
         return result;
     }
 
-    public void ApplyStyleOptions(string fontFamily, string colorTheme, string scrollAnim, string activeAnim)
+    private FontFamily BuildCompositeFontFamily()
+        => new($"{_latinFontName}, {_fontFamilyName}");
+
+    public void ApplyStyleOptions(string fontFamily, string colorTheme, string scrollAnim, string activeAnim, string latinFontFamily = "")
     {
         if (!string.IsNullOrWhiteSpace(fontFamily)) _fontFamilyName = fontFamily;
-        if (!string.IsNullOrWhiteSpace(colorTheme)) _colorTheme = colorTheme;
+        if (!string.IsNullOrWhiteSpace(latinFontFamily)) _latinFontName = latinFontFamily;
+        if (!string.IsNullOrWhiteSpace(colorTheme)) _colorTheme = colorTheme == "white" ? "auto" : colorTheme;
         if (!string.IsNullOrWhiteSpace(scrollAnim)) _scrollAnimMode = scrollAnim;
         if (!string.IsNullOrWhiteSpace(activeAnim)) _activeAnimMode = activeAnim;
 
-        var ff = new FontFamily(_fontFamilyName);
+        var ff = BuildCompositeFontFamily();
         foreach (var slot in _slots)
         {
             slot.Block.FontFamily = ff;
@@ -380,19 +412,23 @@ public sealed partial class LyricsViewControl : UserControl
     private Color ResolveActiveColor() => _colorTheme switch
     {
         "dynamic" => _isLightCover ? _adaptivePrimaryColor : _dynamicAccentColor,
-        "gold" => Color.FromArgb(255, 253, 230, 138),
-        "cyan" => Color.FromArgb(255, 186, 230, 253),
-        "sakura" => Color.FromArgb(255, 245, 208, 254),
-        "mint" => Color.FromArgb(255, 167, 243, 208),
+        "ink_black" => Color.FromArgb(255, 16, 18, 24),
+        "deep_navy" => Color.FromArgb(255, 30, 58, 138),
+        "wine_red" => Color.FromArgb(255, 136, 19, 55),
+        "forest_green" => Color.FromArgb(255, 20, 83, 45),
+        "royal_purple" => Color.FromArgb(255, 76, 29, 149),
+        "espresso" => Color.FromArgb(255, 69, 26, 3),
         _ => _isLightCover ? _adaptivePrimaryColor : Colors.White,
     };
 
     private Color ResolveInactiveColor() => _colorTheme switch
     {
-        "gold" => Color.FromArgb(230, 254, 243, 199),
-        "cyan" => Color.FromArgb(230, 224, 242, 254),
-        "sakura" => Color.FromArgb(230, 250, 232, 255),
-        "mint" => Color.FromArgb(230, 209, 250, 229),
+        "ink_black" => Color.FromArgb(215, 24, 28, 36),
+        "deep_navy" => Color.FromArgb(215, 30, 58, 138),
+        "wine_red" => Color.FromArgb(215, 136, 19, 55),
+        "forest_green" => Color.FromArgb(215, 20, 83, 45),
+        "royal_purple" => Color.FromArgb(215, 76, 29, 149),
+        "espresso" => Color.FromArgb(215, 69, 26, 3),
         _ => _isLightCover ? _adaptiveSecondaryColor : Color.FromArgb(235, 255, 255, 255),
     };
 
@@ -464,23 +500,28 @@ public sealed partial class LyricsViewControl : UserControl
 
     private void LyricsViewport_RightTapped(object sender, RightTappedRoutedEventArgs e)
     {
-        if (LyricsViewport == null) return;
+        if (LyricsViewport == null || _contextOverlay == null || _contextCard == null || _contextItemsPanel == null)
+            return;
 
-        var panel = new StackPanel
-        {
-            Spacing = 6,
-            MinWidth = 250,
-            Padding = new Thickness(4, 2, 4, 2),
-        };
+        _contextItemsPanel.Children.Clear();
+        Color ink = _isLightCover ? Color.FromArgb(245, 18, 22, 30) : Colors.White;
+        Color subInk = _isLightCover ? Color.FromArgb(190, 24, 28, 36) : Color.FromArgb(200, 255, 255, 255);
 
         ToggleSwitch MakeToggle(string header, bool initial, Action<bool> onChanged)
         {
             var ts = new ToggleSwitch
             {
-                Header = header,
+                Header = new TextBlock
+                {
+                    Text = header,
+                    FontSize = 12.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(ink),
+                },
                 IsOn = initial,
                 OnContent = "开",
                 OffContent = "关",
+                Foreground = new SolidColorBrush(subInk),
                 Margin = new Thickness(0, 0, 0, 2),
             };
             ts.Toggled += (_, _) => onChanged(ts.IsOn);
@@ -497,12 +538,12 @@ public sealed partial class LyricsViewControl : UserControl
             }
         }
 
-        panel.Children.Add(MakeToggle("显示翻译", _showTranslation, v => { _showTranslation = v; RefreshCurrentView(); }));
-        panel.Children.Add(MakeToggle("显示外语罗马音 / 发音", _showPronunciation, v => { _showPronunciation = v; RefreshCurrentView(); }));
-        panel.Children.Add(MakeToggle("英语音标", _pronEnglish, v => { _pronEnglish = v; RefreshCurrentView(); }));
-        panel.Children.Add(MakeToggle("中文拼音", _pronMandarin, v => { _pronMandarin = v; RefreshCurrentView(); }));
-        panel.Children.Add(MakeToggle("粤语拼音", _pronCantonese, v => { _pronCantonese = v; RefreshCurrentView(); }));
-        panel.Children.Add(MakeToggle("无译文时自动机翻补全", _autoMachineTranslate, v =>
+        _contextItemsPanel.Children.Add(MakeToggle("显示翻译", _showTranslation, v => { _showTranslation = v; RefreshCurrentView(); }));
+        _contextItemsPanel.Children.Add(MakeToggle("显示外语罗马音 / 发音", _showPronunciation, v => { _showPronunciation = v; RefreshCurrentView(); }));
+        _contextItemsPanel.Children.Add(MakeToggle("英语音标", _pronEnglish, v => { _pronEnglish = v; RefreshCurrentView(); }));
+        _contextItemsPanel.Children.Add(MakeToggle("中文拼音", _pronMandarin, v => { _pronMandarin = v; RefreshCurrentView(); }));
+        _contextItemsPanel.Children.Add(MakeToggle("粤语拼音", _pronCantonese, v => { _pronCantonese = v; RefreshCurrentView(); }));
+        _contextItemsPanel.Children.Add(MakeToggle("无译文时自动机翻补全", _autoMachineTranslate, v =>
         {
             _autoMachineTranslate = v;
             SaveDisplayOptionsToConfig();
@@ -512,24 +553,28 @@ public sealed partial class LyricsViewControl : UserControl
                 LoadForTrack(_lastTitle, _lastArtist, _lastConvertToSimplified, _lastAlbum, _lastDurationMs);
             }
         }));
-        panel.Children.Add(new TextBlock
+        _contextItemsPanel.Children.Add(new TextBlock
         {
             Text = "机翻存在误差，可能出现翻译错误",
             FontSize = 11.5,
-            Opacity = 0.72,
+            Foreground = new SolidColorBrush(subInk),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 2, 0, 0),
         });
 
-        var flyout = new Flyout
-        {
-            Content = panel,
-            Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
-        };
-        flyout.ShowAt(LyricsViewport, new FlyoutShowOptions
-        {
-            Position = e.GetPosition(LyricsViewport),
-        });
+        _contextOverlay.Visibility = Visibility.Visible;
+        _contextCard.UpdateLayout();
+
+        var pos = e.GetPosition(LyricsViewport);
+        double hostW = Math.Max(320, LyricsViewport.ActualWidth);
+        double hostH = Math.Max(320, LyricsViewport.ActualHeight);
+        double cardW = Math.Max(280, _contextCard.DesiredSize.Width > 20 ? _contextCard.DesiredSize.Width : 284);
+        double cardH = Math.Max(320, _contextCard.DesiredSize.Height > 20 ? _contextCard.DesiredSize.Height : 380);
+        double left = Math.Clamp(pos.X, 8, Math.Max(8, hostW - cardW - 12));
+        double top = Math.Clamp(pos.Y, 8, Math.Max(8, hostH - cardH - 12));
+        _contextCard.Margin = new Thickness(left, top, 0, 0);
+        _contextCard.NotifyContentChanged();
+        AtriumMotion.AnimatePopOpen(_contextCard, 0.2f, 0.0f);
         e.Handled = true;
     }
 
@@ -708,35 +753,58 @@ public sealed partial class LyricsViewControl : UserControl
 
     private void AnimateSlotTextSlide(LyricSlot slot, int stepDirection)
     {
-        if (stepDirection == 0 || string.IsNullOrEmpty(slot.Block.Text) || _scrollAnimMode == "snappy") return;
+        if (stepDirection == 0 || string.IsNullOrEmpty(slot.Block.Text)) return;
         try
         {
             var textVisual = ElementCompositionPreview.GetElementVisual(slot.Block);
             var comp = textVisual.Compositor;
-            float startY = stepDirection > 0 ? 14f : -14f;
-            if (_scrollAnimMode == "spring")
+            int dist = Math.Abs(slot.Offset);
+            float startY = stepDirection > 0 ? 18f : -18f;
+
+            if (_scrollAnimMode == "snappy")
+            {
+                var ease = comp.CreateCubicBezierEasingFunction(new Vector2(0.2f, 0.0f), new Vector2(0.0f, 1.0f));
+                var kf = comp.CreateScalarKeyFrameAnimation();
+                kf.Duration = TimeSpan.FromMilliseconds(150);
+                kf.InsertKeyFrame(0.0f, startY * 0.7f);
+                kf.InsertKeyFrame(1.0f, 0.0f, ease);
+                textVisual.StartAnimation("Offset.Y", kf);
+            }
+            else if (_scrollAnimMode == "spring")
             {
                 var spring = comp.CreateSpringScalarAnimation();
                 spring.InitialValue = startY;
                 spring.FinalValue = 0f;
-                spring.DampingRatio = 0.70f;
-                spring.Period = TimeSpan.FromMilliseconds(56);
+                spring.DampingRatio = 0.82f;
+                spring.Period = TimeSpan.FromMilliseconds(110);
                 textVisual.StartAnimation("Offset.Y", spring);
+            }
+            else if (_scrollAnimMode == "wave" || _scrollAnimMode == "cascade")
+            {
+                var ease = comp.CreateCubicBezierEasingFunction(new Vector2(0.22f, 1.0f), new Vector2(0.36f, 1.0f));
+                var kf = comp.CreateScalarKeyFrameAnimation();
+                kf.Duration = TimeSpan.FromMilliseconds(_scrollAnimMode == "cascade" ? 420 : 360);
+                kf.DelayTime = TimeSpan.FromMilliseconds(dist * (_scrollAnimMode == "cascade" ? 28 : 20));
+                kf.InsertKeyFrame(0.0f, startY * 1.15f);
+                kf.InsertKeyFrame(1.0f, 0.0f, ease);
+                textVisual.StartAnimation("Offset.Y", kf);
             }
             else if (_scrollAnimMode == "float")
             {
+                var ease = comp.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1.0f), new Vector2(0.30f, 1.0f));
                 var kf = comp.CreateScalarKeyFrameAnimation();
-                kf.Duration = TimeSpan.FromMilliseconds(420);
-                kf.InsertKeyFrame(0.0f, startY * 1.25f);
-                kf.InsertKeyFrame(1.0f, 0.0f);
+                kf.Duration = TimeSpan.FromMilliseconds(480);
+                kf.InsertKeyFrame(0.0f, startY * 1.30f);
+                kf.InsertKeyFrame(1.0f, 0.0f, ease);
                 textVisual.StartAnimation("Offset.Y", kf);
             }
-            else
+            else // "silk" & legacy "smooth"
             {
+                var ease = comp.CreateCubicBezierEasingFunction(new Vector2(0.22f, 1.0f), new Vector2(0.36f, 1.0f));
                 var kf = comp.CreateScalarKeyFrameAnimation();
-                kf.Duration = TimeSpan.FromMilliseconds(240);
+                kf.Duration = TimeSpan.FromMilliseconds(380);
                 kf.InsertKeyFrame(0.0f, startY);
-                kf.InsertKeyFrame(1.0f, 0.0f);
+                kf.InsertKeyFrame(1.0f, 0.0f, ease);
                 textVisual.StartAnimation("Offset.Y", kf);
             }
         }
@@ -886,41 +954,68 @@ public sealed partial class LyricsViewControl : UserControl
 
         AnimateSlotTextSlide(slot, stepDirection);
 
+        var smoothEase = compositor.CreateCubicBezierEasingFunction(new Vector2(0.22f, 1.0f), new Vector2(0.36f, 1.0f));
         if (dist == 0 && _activeAnimMode == "pop")
         {
             var scaleAnim = compositor.CreateSpringVector3Animation();
             scaleAnim.Target = "Scale";
-            scaleAnim.DampingRatio = 0.62f;
-            scaleAnim.Period = TimeSpan.FromMilliseconds(58);
+            scaleAnim.DampingRatio = 0.78f;
+            scaleAnim.Period = TimeSpan.FromMilliseconds(95);
             scaleAnim.FinalValue = new Vector3(targetScale, targetScale, 1.0f);
+            visual.StartAnimation("Scale", scaleAnim);
+        }
+        else if (dist == 0 && _activeAnimMode == "pulse" && hasText)
+        {
+            var scaleAnim = compositor.CreateVector3KeyFrameAnimation();
+            scaleAnim.Duration = TimeSpan.FromMilliseconds(460);
+            scaleAnim.InsertKeyFrame(0.0f, new Vector3(0.98f, 0.98f, 1.0f));
+            scaleAnim.InsertKeyFrame(0.45f, new Vector3(1.055f, 1.055f, 1.0f), smoothEase);
+            scaleAnim.InsertKeyFrame(1.0f, new Vector3(targetScale, targetScale, 1.0f), smoothEase);
+            visual.StartAnimation("Scale", scaleAnim);
+        }
+        else if (dist == 0 && _activeAnimMode == "focus" && hasText)
+        {
+            var scaleAnim = compositor.CreateVector3KeyFrameAnimation();
+            scaleAnim.Duration = TimeSpan.FromMilliseconds(340);
+            scaleAnim.InsertKeyFrame(0.0f, new Vector3(0.95f, 0.95f, 1.0f));
+            scaleAnim.InsertKeyFrame(1.0f, new Vector3(1.035f, 1.035f, 1.0f), smoothEase);
             visual.StartAnimation("Scale", scaleAnim);
         }
         else
         {
             var scaleAnim = compositor.CreateVector3KeyFrameAnimation();
-            scaleAnim.Duration = TimeSpan.FromMilliseconds(_activeAnimMode == "calm" ? 180 : 260);
-            scaleAnim.InsertKeyFrame(1.0f, new Vector3(targetScale, targetScale, 1.0f));
+            scaleAnim.Duration = TimeSpan.FromMilliseconds(_activeAnimMode == "calm" ? 240 : 320);
+            scaleAnim.InsertKeyFrame(1.0f, new Vector3(targetScale, targetScale, 1.0f), smoothEase);
             visual.StartAnimation("Scale", scaleAnim);
+        }
+
+        if (dist == 0 && _activeAnimMode == "sweep" && hasText)
+        {
+            var sweepSlide = compositor.CreateScalarKeyFrameAnimation();
+            sweepSlide.Duration = TimeSpan.FromMilliseconds(380);
+            sweepSlide.InsertKeyFrame(0.0f, -12.0f);
+            sweepSlide.InsertKeyFrame(1.0f, 0.0f, smoothEase);
+            visual.StartAnimation("Offset.X", sweepSlide);
         }
 
         var opacityAnim = compositor.CreateScalarKeyFrameAnimation();
         if (dist == 0 && _activeAnimMode == "glow" && hasText)
         {
             opacityAnim.Duration = TimeSpan.FromMilliseconds(520);
-            opacityAnim.InsertKeyFrame(0.0f, 0.72f);
-            opacityAnim.InsertKeyFrame(0.5f, 1.0f);
-            opacityAnim.InsertKeyFrame(1.0f, 0.96f);
+            opacityAnim.InsertKeyFrame(0.0f, 0.68f);
+            opacityAnim.InsertKeyFrame(0.5f, 1.0f, smoothEase);
+            opacityAnim.InsertKeyFrame(1.0f, 0.98f, smoothEase);
         }
         else if (dist == 0 && _activeAnimMode == "sweep" && hasText)
         {
-            opacityAnim.Duration = TimeSpan.FromMilliseconds(360);
-            opacityAnim.InsertKeyFrame(0.0f, 0.45f);
-            opacityAnim.InsertKeyFrame(1.0f, 1.0f);
+            opacityAnim.Duration = TimeSpan.FromMilliseconds(380);
+            opacityAnim.InsertKeyFrame(0.0f, 0.42f);
+            opacityAnim.InsertKeyFrame(1.0f, 1.0f, smoothEase);
         }
         else
         {
-            opacityAnim.Duration = TimeSpan.FromMilliseconds(220);
-            opacityAnim.InsertKeyFrame(1.0f, targetOpacity);
+            opacityAnim.Duration = TimeSpan.FromMilliseconds(280);
+            opacityAnim.InsertKeyFrame(1.0f, targetOpacity, smoothEase);
         }
         visual.StartAnimation("Opacity", opacityAnim);
     }
