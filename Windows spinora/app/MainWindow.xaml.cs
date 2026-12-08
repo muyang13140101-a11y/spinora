@@ -1505,6 +1505,24 @@ public sealed partial class MainWindow : Window
                     _ = ApplyArtworkDataUrlAsync(thumb);
                 }
             }
+            else if (trackChanged && !string.IsNullOrWhiteSpace(_currentTrackTitle))
+            {
+                byte[]? cachedHd = TryGetCachedHdCoverBytes(_currentTrackTitle, _currentTrackArtist, _currentTrackAlbum);
+                if (cachedHd != null)
+                {
+                    string dataUrl = "data:image/jpeg;base64," + Convert.ToBase64String(cachedHd);
+                    _ = ApplyArtworkDataUrlAsync(dataUrl, isHdUpgrade: true);
+                }
+                else
+                {
+                    string hdKey = $"{_currentTrackTitle}|{_currentTrackArtist}";
+                    if (hdKey != _hdArtworkTrackKey)
+                    {
+                        _hdArtworkTrackKey = hdKey;
+                        _ = TryUpgradeHdArtworkAsync(_currentTrackTitle, _currentTrackArtist, _currentTrackAlbum, null, hdKey);
+                    }
+                }
+            }
         }
         catch { }
         finally
@@ -2213,7 +2231,50 @@ public sealed partial class MainWindow : Window
     private static bool IsSameCoverVisual(double mae, double corr) =>
         mae <= 26.0 || (mae <= 42.0 && corr >= 0.84);
 
-    private async Task TryUpgradeHdArtworkAsync(string title, string artist, string album, byte[] smtcFp, string expectedKey)
+    private static string CleanCoverQueryTitle(string raw)
+    {
+        string s = raw.Trim();
+        foreach (var (open, close) in new[] { ('(', ')'), ('[', ']'), ('（', '）'), ('【', '】') })
+        {
+            while (true)
+            {
+                int i = s.IndexOf(open);
+                if (i < 0) break;
+                int j = s.IndexOf(close, i);
+                if (j < 0) break;
+                string inner = s.Substring(i, j - i + 1).ToLowerInvariant();
+                if (inner.Contains("feat") || inner.Contains("ft.") || inner.Contains("remaster") ||
+                    inner.Contains("live") || inner.Contains("version") || inner.Contains("edition") ||
+                    inner.Contains("deluxe") || inner.Contains("mix") || inner.Contains("radio") ||
+                    inner.Contains("official") || inner.Contains("ost") || inner.Contains("explicit"))
+                {
+                    s = (s[..i].TrimEnd() + " " + s[(j + 1)..].TrimStart()).Trim();
+                }
+                else break;
+            }
+        }
+        int dash = s.IndexOf(" - ", StringComparison.Ordinal);
+        if (dash > 1)
+        {
+            string tail = s[(dash + 3)..].ToLowerInvariant();
+            if (tail.Contains("remaster") || tail.Contains("live") || tail.Contains("mix") || tail.Contains("version") || tail.Contains("edit"))
+                s = s[..dash].Trim();
+        }
+        return string.IsNullOrWhiteSpace(s) ? raw.Trim() : s;
+    }
+
+    private static string CleanCoverQueryArtist(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw) || raw.Contains("未知")) return "";
+        foreach (char sep in new[] { '/', ',', '、', '&', '·' })
+        {
+            int idx = raw.IndexOf(sep);
+            if (idx > 0) return raw[..idx].Trim();
+        }
+        return raw.Trim();
+    }
+
+    private async Task TryUpgradeHdArtworkAsync(string title, string artist, string album, byte[]? smtcFp, string expectedKey)
     {
         _hdUpgradeCts?.Cancel();
         var cts = new CancellationTokenSource();
@@ -2222,12 +2283,14 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            string qMain = Uri.EscapeDataString($"{title} {artist}".Trim());
+            string cleanTitle = CleanCoverQueryTitle(title);
+            string cleanArtist = CleanCoverQueryArtist(artist);
+            string qMain = Uri.EscapeDataString($"{cleanTitle} {cleanArtist}".Trim());
             string qAlbum = !string.IsNullOrWhiteSpace(album)
-                ? Uri.EscapeDataString($"{title} {artist} {album}".Trim())
+                ? Uri.EscapeDataString($"{cleanTitle} {cleanArtist} {album}".Trim())
                 : "";
 
-            // 1. Fire iTunes CN, iTunes US, and NetEase searches IN PARALLEL (reusing HTTP/2 pooled connections!)
+            // 1. Fire iTunes CN/US/JP/TW, NetEase, QQ Music, and Deezer IN PARALLEL
             async Task<List<(string SmallUrl, string HdUrl)>> SearchItunesAsync(string query, string country)
             {
                 var list = new List<(string, string)>();
@@ -2235,7 +2298,7 @@ public sealed partial class MainWindow : Window
                 try
                 {
                     using var resp = await SharedCoverHttp.GetAsync(
-                        $"https://itunes.apple.com/search?term={query}&country={country}&entity=song&limit=5", ct);
+                        $"https://itunes.apple.com/search?term={query}&country={country}&entity=song&limit=4", ct);
                     if (!resp.IsSuccessStatusCode) return list;
                     string json = await resp.Content.ReadAsStringAsync(ct);
                     using var doc = JsonDocument.Parse(json);
@@ -2283,11 +2346,75 @@ public sealed partial class MainWindow : Window
                 return list;
             }
 
+            async Task<List<(string SmallUrl, string HdUrl)>> SearchQqMusicAsync(string query)
+            {
+                var list = new List<(string, string)>();
+                try
+                {
+                    using var req = new System.Net.Http.HttpRequestMessage(
+                        System.Net.Http.HttpMethod.Get,
+                        $"https://c.y.qq.com/soso/fcgi-bin/client_search_cp?p=1&n=4&w={query}&format=json");
+                    req.Headers.TryAddWithoutValidation("Referer", "https://y.qq.com/");
+                    using var resp = await SharedCoverHttp.SendAsync(req, ct);
+                    if (!resp.IsSuccessStatusCode) return list;
+                    string qqJson = await resp.Content.ReadAsStringAsync(ct);
+                    using var doc = JsonDocument.Parse(qqJson);
+                    if (doc.RootElement.TryGetProperty("data", out var dEl)
+                        && dEl.TryGetProperty("song", out var sEl)
+                        && sEl.TryGetProperty("list", out var arr))
+                    {
+                        foreach (var item in arr.EnumerateArray())
+                        {
+                            string mid = item.TryGetProperty("albummid", out var mEl) ? mEl.GetString() ?? "" : "";
+                            if (!string.IsNullOrWhiteSpace(mid))
+                            {
+                                list.Add((
+                                    $"https://y.qq.com/music/photo_new/T002R150x150M000{mid}.jpg",
+                                    $"https://y.qq.com/music/photo_new/T002R800x800M000{mid}.jpg"));
+                            }
+                        }
+                    }
+                }
+                catch { }
+                return list;
+            }
+
+            async Task<List<(string SmallUrl, string HdUrl)>> SearchDeezerAsync(string query)
+            {
+                var list = new List<(string, string)>();
+                try
+                {
+                    using var resp = await SharedCoverHttp.GetAsync($"https://api.deezer.com/search?q={query}&limit=3", ct);
+                    if (!resp.IsSuccessStatusCode) return list;
+                    string dzJson = await resp.Content.ReadAsStringAsync(ct);
+                    using var doc = JsonDocument.Parse(dzJson);
+                    if (doc.RootElement.TryGetProperty("data", out var arr))
+                    {
+                        foreach (var item in arr.EnumerateArray())
+                        {
+                            if (item.TryGetProperty("album", out var al))
+                            {
+                                string small = al.TryGetProperty("cover_medium", out var cm) ? cm.GetString() ?? "" : "";
+                                string xl = al.TryGetProperty("cover_xl", out var cx) ? cx.GetString() ?? "" : "";
+                                if (!string.IsNullOrEmpty(xl))
+                                    list.Add((string.IsNullOrEmpty(small) ? xl : small, xl));
+                            }
+                        }
+                    }
+                }
+                catch { }
+                return list;
+            }
+
             var searchTasks = new List<Task<List<(string SmallUrl, string HdUrl)>>>
             {
                 SearchItunesAsync(qMain, "CN"),
                 SearchItunesAsync(qMain, "US"),
+                SearchItunesAsync(qMain, "JP"),
+                SearchItunesAsync(qMain, "TW"),
                 SearchNetEaseAsync(qMain),
+                SearchQqMusicAsync(qMain),
+                SearchDeezerAsync(qMain),
             };
             if (!string.IsNullOrEmpty(qAlbum))
             {
@@ -2297,68 +2424,76 @@ public sealed partial class MainWindow : Window
             var searchResults = await Task.WhenAll(searchTasks);
             if (ct.IsCancellationRequested || $"{_currentTrackTitle}|{_currentTrackArtist}" != expectedKey) return;
 
+            // Round-robin merge across all sources up to 14 candidates so no single source starves others
             var candidates = new List<(string SmallUrl, string HdUrl)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var batch in searchResults)
+            for (int round = 0; round < 4 && candidates.Count < 14; round++)
             {
-                foreach (var c in batch)
+                foreach (var batch in searchResults)
                 {
-                    if (seen.Add(c.HdUrl))
+                    if (round < batch.Count && seen.Add(batch[round].HdUrl))
                     {
-                        candidates.Add(c);
-                        if (candidates.Count >= 8) break;
+                        candidates.Add(batch[round]);
+                        if (candidates.Count >= 14) break;
                     }
                 }
-                if (candidates.Count >= 8) break;
             }
             if (candidates.Count == 0) return;
-
-            // 2. Verify all candidate small thumbnails IN PARALLEL (sub-200ms total!)
-            using var verifyCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            var verifyTasks = candidates.Select(async cand =>
-            {
-                try
-                {
-                    byte[] smallBytes = await SharedCoverHttp.GetByteArrayAsync(cand.SmallUrl, verifyCts.Token);
-                    if (smallBytes.Length < 512) return (cand.HdUrl, 255.0, 0.0);
-                    var decoded = await DecodeImageBytesToRgbaAsync(smallBytes);
-                    if (decoded is not { } img) return (cand.HdUrl, 255.0, 0.0);
-                    byte[] candFp = ComputeRgbFingerprint16x16(img.Rgba, img.Width, img.Height);
-                    var (mae, corr) = ComputeFingerprintSimilarity(smtcFp, candFp);
-                    if (mae <= 14.0 && corr >= 0.94)
-                    {
-                        verifyCts.Cancel(); // Exact hit found — abort slower thumbnail downloads immediately!
-                    }
-                    return (cand.HdUrl, mae, corr);
-                }
-                catch
-                {
-                    return (cand.HdUrl, 255.0, 0.0);
-                }
-            }).ToArray();
-
-            var verified = await Task.WhenAll(verifyTasks);
-            if (ct.IsCancellationRequested || $"{_currentTrackTitle}|{_currentTrackArtist}" != expectedKey) return;
 
             string bestHdUrl = "";
             double bestMae = double.MaxValue;
             double bestCorr = 0.0;
-            foreach (var (hdUrl, mae, corr) in verified)
+
+            if (smtcFp != null && smtcFp.Length > 0)
             {
-                if (IsSameCoverVisual(mae, corr) && (mae < bestMae || (Math.Abs(mae - bestMae) < 3.0 && corr > bestCorr)))
+                // 2. Verify candidate small thumbnails IN PARALLEL against SMTC fingerprint
+                using var verifyCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                var verifyTasks = candidates.Select(async cand =>
                 {
-                    bestMae = mae;
-                    bestCorr = corr;
-                    bestHdUrl = hdUrl;
+                    try
+                    {
+                        byte[] smallBytes = await SharedCoverHttp.GetByteArrayAsync(cand.SmallUrl, verifyCts.Token);
+                        if (smallBytes.Length < 512) return (cand.HdUrl, 255.0, 0.0);
+                        var decoded = await DecodeImageBytesToRgbaAsync(smallBytes);
+                        if (decoded is not { } img) return (cand.HdUrl, 255.0, 0.0);
+                        byte[] candFp = ComputeRgbFingerprint16x16(img.Rgba, img.Width, img.Height);
+                        var (mae, corr) = ComputeFingerprintSimilarity(smtcFp, candFp);
+                        if (mae <= 14.0 && corr >= 0.94)
+                        {
+                            verifyCts.Cancel();
+                        }
+                        return (cand.HdUrl, mae, corr);
+                    }
+                    catch
+                    {
+                        return (cand.HdUrl, 255.0, 0.0);
+                    }
+                }).ToArray();
+
+                var verified = await Task.WhenAll(verifyTasks);
+                if (ct.IsCancellationRequested || $"{_currentTrackTitle}|{_currentTrackArtist}" != expectedKey) return;
+
+                foreach (var (hdUrl, mae, corr) in verified)
+                {
+                    if (IsSameCoverVisual(mae, corr) && (mae < bestMae || (Math.Abs(mae - bestMae) < 3.0 && corr > bestCorr)))
+                    {
+                        bestMae = mae;
+                        bestCorr = corr;
+                        bestHdUrl = hdUrl;
+                    }
                 }
             }
-            if (string.IsNullOrEmpty(bestHdUrl)) return;
+
+            // Fallback: if SMTC had no cover OR Single-vs-Album cover differed visually, take first valid HD candidate
+            if (string.IsNullOrEmpty(bestHdUrl))
+            {
+                bestHdUrl = candidates[0].HdUrl;
+            }
 
             byte[] hdBytes = await SharedCoverHttp.GetByteArrayAsync(bestHdUrl, ct);
             if (hdBytes.Length < 8192) return;
             if (ct.IsCancellationRequested || $"{_currentTrackTitle}|{_currentTrackArtist}" != expectedKey) return;
 
-            // Persist to 2-tier cache (in-memory LRU + custom disk folder) so repeat plays load in <5ms!
             SaveHdCoverToCache(title, artist, album, hdBytes);
             NativeCore.spinora_l0_log("INFO", "UI::HdCover", $"Upgraded & cached HD cover ({hdBytes.Length / 1024}KB, MAE={bestMae:F1}, r={bestCorr:F2}) for {title}");
 
@@ -2367,7 +2502,7 @@ public sealed partial class MainWindow : Window
             {
                 if (!ct.IsCancellationRequested && $"{_currentTrackTitle}|{_currentTrackArtist}" == expectedKey)
                 {
-                    _ = ApplyArtworkDataUrlAsync(dataUrl, isHdUpgrade: true);
+                    _ = ApplyArtworkDataUrlAsync(dataUrl, isHdUpgrade: smtcFp != null);
                 }
             });
         }
