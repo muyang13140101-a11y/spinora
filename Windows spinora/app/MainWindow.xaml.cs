@@ -1376,6 +1376,10 @@ public sealed partial class MainWindow : Window
             if (trackChanged)
             {
                 _trackChangedTick = nowTick;
+                // IMMEDIATELY cancel & clear previous song's dynamic video cover so it NEVER lingers on the next track!
+                _motionVideoCts?.Cancel();
+                _motionVideoTrackKey = "";
+                HideMotionVideoOverlay();
                 // Spotify Crossfade / Automix guard: when Spotify switches track metadata early during a crossfade,
                 // TimelineProperties often still carries the previous track's tail position for 0.5-2.5s.
                 bool staleCrossfadeTail = posMs > 12_000 &&
@@ -2474,9 +2478,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private bool _motionVideoAllowedToRender;
+
     private void RenderNextMotionVideoFrame(Windows.Media.Playback.MediaPlayer mp)
     {
-        if (_currentCarrierMode != 4 || mp != _motionVideoPlayer || _dynamicCoverVideoHost == null || _dynamicCoverVideoImage == null)
+        if (!_motionVideoAllowedToRender || _currentCarrierMode != 4 || mp != _motionVideoPlayer || _dynamicCoverVideoHost == null || _dynamicCoverVideoImage == null)
         {
             return;
         }
@@ -2814,6 +2820,7 @@ public sealed partial class MainWindow : Window
 
     private void HideMotionVideoOverlay()
     {
+        _motionVideoAllowedToRender = false;
         _motionVideoActive = false;
         _motionVideoRevealed = false;
         _motionVideoBlackSkipCount = 0;
@@ -2825,15 +2832,28 @@ public sealed partial class MainWindow : Window
             _dynamicCoverVideoHost.Opacity = 0;
             _dynamicCoverVideoHost.Visibility = Visibility.Collapsed;
         }
+        if (_dynamicCoverVideoImage != null)
+        {
+            _dynamicCoverVideoImage.Source = null;
+        }
         if (_dynamicCoverVideoSeamOverlay != null)
         {
             _dynamicCoverVideoSeamOverlay.Visibility = Visibility.Collapsed;
+            _dynamicCoverVideoSeamOverlay.Source = null;
+        }
+        if (_motionVideoPlayer != null)
+        {
+            try
+            {
+                _motionVideoPlayer.Pause();
+                _motionVideoPlayer.Source = null;
+            }
+            catch { }
         }
         unsafe
         {
             NativeCore.spinora_glass_upload_motion_video_bgra(null, 0, 0, 0f, 1f, 0f);
         }
-        PauseMotionVideoForPowerSave();
     }
 
     private void UpdateMotionVideoViewportLayout(double winW, double winH, double squareSide)
@@ -2982,6 +3002,7 @@ public sealed partial class MainWindow : Window
                 if (ct.IsCancellationRequested || _currentCarrierMode != 4) return;
                 _motionVideoRevealed = false;
                 _motionVideoBlackSkipCount = 0;
+                _motionVideoAllowedToRender = true;
                 Volatile.Write(ref _lastMotionVideoFrameTick, Stopwatch.GetTimestamp());
                 var mp = EnsureMotionVideoPlayer();
                 var oldSrc = _motionVideoSource;
@@ -3466,17 +3487,26 @@ public sealed partial class MainWindow : Window
             RenderStageFrame(0.016f);
         }
 
-        if (CarrierButtonsPanel != null)
+        RefreshCarrierButtonStyles();
+    }
+
+    private void RefreshCarrierButtonStyles()
+    {
+        if (CarrierButtonsPanel == null) return;
+        var activeBrush = new SolidColorBrush(Color.FromArgb(255, 11, 15, 24));      // Crisp bold-black (#0B0F18)
+        var inactiveBrush = new SolidColorBrush(Color.FromArgb(236, 255, 255, 255)); // Clean crisp white (#ECFFFFFF)
+
+        foreach (var child in CarrierButtonsPanel.Children)
         {
-            foreach (var child in CarrierButtonsPanel.Children)
+            if (child is Button b)
             {
-                if (child is Button b)
-                {
-                    bool active = uint.TryParse(b.Tag?.ToString(), out uint bMode) && bMode == mode;
-                    b.Foreground = new SolidColorBrush(active ? _currentPalette.AdaptiveTextPrimary : _currentPalette.AdaptiveTextSecondary);
-                    b.FontWeight = active ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal;
-                    b.Opacity = active ? 1.0 : 0.72;
-                }
+                bool active = uint.TryParse(b.Tag?.ToString(), out uint bMode) && bMode == _currentCarrierMode;
+                b.FontFamily = new FontFamily("Segoe UI Variable Display, Microsoft YaHei UI");
+                b.Foreground = active ? activeBrush : inactiveBrush;
+                b.FontWeight = active ? Microsoft.UI.Text.FontWeights.Black : Microsoft.UI.Text.FontWeights.Medium;
+                b.FontSize = active ? 13.5 : 12.5;
+                b.Opacity = active ? 1.0 : 0.88;
+                b.CharacterSpacing = active ? 25 : 10;
             }
         }
     }
@@ -3917,6 +3947,8 @@ public sealed partial class MainWindow : Window
         {
             TitleBarGrid.RequestedTheme = targetTheme;
             ApplyAdaptiveForegroundTree(TitleBarGrid, primaryBrush, secondaryBrush);
+            // Keep top-bar mode switcher's bold-black active distinction intact after theme refresh!
+            RefreshCarrierButtonStyles();
         }
         if (_windowControlsPanel is FrameworkElement wcp)
         {
@@ -4702,6 +4734,10 @@ public sealed partial class MainWindow : Window
             {
                 SpringHelper.AnimateScale(fe, 1.0f, 0.60f, 42, new System.Numerics.Vector3((float)(fe.ActualWidth * 0.5), (float)(fe.ActualHeight * 0.5), 0f));
             }
+            // Immediately clear previous song's dynamic video cover before skipping
+            _motionVideoCts?.Cancel();
+            _motionVideoTrackKey = "";
+            HideMotionVideoOverlay();
             string? pref = string.IsNullOrEmpty(_preferredApp) ? null : _preferredApp;
             await Task.Run(() => NativeCore.ConsumeUtf8(NativeCore.spinora_l1_smtc_query_json("prev", pref)));
             await Task.Delay(320);
@@ -4723,6 +4759,10 @@ public sealed partial class MainWindow : Window
             {
                 SpringHelper.AnimateScale(fe, 1.0f, 0.60f, 42, new System.Numerics.Vector3((float)(fe.ActualWidth * 0.5), (float)(fe.ActualHeight * 0.5), 0f));
             }
+            // Immediately clear previous song's dynamic video cover before skipping
+            _motionVideoCts?.Cancel();
+            _motionVideoTrackKey = "";
+            HideMotionVideoOverlay();
             string? pref = string.IsNullOrEmpty(_preferredApp) ? null : _preferredApp;
             await Task.Run(() => NativeCore.ConsumeUtf8(NativeCore.spinora_l1_smtc_query_json("next", pref)));
             await Task.Delay(320);

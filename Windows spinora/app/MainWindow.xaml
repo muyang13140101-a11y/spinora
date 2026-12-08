@@ -255,15 +255,15 @@
                     <TextBlock x:Name="BrandText" Text="AuraDisc" FontSize="14" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <!-- 5-Carrier Mode Switcher (Clean Typography, Zero Capsule) -->
-                <local:LiquidGlassControl x:Name="CarrierFullPill" GlassCornerRadius="17" BlurAmount="2.0" RefThickness="22" TintOpacity="0.08" Padding="6,3">
+                <!-- 5-Carrier Mode Switcher (High-Clarity Display Typography + Bold-Black Active Distinction) -->
+                <local:LiquidGlassControl x:Name="CarrierFullPill" EnableAdaptiveInk="False" GlassCornerRadius="17" BlurAmount="2.0" RefThickness="22" TintOpacity="0.10" Padding="7,3">
                     <StackPanel x:Name="CarrierButtonsPanel" Orientation="Horizontal" Spacing="2">
-                        <Button x:Name="BtnCarrier0" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="CD" Tag="0" Height="28" Padding="9,0" Foreground="White" FontSize="12" FontWeight="Bold"/>
-                        <Button x:Name="BtnCarrier2" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="留声机" Tag="2" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
-                        <Button x:Name="BtnCarrier1" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="黑胶" Tag="1" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
-                        <Button x:Name="BtnCarrier3" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="磁带" Tag="3" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
-                        <Button x:Name="BtnCarrier4" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="动态封面" Tag="4" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
-                        <Button x:Name="BtnCarrier5" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="MV" Tag="5" Height="28" Padding="9,0" Foreground="#B8FFFFFF" FontSize="12"/>
+                        <Button x:Name="BtnCarrier0" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="CD" Tag="0" Height="28" Padding="9,0" FontFamily="Segoe UI Variable Display, Microsoft YaHei UI" Foreground="#FF0B0F18" FontSize="13.5" FontWeight="Black"/>
+                        <Button x:Name="BtnCarrier2" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="留声机" Tag="2" Height="28" Padding="9,0" FontFamily="Segoe UI Variable Display, Microsoft YaHei UI" Foreground="#E8FFFFFF" FontSize="12.5" FontWeight="Medium"/>
+                        <Button x:Name="BtnCarrier1" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="黑胶" Tag="1" Height="28" Padding="9,0" FontFamily="Segoe UI Variable Display, Microsoft YaHei UI" Foreground="#E8FFFFFF" FontSize="12.5" FontWeight="Medium"/>
+                        <Button x:Name="BtnCarrier3" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="磁带" Tag="3" Height="28" Padding="9,0" FontFamily="Segoe UI Variable Display, Microsoft YaHei UI" Foreground="#E8FFFFFF" FontSize="12.5" FontWeight="Medium"/>
+                        <Button x:Name="BtnCarrier4" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="动态封面" Tag="4" Height="28" Padding="9,0" FontFamily="Segoe UI Variable Display, Microsoft YaHei UI" Foreground="#E8FFFFFF" FontSize="12.5" FontWeight="Medium"/>
+                        <Button x:Name="BtnCarrier5" Style="{StaticResource SpinoraTopBarGlassItemStyle}" Content="MV" Tag="5" Height="28" Padding="9,0" FontFamily="Segoe UI Variable Display, Microsoft YaHei UI" Foreground="#E8FFFFFF" FontSize="12.5" FontWeight="Medium"/>
                     </StackPanel>
                 </local:LiquidGlassControl>
 
