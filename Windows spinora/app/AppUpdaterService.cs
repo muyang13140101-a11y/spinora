@@ -1,10 +1,13 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Net;
 using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace SpinoraNative;
 
@@ -42,8 +45,11 @@ public static class AppUpdaterService
     public const string RepoName = "spinora";
     public const string ReleasesPageUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases";
     private const string ReleasesApiUrl = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=10";
+    private const string ReleasesAtomUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases.atom";
 
     private static readonly HttpClient Http = CreateHttpClient();
+    private static string? _lastReleasesETag;
+    private static UpdateReleaseInfo? _lastApiReleaseSnapshot;
 
     public static UpdateReleaseInfo? CachedLatestRelease { get; private set; }
     public static string? ReadyToInstallFilePath { get; private set; }
@@ -97,12 +103,51 @@ public static class AppUpdaterService
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(18));
 
-        using var req = new HttpRequestMessage(HttpMethod.Get, ReleasesApiUrl);
-        using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
-        resp.EnsureSuccessStatusCode();
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, ReleasesApiUrl);
+            if (!string.IsNullOrEmpty(_lastReleasesETag))
+            {
+                req.Headers.TryAddWithoutValidation("If-None-Match", _lastReleasesETag);
+            }
+            using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
 
-        await using var stream = await resp.Content.ReadAsStreamAsync(cts.Token);
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cts.Token);
+            if (resp.StatusCode == HttpStatusCode.NotModified && _lastApiReleaseSnapshot != null)
+            {
+                return _lastApiReleaseSnapshot;
+            }
+
+            if (resp.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
+            {
+                return await CheckForUpdatesViaAtomAsync(current, allowPre, cts.Token);
+            }
+
+            resp.EnsureSuccessStatusCode();
+            if (resp.Headers.ETag != null)
+            {
+                _lastReleasesETag = resp.Headers.ETag.Tag;
+            }
+
+            await using var stream = await resp.Content.ReadAsStreamAsync(cts.Token);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cts.Token);
+            var parsed = await ParseReleasesJsonAsync(doc, current, allowPre, cts.Token);
+            _lastApiReleaseSnapshot = parsed;
+            return parsed;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // Fallback to zero-rate-limit GitHub Releases Atom feed
+            return await CheckForUpdatesViaAtomAsync(current, allowPre, cts.Token);
+        }
+    }
+
+    private static async Task<UpdateReleaseInfo> ParseReleasesJsonAsync(
+        JsonDocument doc, string current, bool allowPre, CancellationToken ct)
+    {
 
         JsonElement? bestRelease = null;
         string bestVersion = current;
@@ -186,7 +231,7 @@ public static class AppUpdaterService
         string expectedSha = "";
         if (hasUpdate && !string.IsNullOrWhiteSpace(shaSumsUrl) && !string.IsNullOrWhiteSpace(selectedName))
         {
-            expectedSha = await FetchExpectedSha256Async(shaSumsUrl, selectedName, cts.Token);
+            expectedSha = await FetchExpectedSha256Async(shaSumsUrl, selectedName, ct);
         }
 
         var info = new UpdateReleaseInfo(
@@ -211,6 +256,123 @@ public static class AppUpdaterService
         }
 
         return info;
+    }
+
+    private static async Task<UpdateReleaseInfo> CheckForUpdatesViaAtomAsync(string current, bool allowPre, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, ReleasesAtomUrl);
+        req.Headers.Accept.Clear();
+        req.Headers.Accept.ParseAdd("application/atom+xml, application/xml, text/xml");
+        using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        resp.EnsureSuccessStatusCode();
+
+        string xmlText = await resp.Content.ReadAsStringAsync(ct);
+        var xdoc = XDocument.Parse(xmlText);
+        XNamespace atom = "http://www.w3.org/2005/Atom";
+
+        string bestTag = "";
+        string bestVer = current;
+        string bestNotes = "";
+        string bestHtmlUrl = ReleasesPageUrl;
+        string bestUpdated = "";
+        bool bestIsPre = false;
+
+        foreach (var entry in xdoc.Descendants(atom + "entry"))
+        {
+            string href = entry.Element(atom + "link")?.Attribute("href")?.Value ?? "";
+            string id = entry.Element(atom + "id")?.Value ?? "";
+            string rawTag = "";
+            int tagPos = href.LastIndexOf("/tag/", StringComparison.OrdinalIgnoreCase);
+            if (tagPos >= 0) rawTag = href[(tagPos + 5)..].Trim();
+            else
+            {
+                int slash = id.LastIndexOf('/');
+                if (slash >= 0) rawTag = id[(slash + 1)..].Trim();
+            }
+
+            string ver = NormalizeVersion(rawTag);
+            if (string.IsNullOrWhiteSpace(ver)) continue;
+            bool isPre = ver.Contains('-');
+            if (isPre && !allowPre) continue;
+
+            if (string.IsNullOrEmpty(bestTag) || CompareSemVer(ver, bestVer) > 0)
+            {
+                bestTag = rawTag;
+                bestVer = ver;
+                bestIsPre = isPre;
+                bestHtmlUrl = string.IsNullOrWhiteSpace(href) ? ReleasesPageUrl : href;
+                bestUpdated = entry.Element(atom + "updated")?.Value ?? "";
+                string htmlBody = entry.Element(atom + "content")?.Value ?? "";
+                bestNotes = HtmlToReadableMarkdown(htmlBody);
+            }
+        }
+
+        if (string.IsNullOrEmpty(bestTag))
+        {
+            return new UpdateReleaseInfo(current, current, $"v{current}", false, false, "", ReleasesPageUrl, "", "", 0, "", !IsInstalledMode, "");
+        }
+
+        string zipName = "SpinoraNative_Win64.zip";
+        string zipUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases/download/{bestTag}/{zipName}";
+        string shaSumsUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases/download/{bestTag}/SHA256SUMS.txt";
+
+        long assetSize = 0;
+        bool assetReady = false;
+        if (CompareSemVer(bestVer, current) > 0)
+        {
+            foreach (string probeUrl in BuildDownloadCandidates(zipUrl))
+            {
+                try
+                {
+                    using var headReq = new HttpRequestMessage(HttpMethod.Head, probeUrl);
+                    using var headResp = await Http.SendAsync(headReq, HttpCompletionOption.ResponseHeadersRead, ct);
+                    if (headResp.IsSuccessStatusCode)
+                    {
+                        assetReady = true;
+                        assetSize = headResp.Content.Headers.ContentLength ?? 0;
+                        break;
+                    }
+                }
+                catch { }
+            }
+        }
+
+        string expectedSha = assetReady ? await FetchExpectedSha256Async(shaSumsUrl, zipName, ct) : "";
+        bool hasUpdate = CompareSemVer(bestVer, current) > 0 && assetReady;
+
+        var info = new UpdateReleaseInfo(
+            current,
+            bestVer,
+            bestTag,
+            hasUpdate,
+            bestIsPre,
+            bestNotes,
+            bestHtmlUrl,
+            assetReady ? zipName : "",
+            assetReady ? zipUrl : "",
+            assetSize,
+            expectedSha,
+            true,
+            bestUpdated);
+
+        if (hasUpdate)
+        {
+            CachedLatestRelease = info;
+            UpdateAvailable?.Invoke(info);
+        }
+
+        return info;
+    }
+
+    private static string HtmlToReadableMarkdown(string html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return "";
+        string text = Regex.Replace(html, @"<h[1-3][^>]*>(.*?)</h[1-3]>", "\n### $1\n", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        text = Regex.Replace(text, @"<li[^>]*>(.*?)</li>", "\n- $1", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        text = Regex.Replace(text, @"<strong[^>]*>(.*?)</strong>", "**$1**", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        text = Regex.Replace(text, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase);
+        text = Regex.Replace(text, @"<[^>]+>", "");
+        return WebUtility.HtmlDecode(text).Trim();
     }
 
     private static async Task<string> FetchExpectedSha256Async(string shaSumsUrl, string assetName, CancellationToken ct)
