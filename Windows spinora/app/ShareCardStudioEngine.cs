@@ -36,6 +36,32 @@ public enum ShareSurfaceFinish
     CottonRag300g = 1,
     SilverHalide35mm = 2,
     LinenBookcloth = 3,
+    BrushedMetal = 4,
+    WashiFiber = 5,
+    KraftPaper = 6,
+    FrostedAcrylic = 7,
+    VelvetMatte = 8,
+    NewsprintHalftone = 9,
+    LaserHologram = 10,
+    VintageParchment = 11,
+}
+
+public sealed class ThemeParams
+{
+    public int ColorExtractMode { get; set; } = 0; // 0=封面主色, 1=提亮柔光, 2=深沉暗调, 3=暖调复古, 4=极简黑白
+    public int BgTone { get; set; } = 1;           // 0=浅色纸感, 1=均衡适中, 2=深色氛围
+    public int DecorRichness { get; set; } = 1;    // 0=极简纯净, 1=均衡标准, 2=丰富装帧
+    public int MotionFeel { get; set; } = 0;       // 0=标准流畅, 1=轻微呼吸, 2=静态锁定
+    public int CornerStyle { get; set; } = 1;      // 0=锐利直角, 1=柔和圆角, 2=苹果大圆角
+
+    public ThemeParams Clone() => new()
+    {
+        ColorExtractMode = ColorExtractMode,
+        BgTone = BgTone,
+        DecorRichness = DecorRichness,
+        MotionFeel = MotionFeel,
+        CornerStyle = CornerStyle,
+    };
 }
 
 public sealed class LyricCardRenderOptions
@@ -45,6 +71,7 @@ public sealed class LyricCardRenderOptions
     public string Album { get; set; } = "";
     public List<string> LyricLines { get; set; } = new();
     public int ThemeIndex { get; set; }
+    public ThemeParams ThemeParams { get; set; } = new();
     public int FxIndex { get; set; }
     public OpticalFxParams FxParams { get; set; } = new();
     public int AlignIndex { get; set; }
@@ -425,28 +452,48 @@ public static class ShareCardStudioEngine
 {
     public static readonly (string Label, string Series, string Sub)[] LyricThemes =
     {
-        ("01 · 实况画境", "流媒体光学", "Apple Music 动态视窗与主副字阶"),
-        ("02 · 液态棱镜", "流媒体光学", "全幅动态原画与光学折射玻璃铭牌"),
-        ("03 · 双联画廊", "流媒体光学", "非对称左图右文画廊留白与进度尺"),
-        ("04 · 苏黎世网格", "瑞士平面刊物", "1968 国际主义十字网格与档案微字"),
-        ("05 · 独立画报", "瑞士平面刊物", "偏置构图、竖排时间码与序号诗行"),
-        ("06 · 潘通档案卡", "瑞士平面刊物", "打样裁切标与五格专辑实采色卡条"),
-        ("07 · 日版黑胶侧标", "实体唱片装帧", "厚纸封套 + OBI 侧标带 + 双锥高光黑胶"),
-        ("08 · 千禧珠宝盒", "实体唱片装帧", "透明亚克力 CD 竖脊折光与内页歌词本"),
-        ("09 · 暗房接触印相", "实体唱片装帧", "哈苏 120 胶片齿孔框与棉纸显影窗"),
-        ("10 · 唱片行热敏票", "实体唱片装帧", "锯齿收据、网点封面与曲目明细条码"),
-        ("11 · 孔版错位画报", "实体唱片装帧", "双专色大豆油墨网点与微错位丝网印"),
-        ("12 · 烫金亚麻函套", "实体唱片装帧", "织物亚麻礼盒与双道香槟金压凹细框"),
+        ("实况流光幕", "流媒体光学", "Apple Music 动态视窗与流光柔焦衬底"),
+        ("液态玻璃牌", "流媒体光学", "全幅原画与自适应行数的液态玻璃铭牌"),
+        ("双联画廊框", "流媒体光学", "非对称左图右文画廊留白与进度尺"),
+        ("苏黎世网格", "瑞士平面刊物", "1968 国际主义十字网格与档案微字"),
+        ("独立刊物页", "瑞士平面刊物", "偏置构图、竖排时间码与序号诗行"),
+        ("潘通色卡单", "瑞士平面刊物", "打样裁切标与五格专辑实采色卡条"),
+        ("日版唱片碟", "实体唱片装帧", "厚纸封套 + OBI 侧标带 + 旋转融色流光 CD"),
+        ("千禧珠宝盒", "实体唱片装帧", "透明亚克力 CD 竖脊折光与内页歌词本"),
+        ("暗房接触片", "实体唱片装帧", "哈苏 120 胶片齿孔框与棉纸显影窗"),
+        ("唱片行小票", "实体唱片装帧", "锯齿收据、网点封面与曲目明细条码"),
+        ("孔版印刷画", "实体唱片装帧", "双专色大豆油墨网点与微错位丝网印"),
+        ("烫金亚麻盒", "实体唱片装帧", "织物亚麻礼盒与双道香槟金压凹细框"),
+        ("牛皮纸信封", "实体纸品手作", "邮政航空印戳、蜡封圆章与手写信笺框"),
+        ("复古拍立得", "实体纸品手作", "宽白边相纸框、手写角标与微斜胶带"),
+        ("老式磁带壳", "复古音像载体", "双卷轴卡带窗口、A/B 面标贴与刻度窗"),
+        ("老电影胶卷", "复古音像载体", "35mm 连续齿孔银幕画幅与暖色片基"),
+        ("博物馆展签", "画廊与典藏", "美术馆极简白墙、作品铭牌与策展批注"),
+        ("手账贴纸本", "实体纸品手作", "点阵手账页、和纸胶带与虚线剪贴框"),
+        ("霓虹灯牌夜", "都市光影", "暗夜街景双色霓虹外发光描边灯箱"),
+        ("典藏明信片", "实体纸品手作", "圆角邮票框、分栏虚线与纪念邮戳"),
+        ("文艺书签卡", "画廊与典藏", "修长书签构图、顶部系绳孔与衬线诗行"),
+        ("黑胶试听台", "实体唱片装帧", "深胡桃木纹台面、试听机唱臂与旋转 CD"),
+        ("数字终端屏", "复古音像载体", "CRT 扫描线荧光绿终端与等宽时间码"),
+        ("水彩晕染笺", "画廊与典藏", "柔和封面水彩扩散底纹与宣纸留白框"),
     };
 
     public static readonly (string Label, string Sub)[] OpticalFxSpecs = PremiumVisualFxEngine.FxSpecs;
 
     public static readonly (string Label, string Sub)[] SurfaceSpecs =
     {
-        ("丝滑光学原画", "通透无损数码光泽"),
-        ("300g 纯棉艺术纸", "冷压长绒棉纸微纤维触感"),
-        ("35mm 暗房银盐", "经典单色卤化银胶片颗粒"),
-        ("黑胶亚麻封套", "细密十字书衣织纹与岁月压痕"),
+        ("丝滑光学镜面", "抗反射镀膜高光与无损数码光泽"),
+        ("纯棉水彩艺术纸", "300g 冷压长绒棉纤维与柔边纸云"),
+        ("暗房银盐颗粒", "35mm 卤化银有机团簇与暗角压边"),
+        ("黑胶亚麻织纹", "6px 经纬交织书衣布纹与压痕"),
+        ("拉丝钛金属板", "横向微米级拉丝金属质感与冷调高光"),
+        ("和纸宣纸纤维", "长纤维桑皮丝缕与温润东方宣纸感"),
+        ("牛皮纸档案袋", "暖赭再生牛皮纸斑点与复古邮袋质感"),
+        ("磨砂亚克力板", "高透微磨砂颗粒与边缘光学亮边"),
+        ("天鹅绒深哑光", "丝绒吸光暗调与中心柔和微光晕"),
+        ("复古报纸网点", "经典油墨印刷网点矩阵与微黄报刊感"),
+        ("镭射炫彩箔膜", "斜向彩虹干涉全息反光箔膜"),
+        ("羊皮纸手稿卷", "古典暖褐斑驳羊皮纸与焦糖做旧边框"),
     };
 
     public static readonly (string Label, string Sub)[] SongCardStyles =
@@ -460,9 +507,7 @@ public static class ShareCardStudioEngine
     };
 
     private static CanvasDevice? _grainDevice;
-    private static CanvasBitmap? _cottonGrainTile;
-    private static CanvasBitmap? _halideGrainTile;
-    private static CanvasBitmap? _linenGrainTile;
+    private static readonly CanvasBitmap?[] _surfaceTiles = new CanvasBitmap?[12];
 
     public static Color[] ExtractCuratedSwatches(byte[]? rgbaOrEncoded, AlbumColorPalette fallbackPal)
     {
@@ -544,34 +589,47 @@ public static class ShareCardStudioEngine
 
     private static void EnsureGrainTiles(CanvasDevice device)
     {
-        if (_grainDevice == device && _cottonGrainTile != null && _halideGrainTile != null && _linenGrainTile != null)
+        if (_grainDevice == device && _surfaceTiles[1] != null)
             return;
 
-        _cottonGrainTile?.Dispose();
-        _halideGrainTile?.Dispose();
-        _linenGrainTile?.Dispose();
+        for (int t = 0; t < _surfaceTiles.Length; t++)
+        {
+            _surfaceTiles[t]?.Dispose();
+            _surfaceTiles[t] = null;
+        }
         _grainDevice = device;
 
         const int sz = 512;
+        var rng = new Random(196805);
         byte[] cotton = new byte[sz * sz * 4];
         byte[] halide = new byte[sz * sz * 4];
         byte[] linen = new byte[sz * sz * 4];
-        var rng = new Random(196805);
+        byte[] metal = new byte[sz * sz * 4];
+        byte[] washi = new byte[sz * sz * 4];
+        byte[] kraft = new byte[sz * sz * 4];
+        byte[] frost = new byte[sz * sz * 4];
+        byte[] news = new byte[sz * sz * 4];
+        byte[] parch = new byte[sz * sz * 4];
 
-        // Precompute smooth multi-frequency value noise for organic paper cloud & halide clumping
         double[] cloud = new double[sz * sz];
+        double[] rowStreak = new double[sz];
         for (int y = 0; y < sz; y++)
         {
+            rowStreak[y] = (rng.NextDouble() - 0.5) * 2.0;
             for (int x = 0; x < sz; x++)
             {
                 double nx = x * (2.0 * Math.PI / sz);
                 double ny = y * (2.0 * Math.PI / sz);
-                double v =
+                cloud[y * sz + x] =
                     Math.Sin(nx * 6.0 + Math.Cos(ny * 4.0) * 1.4) * 0.45 +
                     Math.Cos(ny * 11.0 + Math.Sin(nx * 7.0) * 1.1) * 0.35 +
                     Math.Sin((nx + ny) * 19.0) * 0.20;
-                cloud[y * sz + x] = v;
             }
+        }
+
+        static void Put(byte[] b, int idx, byte bl, byte gr, byte rd, byte al)
+        {
+            b[idx] = bl; b[idx + 1] = gr; b[idx + 2] = rd; b[idx + 3] = al;
         }
 
         for (int y = 0; y < sz; y++)
@@ -581,65 +639,64 @@ public static class ShareCardStudioEngine
                 int i = (y * sz + x) * 4;
                 double cWave = cloud[y * sz + x];
 
-                // 1. 300g Cold-Pressed Cotton Rag: warm cream fiber peaks + natural cellulose pits
-                int fiber = (int)(cWave * 14.0 + (rng.Next(0, 21) - 10));
-                if (fiber >= 0)
-                {
-                    // Warm cotton highlight (BGRA)
-                    cotton[i] = 244; cotton[i + 1] = 250; cotton[i + 2] = 255;
-                    cotton[i + 3] = (byte)Math.Clamp(fiber, 0, 26);
-                }
-                else
-                {
-                    // Warm paper shadow pit
-                    cotton[i] = 28; cotton[i + 1] = 32; cotton[i + 2] = 38;
-                    cotton[i + 3] = (byte)Math.Clamp(-fiber, 0, 24);
-                }
+                // 1. CottonRag300g
+                int fiber = (int)(cWave * 16.0 + rng.Next(-11, 12));
+                if (fiber >= 0) Put(cotton, i, 244, 250, 255, (byte)Math.Clamp(fiber, 0, 28));
+                else Put(cotton, i, 28, 32, 38, (byte)Math.Clamp(-fiber, 0, 26));
 
-                // 2. 35mm Silver Halide Film: clumped Gaussian-like organic grain with subtle selenium split-tone
-                int clump = (int)(cWave * 8.0) + rng.Next(-16, 17) + rng.Next(-14, 15);
-                if (clump >= 0)
-                {
-                    halide[i] = 245; halide[i + 1] = 248; halide[i + 2] = 252;
-                    halide[i + 3] = (byte)Math.Clamp(clump, 0, 34);
-                }
-                else
-                {
-                    halide[i] = 24; halide[i + 1] = 20; halide[i + 2] = 18;
-                    halide[i + 3] = (byte)Math.Clamp(-clump, 0, 32);
-                }
+                // 2. SilverHalide35mm
+                int clump = (int)(cWave * 10.0) + rng.Next(-18, 19) + rng.Next(-15, 16);
+                if (clump >= 0) Put(halide, i, 245, 248, 252, (byte)Math.Clamp(clump, 0, 38));
+                else Put(halide, i, 22, 18, 16, (byte)Math.Clamp(-clump, 0, 36));
 
-                // 3. Vinyl Linen Bookcloth: true interlaced over/under warp & weft weave (period = 6px)
-                int wx = x % 6;
-                int wy = y % 6;
+                // 3. LinenBookcloth (6px interlaced weave)
+                int wx = x % 6, wy = y % 6;
                 bool warpOver = ((x / 6 + y / 6) & 1) == 0;
-                double warpProfile = Math.Sin(wx * Math.PI / 5.0); // 0..1..0 thread dome
-                double weftProfile = Math.Sin(wy * Math.PI / 5.0);
-                double threadShade = warpOver
-                    ? (warpProfile * 18.0 - (1.0 - weftProfile) * 7.0)
-                    : (weftProfile * 16.0 - (1.0 - warpProfile) * 8.0);
-                int lDelta = (int)(threadShade + cWave * 5.0 + rng.Next(-4, 5));
-                if (lDelta >= 0)
-                {
-                    linen[i] = 238; linen[i + 1] = 244; linen[i + 2] = 250;
-                    linen[i + 3] = (byte)Math.Clamp(lDelta, 0, 28);
-                }
-                else
-                {
-                    linen[i] = 14; linen[i + 1] = 16; linen[i + 2] = 20;
-                    linen[i + 3] = (byte)Math.Clamp(-lDelta, 0, 26);
-                }
+                double wp = Math.Sin(wx * Math.PI / 5.0), wf = Math.Sin(wy * Math.PI / 5.0);
+                int lDelta = (int)((warpOver ? (wp * 20.0 - (1.0 - wf) * 8.0) : (wf * 18.0 - (1.0 - wp) * 9.0)) + cWave * 5.0 + rng.Next(-4, 5));
+                if (lDelta >= 0) Put(linen, i, 238, 244, 250, (byte)Math.Clamp(lDelta, 0, 32));
+                else Put(linen, i, 14, 16, 20, (byte)Math.Clamp(-lDelta, 0, 30));
+
+                // 4. BrushedMetal (horizontal fine brushed lines)
+                int mDelta = (int)(rowStreak[y] * 18.0 + Math.Sin(x * 0.04 + y * 0.9) * 8.0 + rng.Next(-4, 5));
+                if (mDelta >= 0) Put(metal, i, 245, 242, 238, (byte)Math.Clamp(mDelta, 0, 34));
+                else Put(metal, i, 20, 22, 26, (byte)Math.Clamp(-mDelta, 0, 30));
+
+                // 5. WashiFiber (diagonal long silk strands)
+                double strand = Math.Sin((x * 0.14 + y * 0.27) + Math.Sin(y * 0.06) * 3.0);
+                int wDelta = strand > 0.84 ? 32 : (int)(cWave * 10.0 + rng.Next(-6, 7));
+                if (wDelta >= 0) Put(washi, i, 240, 250, 255, (byte)Math.Clamp(wDelta, 0, 34));
+                else Put(washi, i, 42, 48, 56, (byte)Math.Clamp(-wDelta, 0, 22));
+
+                // 6. KraftPaper (warm ochre tint + dark speckles)
+                bool speck = rng.Next(0, 95) == 0;
+                if (speck) Put(kraft, i, 25, 38, 56, 48);
+                else Put(kraft, i, 118, 152, 186, (byte)Math.Clamp(22 + (int)(cWave * 10.0) + rng.Next(0, 10), 10, 38));
+
+                // 7. FrostedAcrylic (crisp fine frost sand)
+                int fDelta = rng.Next(-22, 23);
+                if (fDelta >= 0) Put(frost, i, 255, 252, 248, (byte)Math.Clamp(fDelta, 0, 28));
+                else Put(frost, i, 210, 220, 230, (byte)Math.Clamp(-fDelta, 0, 22));
+
+                // 9. NewsprintHalftone (4px halftone dots)
+                int dx = (x % 6) - 3, dy = (y % 6) - 3;
+                bool dot = (dx * dx + dy * dy) <= 2;
+                Put(news, i, 24, 28, 32, (byte)(dot ? 26 : 8));
+
+                // 11. VintageParchment (warm amber mottling)
+                int pA = (int)Math.Clamp(24 + cWave * 18.0 + rng.Next(-8, 9), 8, 44);
+                Put(parch, i, 110, 158, 208, (byte)pA);
             }
         }
 
-        PremultiplyInPlace(cotton);
-        PremultiplyInPlace(halide);
-        PremultiplyInPlace(linen);
-
+        byte[][] all = { cotton, halide, linen, metal, washi, kraft, frost, news, parch };
+        int[] slots = { 1, 2, 3, 4, 5, 6, 7, 9, 11 };
         var fmt = Windows.Graphics.DirectX.DirectXPixelFormat.B8G8R8A8UIntNormalized;
-        _cottonGrainTile = CanvasBitmap.CreateFromBytes(device, cotton, sz, sz, fmt, 96f, CanvasAlphaMode.Premultiplied);
-        _halideGrainTile = CanvasBitmap.CreateFromBytes(device, halide, sz, sz, fmt, 96f, CanvasAlphaMode.Premultiplied);
-        _linenGrainTile = CanvasBitmap.CreateFromBytes(device, linen, sz, sz, fmt, 96f, CanvasAlphaMode.Premultiplied);
+        for (int k = 0; k < all.Length; k++)
+        {
+            PremultiplyInPlace(all[k]);
+            _surfaceTiles[slots[k]] = CanvasBitmap.CreateFromBytes(device, all[k], sz, sz, fmt, 96f, CanvasAlphaMode.Premultiplied);
+        }
     }
 
     private static void PremultiplyInPlace(byte[] buf)
@@ -724,43 +781,47 @@ public static class ShareCardStudioEngine
             bool tall = outH >= outW * 1.12f;
             bool wide = outW >= outH * 1.25f;
 
-            switch (Math.Clamp(opt.ThemeIndex, 0, 11))
+            int themeIdx = Math.Clamp(opt.ThemeIndex, 0, 23);
+            switch (themeIdx)
             {
-                case 0: // 01 · 实况画境 (Live Canvas)
+                case 0: // 实况流光幕 (Live Canvas)
                     lyricBox = DrawTheme01LiveCanvas(device, ds, outW, outH, omega, activeArt, artBounds, usingLiveVideo, opt, inkPrimary, inkMuted, tall, wide);
                     break;
-                case 1: // 02 · 液态棱镜 (Atrium Optic)
+                case 1: // 液态玻璃牌 (Atrium Optic)
                     lyricBox = DrawTheme02AtriumOptic(device, ds, outW, outH, omega, activeArt, artBounds, usingLiveVideo, opt, ref inkPrimary, ref inkMuted, tall, wide);
                     break;
-                case 2: // 03 · 双联画廊 (Split Diptych)
+                case 2: // 双联画廊框 (Split Diptych)
                     lyricBox = DrawTheme03SplitDiptych(device, ds, outW, outH, omega, activeArt, artBounds, usingLiveVideo, opt, inkPrimary, inkMuted, ruleCol, swatches, tall, wide);
                     break;
-                case 3: // 04 · 苏黎世网格 (Swiss 1968)
+                case 3: // 苏黎世网格 (Swiss 1968)
                     lyricBox = DrawTheme04Swiss1968(device, ds, outW, outH, omega, activeArt, artBounds, usingLiveVideo, opt, inkPrimary, inkMuted, ruleCol, swatches, tall, wide);
                     break;
-                case 4: // 05 · 独立画报 (Editorial Monograph)
+                case 4: // 独立刊物页 (Editorial Monograph)
                     lyricBox = DrawTheme05EditorialMonograph(device, ds, outW, outH, omega, activeArt, artBounds, usingLiveVideo, opt, inkPrimary, inkMuted, ruleCol, tall, wide);
                     break;
-                case 5: // 06 · 潘通档案卡 (Palette Archive)
+                case 5: // 潘通色卡单 (Palette Archive)
                     lyricBox = DrawTheme06PaletteArchive(device, ds, outW, outH, omega, activeArt, artBounds, usingLiveVideo, opt, inkPrimary, inkMuted, ruleCol, swatches, tall, wide);
                     break;
-                case 6: // 07 · 日版黑胶侧标 (Tokyo OBI)
+                case 6: // 日版唱片碟 (Tokyo OBI + Melted CD)
                     lyricBox = DrawTheme07TokyoObi(device, ds, outW, outH, phase, omega, activeArt, artBounds, staticCover, usingLiveVideo, opt, ref inkPrimary, ref inkMuted, swatches, tall, wide);
                     break;
-                case 7: // 08 · 千禧珠宝盒 (Y2K Jewel Case)
+                case 7: // 千禧珠宝盒 (Y2K Jewel Case)
                     lyricBox = DrawTheme08JewelCase(device, ds, outW, outH, omega, activeArt, artBounds, usingLiveVideo, opt, ref inkPrimary, ref inkMuted, swatches, tall, wide);
                     break;
-                case 8: // 09 · 暗房接触印相 (Darkroom 120)
+                case 8: // 暗房接触片 (Darkroom 120)
                     lyricBox = DrawTheme09Darkroom120(device, ds, outW, outH, omega, activeArt, artBounds, usingLiveVideo, opt, ref inkPrimary, ref inkMuted, tall, wide);
                     break;
-                case 9: // 10 · 唱片行热敏票 (Record Receipt)
+                case 9: // 唱片行小票 (Record Receipt)
                     lyricBox = DrawTheme10RecordReceipt(device, ds, outW, outH, omega, activeArt, artBounds, opt, ref inkPrimary, ref inkMuted, tall, wide);
                     break;
-                case 10: // 11 · 孔版错位画报 (Risograph Print)
+                case 10: // 孔版印刷画 (Risograph Print)
                     lyricBox = DrawTheme11Risograph(device, ds, outW, outH, omega, activeArt, artBounds, opt, ref inkPrimary, ref inkMuted, swatches, tall, wide);
                     break;
-                case 11: // 12 · 烫金亚麻函套 (Linen & Foil)
+                case 11: // 烫金亚麻盒 (Linen & Foil)
                     lyricBox = DrawTheme12LinenFoil(device, ds, outW, outH, omega, activeArt, artBounds, usingLiveVideo, opt, ref inkPrimary, ref inkMuted, tall, wide);
+                    break;
+                default: // 12..23 扩展高定主题
+                    lyricBox = ExtendedThemesEngine.DrawExtendedTheme(themeIdx, device, ds, outW, outH, phase, omega, activeArt, artBounds, usingLiveVideo, opt, ref inkPrimary, ref inkMuted, swatches, tall, wide);
                     break;
             }
 
@@ -1330,10 +1391,14 @@ public static class ShareCardStudioEngine
             ds.FillRectangle(0, 0, outW, outH, Color.FromArgb(46, 6, 8, 14));
         }
 
+        int lineCnt = Math.Max(1, opt.LyricLines.Count);
+        double tallH = Math.Clamp(0.24 + lineCnt * 0.056, 0.30, 0.62);
+        double sqH = Math.Clamp(0.28 + lineCnt * 0.062, 0.34, 0.66);
+        double wideH = Math.Clamp(0.42 + lineCnt * 0.068, 0.48, 0.84);
         Rect glassRect = wide
-            ? new Rect(outW * 0.44, outH * 0.10, outW * 0.50, outH * 0.80)
-            : (tall ? new Rect(outW * 0.065, outH * 0.44, outW * 0.87, outH * 0.49)
-                    : new Rect(outW * 0.075, outH * 0.36, outW * 0.85, outH * 0.56));
+            ? new Rect(outW * 0.44, (outH - outH * wideH) * 0.5, outW * 0.50, outH * wideH)
+            : (tall ? new Rect(outW * 0.065, outH - outH * tallH - outH * 0.065, outW * 0.87, outH * tallH)
+                    : new Rect(outW * 0.075, outH - outH * sqH - outH * 0.075, outW * 0.85, outH * sqH));
 
         DrawRefractiveGlassPlaque(device, ds, glassRect, art, artRect, outW, outH, minS * 0.038f);
 
@@ -1569,7 +1634,7 @@ public static class ShareCardStudioEngine
             float sx = pad;
             float sy = (outH - sleeveSz) * 0.5f;
             float discR = sleeveSz * 0.47f;
-            DrawAnisotropicVinylDisc(device, ds, new Vector2(sx + sleeveSz * 0.86f, sy + sleeveSz * 0.5f), discR, vinylAngle, staticCover, swatches[1]);
+            ExtendedThemesEngine.DrawMeltedCoverCdDisc(device, ds, new Vector2(sx + sleeveSz * 0.86f, sy + sleeveSz * 0.5f), discR, vinylAngle, art ?? staticCover, artRect, swatches[1]);
             DrawRecordSleeveWithTokyoObi(device, ds, new Rect(sx, sy, sleeveSz, sleeveSz), art, artRect, omega, isLive, opt.Title, opt.Artist, swatches[1]);
 
             float rx = sx + sleeveSz + discR * 0.86f + pad * 0.55f;
@@ -1583,7 +1648,7 @@ public static class ShareCardStudioEngine
             float sx = pad;
             float sy = pad * 1.05f;
             float discR = maxSleeve * 0.47f;
-            DrawAnisotropicVinylDisc(device, ds, new Vector2(sx + maxSleeve * 0.88f, sy + maxSleeve * 0.5f), discR, vinylAngle, staticCover, swatches[1]);
+            ExtendedThemesEngine.DrawMeltedCoverCdDisc(device, ds, new Vector2(sx + maxSleeve * 0.88f, sy + maxSleeve * 0.5f), discR, vinylAngle, art ?? staticCover, artRect, swatches[1]);
             DrawRecordSleeveWithTokyoObi(device, ds, new Rect(sx, sy, maxSleeve, maxSleeve), art, artRect, omega, isLive, opt.Title, opt.Artist, swatches[1]);
 
             float lyTop = sy + maxSleeve + pad * 0.58f;
@@ -1884,7 +1949,7 @@ public static class ShareCardStudioEngine
         float sx = pad;
         float sy = pad * 1.25f;
         float discR = sleeveSz * 0.47f;
-        DrawAnisotropicVinylDisc(device, ds, new Vector2(sx + sleeveSz * 0.88f, sy + sleeveSz * 0.5f), discR, vinylAngle, staticCover, swatches[1]);
+        ExtendedThemesEngine.DrawMeltedCoverCdDisc(device, ds, new Vector2(sx + sleeveSz * 0.88f, sy + sleeveSz * 0.5f), discR, vinylAngle, art ?? staticCover, artRect, swatches[1]);
         DrawRecordSleeveWithTokyoObi(device, ds, new Rect(sx, sy, sleeveSz, sleeveSz), art, artRect, omega, isLive, opt.Title, opt.Artist, swatches[1]);
 
         DrawMonoText(ds, $"FIRST PRESSING ARCHIVE  ·  {(isLive ? "LIVE MOTION SLEEVE" : "LOSSLESS EDITION")}", new Rect(pad, pad * 0.52f, outW - pad * 2, minS * 0.032f), muted, minS * 0.016f);
@@ -2716,34 +2781,61 @@ public static class ShareCardStudioEngine
         float minSide = Math.Min(outW, outH);
         float texScale = Math.Clamp(minSide / 1080f, 0.72f, 2.4f);
 
-        // 1. PureOptical: subtle anti-reflective studio glass sheen + delicate edge rim
-        if (finish == ShareSurfaceFinish.PureOptical)
+        // Special optical / foil / velvet overlays
+        if (finish == ShareSurfaceFinish.PureOptical || finish == ShareSurfaceFinish.FrostedAcrylic)
         {
-            using (var sheen = new CanvasLinearGradientBrush(device, new[]
+            using var sheen = new CanvasLinearGradientBrush(device, new[]
             {
-                new CanvasGradientStop(0.0f, Color.FromArgb(20, 255, 255, 255)),
-                new CanvasGradientStop(0.32f, Color.FromArgb(7, 255, 255, 255)),
-                new CanvasGradientStop(0.58f, Color.FromArgb(0, 255, 255, 255)),
-                new CanvasGradientStop(1.0f, Color.FromArgb(10, 220, 235, 255)),
+                new CanvasGradientStop(0.0f, Color.FromArgb(finish == ShareSurfaceFinish.FrostedAcrylic ? (byte)32 : (byte)22, 255, 255, 255)),
+                new CanvasGradientStop(0.32f, Color.FromArgb(8, 255, 255, 255)),
+                new CanvasGradientStop(0.62f, Color.FromArgb(0, 255, 255, 255)),
+                new CanvasGradientStop(1.0f, Color.FromArgb(14, 215, 235, 255)),
             })
             {
                 StartPoint = new Vector2(0, 0),
-                EndPoint = new Vector2(outW * 0.85f, outH * 0.85f),
+                EndPoint = new Vector2(outW * 0.88f, outH * 0.88f),
+            };
+            ds.FillRectangle(0, 0, outW, outH, sheen);
+            if (finish == ShareSurfaceFinish.PureOptical && !animateHalide) return;
+        }
+        else if (finish == ShareSurfaceFinish.LaserHologram)
+        {
+            float shift = (float)(Math.Sin(phase * Math.PI * 2.0) * outW * 0.14);
+            using var holo = new CanvasLinearGradientBrush(device, new[]
+            {
+                new CanvasGradientStop(0.0f, Color.FromArgb(0, 255, 140, 220)),
+                new CanvasGradientStop(0.25f, Color.FromArgb(24, 120, 240, 255)),
+                new CanvasGradientStop(0.50f, Color.FromArgb(26, 255, 235, 140)),
+                new CanvasGradientStop(0.75f, Color.FromArgb(24, 195, 130, 255)),
+                new CanvasGradientStop(1.0f, Color.FromArgb(0, 120, 240, 255)),
             })
             {
-                ds.FillRectangle(0, 0, outW, outH, sheen);
-            }
-
-            if (!animateHalide) return;
+                StartPoint = new Vector2(-outW * 0.2f + shift, 0),
+                EndPoint = new Vector2(outW * 1.1f + shift, outH),
+            };
+            ds.FillRectangle(0, 0, outW, outH, holo);
+            return;
+        }
+        else if (finish == ShareSurfaceFinish.VelvetMatte)
+        {
+            using var velvet = new CanvasRadialGradientBrush(device, new[]
+            {
+                new CanvasGradientStop(0.0f, Color.FromArgb(0, 0, 0, 0)),
+                new CanvasGradientStop(0.68f, Color.FromArgb(28, 8, 8, 12)),
+                new CanvasGradientStop(1.0f, Color.FromArgb(72, 4, 4, 8)),
+            })
+            {
+                Center = new Vector2(outW * 0.5f, outH * 0.45f),
+                RadiusX = outW * 0.7f,
+                RadiusY = outH * 0.7f,
+            };
+            ds.FillRectangle(0, 0, outW, outH, velvet);
+            return;
         }
 
-        CanvasBitmap? tile = finish switch
-        {
-            ShareSurfaceFinish.CottonRag300g => _cottonGrainTile,
-            ShareSurfaceFinish.SilverHalide35mm => _halideGrainTile,
-            ShareSurfaceFinish.LinenBookcloth => _linenGrainTile,
-            _ => animateHalide ? _halideGrainTile : null,
-        };
+        int slotIdx = (int)finish;
+        CanvasBitmap? tile = (slotIdx >= 0 && slotIdx < _surfaceTiles.Length) ? _surfaceTiles[slotIdx] : null;
+        if (tile == null && animateHalide) tile = _surfaceTiles[2];
         if (tile == null) return;
 
         float ox = 0f, oy = 0f;
@@ -2760,23 +2852,24 @@ public static class ShareCardStudioEngine
             ExtendY = CanvasEdgeBehavior.Wrap,
             Interpolation = CanvasImageInterpolation.Linear,
             Transform = Matrix3x2.CreateScale(texScale) * Matrix3x2.CreateTranslation(ox, oy),
-            Opacity = finish == ShareSurfaceFinish.PureOptical ? 0.35f : 0.92f,
+            Opacity = finish == ShareSurfaceFinish.PureOptical ? 0.35f : 0.94f,
         };
         ds.FillRectangle(0, 0, outW, outH, brush);
 
-        // 2. Tactile edge depth vignette tailored per physical material
-        if (finish is ShareSurfaceFinish.CottonRag300g or ShareSurfaceFinish.SilverHalide35mm or ShareSurfaceFinish.LinenBookcloth)
+        if (finish is ShareSurfaceFinish.CottonRag300g or ShareSurfaceFinish.SilverHalide35mm or ShareSurfaceFinish.LinenBookcloth or ShareSurfaceFinish.KraftPaper or ShareSurfaceFinish.VintageParchment)
         {
             byte edgeAlpha = finish switch
             {
+                ShareSurfaceFinish.VintageParchment => (byte)48,
                 ShareSurfaceFinish.SilverHalide35mm => (byte)42,
+                ShareSurfaceFinish.KraftPaper => (byte)36,
                 ShareSurfaceFinish.LinenBookcloth => (byte)34,
                 _ => (byte)20,
             };
             using var vig = new CanvasRadialGradientBrush(device, new[]
             {
                 new CanvasGradientStop(0.58f, Color.FromArgb(0, 0, 0, 0)),
-                new CanvasGradientStop(1.0f, Color.FromArgb(edgeAlpha, 12, 10, 8)),
+                new CanvasGradientStop(1.0f, Color.FromArgb(edgeAlpha, 16, 12, 8)),
             })
             {
                 Center = new Vector2(outW * 0.5f, outH * 0.5f),
@@ -2791,7 +2884,7 @@ public static class ShareCardStudioEngine
     // MICRO-TYPOGRAPHY & VECTOR GRAPHIC HELPERS
     // =========================================================================
 
-    private static void DrawFramedArtwork(
+    internal static void DrawFramedArtwork(
         CanvasDevice device, CanvasDrawingSession ds, ICanvasImage? art, Rect? artRect,
         Rect dst, float radius, double omega, bool isLive, byte shadowAlpha)
     {
@@ -2827,7 +2920,7 @@ public static class ShareCardStudioEngine
         ds.DrawRoundedRectangle(dst, radius, radius, Color.FromArgb(46, 255, 255, 255), 1f);
     }
 
-    private static void DrawUniformToFill(CanvasDrawingSession ds, ICanvasImage img, Rect src, Rect dst, float opacity, float zoomBoost = 0f)
+    internal static void DrawUniformToFill(CanvasDrawingSession ds, ICanvasImage img, Rect src, Rect dst, float opacity, float zoomBoost = 0f)
     {
         if (src.Width <= 1 || src.Height <= 1 || dst.Width <= 1 || dst.Height <= 1) return;
         double scale = Math.Max(dst.Width / src.Width, dst.Height / src.Height) * (1.0 + zoomBoost);
@@ -2838,7 +2931,7 @@ public static class ShareCardStudioEngine
         ds.DrawImage(img, new Rect(dx, dy, dw, dh), src, opacity, CanvasImageInterpolation.HighQualityCubic);
     }
 
-    private static void DrawMinimalTrackMasthead(
+    internal static void DrawMinimalTrackMasthead(
         CanvasDevice device, CanvasDrawingSession ds, Rect box, CanvasBitmap? staticThumb,
         LyricCardRenderOptions opt, Color ink, Color muted, bool isLive)
     {
@@ -2958,7 +3051,7 @@ public static class ShareCardStudioEngine
         ds.Transform = prev;
     }
 
-    private static void DrawMonoText(CanvasDrawingSession ds, string text, Rect box, Color col, float fontSize, bool bold = false, bool center = false)
+    internal static void DrawMonoText(CanvasDrawingSession ds, string text, Rect box, Color col, float fontSize, bool bold = false, bool center = false)
     {
         using var fmt = new CanvasTextFormat
         {
@@ -2987,8 +3080,8 @@ public static class ShareCardStudioEngine
                 0 when wide => new Rect(0, 0, outW * 0.50, outH),
                 2 when wide => new Rect(pad, (outH - Math.Min(outH - pad * 2f, outW * 0.44f)) * 0.5f, Math.Min(outH - pad * 2f, outW * 0.44f), Math.Min(outH - pad * 2f, outW * 0.44f)),
                 2 => new Rect((outW - Math.Min(outW - pad * 2f, outH * 0.44f)) * 0.5f, pad, Math.Min(outW - pad * 2f, outH * 0.44f), Math.Min(outW - pad * 2f, outH * 0.44f)),
-                3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 when wide => new Rect(pad, pad, outW * 0.42, outH - pad * 2),
-                3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 => new Rect(pad, pad, outW - pad * 2, tall ? outH * 0.42 : outH * 0.46),
+                (>= 3 and <= 10) or (>= 12 and <= 23) when wide => new Rect(pad, pad, outW * 0.42, outH - pad * 2),
+                (>= 3 and <= 10) or (>= 12 and <= 23) => new Rect(pad, pad, outW - pad * 2, tall ? outH * 0.42 : outH * 0.46),
                 _ => null,
             };
         }
@@ -2999,54 +3092,49 @@ public static class ShareCardStudioEngine
         };
     }
 
-    public static void ShowFxSubPageFlyout(
-        Microsoft.UI.Xaml.FrameworkElement anchor,
+    public static bool HasFxSubPage(int fxIndex) => fxIndex > 0 && fxIndex < OpticalFxSpecs.Length;
+
+    public static void PopulateFxSubPagePanel(
+        Microsoft.UI.Xaml.Controls.StackPanel panel,
         int fxIndex,
         OpticalFxParams fxParams,
         Action onChanged)
     {
-        var panel = new Microsoft.UI.Xaml.Controls.StackPanel
-        {
-            Spacing = 8,
-            MinWidth = 276,
-            Padding = new Microsoft.UI.Xaml.Thickness(4),
-        };
+        panel.Children.Clear();
+        if (fxIndex <= 0 || fxIndex >= OpticalFxSpecs.Length) return;
 
-        string fxName = fxIndex >= 0 && fxIndex < OpticalFxSpecs.Length ? OpticalFxSpecs[fxIndex].Label : "特效参数";
+        string fxName = OpticalFxSpecs[fxIndex].Label;
         panel.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
         {
-            Text = $"{fxName} · 参数调节",
-            FontSize = 13.5,
+            Text = $"{fxName} · 专属参数",
+            FontSize = 12.5,
             FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+            Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White),
+            Margin = new Microsoft.UI.Xaml.Thickness(2, 0, 2, 4),
         });
 
-        var avoidSwitch = new Microsoft.UI.Xaml.Controls.ToggleSwitch
+        void AddRow(string label, string[] choices, Func<int> getter, Action<int> setter)
         {
-            Header = "禁止在封面上添加特效（避开封面区）",
-            IsOn = fxParams.AvoidCover,
-            OnContent = "已开启避让",
-            OffContent = "允许覆盖封面",
-        };
-        avoidSwitch.Toggled += (_, _) => { fxParams.AvoidCover = avoidSwitch.IsOn; onChanged(); };
-        panel.Children.Add(avoidSwitch);
-
-        void AddCycleRow(string label, string[] choices, Func<int> getter, Action<int> setter)
-        {
-            var row = new Microsoft.UI.Xaml.Controls.Grid();
+            var row = new Microsoft.UI.Xaml.Controls.Grid { Margin = new Microsoft.UI.Xaml.Thickness(0, 1, 0, 1) };
             row.ColumnDefinitions.Add(new Microsoft.UI.Xaml.Controls.ColumnDefinition { Width = new Microsoft.UI.Xaml.GridLength(1, Microsoft.UI.Xaml.GridUnitType.Star) });
             row.ColumnDefinitions.Add(new Microsoft.UI.Xaml.Controls.ColumnDefinition { Width = Microsoft.UI.Xaml.GridLength.Auto });
             row.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
                 Text = label,
-                FontSize = 12,
+                FontSize = 11.5,
+                Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Color.FromArgb(228, 255, 255, 255)),
                 VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Center,
             });
             var btn = new Microsoft.UI.Xaml.Controls.Button
             {
                 Content = choices[Math.Clamp(getter(), 0, choices.Length - 1)],
-                FontSize = 11.5,
+                FontSize = 11,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Padding = new Microsoft.UI.Xaml.Thickness(10, 4, 10, 4),
-                CornerRadius = new Microsoft.UI.Xaml.CornerRadius(10),
+                CornerRadius = new Microsoft.UI.Xaml.CornerRadius(12),
+                BorderThickness = new Microsoft.UI.Xaml.Thickness(0),
+                Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White),
             };
             btn.Click += (_, _) =>
             {
@@ -3055,43 +3143,161 @@ public static class ShareCardStudioEngine
                 btn.Content = choices[next];
                 onChanged();
             };
-            Microsoft.UI.Xaml.Controls.Grid.SetColumn(btn, 1);
-            row.Children.Add(btn);
+            var glassPill = new LiquidGlassControl
+            {
+                DisableAutoSafePadding = true,
+                Padding = new Microsoft.UI.Xaml.Thickness(0),
+                GlassCornerRadius = 12,
+                BlurAmount = 2.0,
+                RefThickness = 14,
+                TintOpacity = 0.16,
+                InsetDipOverride = 3,
+            };
+            glassPill.Children.Add(btn);
+            Microsoft.UI.Xaml.Controls.Grid.SetColumn(glassPill, 1);
+            row.Children.Add(glassPill);
             panel.Children.Add(row);
         }
 
-        AddCycleRow("数量 / 密度", new[] { "稀疏", "适中", "繁密" }, () => fxParams.Density, v => fxParams.Density = v);
-        AddCycleRow("流动 / 动画速度", new[] { "舒缓 0.5x", "标准 1.0x", "灵动 1.6x" },
-            () => fxParams.Speed < 0.8f ? 0 : (fxParams.Speed > 1.2f ? 2 : 1),
-            v => fxParams.Speed = v == 0 ? 0.5f : (v == 2 ? 1.6f : 1.0f));
-        AddCycleRow("尺寸 / 粗细 / 光圈", new[] { "精致小巧", "均衡标准", "大气醒目" },
-            () => fxParams.Size < 0.9f ? 0 : (fxParams.Size > 1.15f ? 2 : 1),
-            v => fxParams.Size = v == 0 ? 0.75f : (v == 2 ? 1.35f : 1.0f));
-        AddCycleRow("透明度 / 呼吸强度", new[] { "轻柔淡雅", "通透适中", "饱满高光" },
-            () => fxParams.Opacity < 0.65f ? 0 : (fxParams.Opacity > 0.92f ? 2 : 1),
-            v => fxParams.Opacity = v == 0 ? 0.45f : (v == 2 ? 1.0f : 0.85f));
-        AddCycleRow("出现位置", new[] { "全画幅", "偏歌词 / 文字区", "四周边缘" }, () => fxParams.Placement, v => fxParams.Placement = v);
-        AddCycleRow("移动方向", new[] { "自然飘落", "斜向微风", "上浮升腾" }, () => fxParams.Direction, v => fxParams.Direction = v);
-        AddCycleRow("色彩方案", new[] { "经典原色", "梦幻粉紫", "冰蓝极光", "香槟暖金", "霓虹赛博" }, () => fxParams.ColorScheme, v => fxParams.ColorScheme = v);
+        void AddDensity(string title = "数量 / 密度") =>
+            AddRow(title, new[] { "稀疏", "适中", "繁密" }, () => fxParams.Density, v => fxParams.Density = v);
 
-        string[] variantLabels = fxIndex switch
-        {
-            5 => new[] { "樱花花瓣", "玫瑰花瓣", "白山茶花", "樱花整朵" },
-            6 => new[] { "冰晶初雪", "雪人 + 冰晶", "暴雪散景" },
-            10 => new[] { "暖红琥珀", "青橙电影", "复古紫粉" },
-            13 => new[] { "香槟金箔", "玫瑰金 + 碎钻", "银箔星尘" },
-            16 => new[] { "发光蝴蝶", "发光纸飞机", "发光水母", "发光千纸鹤" },
-            17 => new[] { "圣诞树 + 星尘", "金铃 + 拐杖糖", "圣诞派对" },
-            _ => new[] { "标准形态", "变体形态 A", "变体形态 B" },
-        };
-        AddCycleRow("形态 / 种类", variantLabels, () => fxParams.Variant % variantLabels.Length, v => fxParams.Variant = v);
+        void AddSpeed(string title = "流动速度") =>
+            AddRow(title, new[] { "舒缓 0.5x", "标准 1.0x", "灵动 1.6x" },
+                () => fxParams.Speed < 0.8f ? 0 : (fxParams.Speed > 1.2f ? 2 : 1),
+                v => fxParams.Speed = v == 0 ? 0.5f : (v == 2 ? 1.6f : 1.0f));
 
-        var flyout = new Microsoft.UI.Xaml.Controls.Flyout
+        void AddSize(string title = "尺寸大小", string[]? labels = null) =>
+            AddRow(title, labels ?? new[] { "精致小巧", "均衡标准", "大气醒目" },
+                () => fxParams.Size < 0.9f ? 0 : (fxParams.Size > 1.15f ? 2 : 1),
+                v => fxParams.Size = v == 0 ? 0.75f : (v == 2 ? 1.35f : 1.0f));
+
+        void AddOpacity(string title = "透明度 / 呼吸") =>
+            AddRow(title, new[] { "轻柔淡雅", "通透适中", "饱满高光" },
+                () => fxParams.Opacity < 0.65f ? 0 : (fxParams.Opacity > 0.92f ? 2 : 1),
+                v => fxParams.Opacity = v == 0 ? 0.45f : (v == 2 ? 1.0f : 0.85f));
+
+        void AddPlacement(string title = "出现位置") =>
+            AddRow(title, new[] { "全画幅", "偏歌词 / 文字区", "四周边缘" }, () => fxParams.Placement, v => fxParams.Placement = v);
+
+        void AddDirection(string title = "移动方向") =>
+            AddRow(title, new[] { "自然飘落", "斜向微风", "上浮升腾" }, () => fxParams.Direction, v => fxParams.Direction = v);
+
+        void AddColor(string title = "色彩方案", string defaultLabel = "经典原色") =>
+            AddRow(title, new[] { defaultLabel, "梦幻粉紫", "冰蓝极光", "香槟暖金", "霓虹赛博" }, () => fxParams.ColorScheme, v => fxParams.ColorScheme = v);
+
+        switch (fxIndex)
         {
-            Content = panel,
-            Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Top,
-        };
-        flyout.ShowAt(anchor);
+            case 1: // 星芒流星雨
+                AddColor("星星颜色", "经典星白");
+                AddDensity("星芒密度");
+                AddSpeed("流星与流速");
+                AddPlacement();
+                AddSize("星芒大小");
+                break;
+            case 2: // 呼吸星云光
+                AddDensity("光团数量");
+                AddOpacity("呼吸程度");
+                AddSpeed("移动程度");
+                AddColor("星云色调", "随专辑色");
+                break;
+            case 3: // 微光彩虹环
+                AddSize("光圈大小与粗细", new[] { "纤细小圈", "适中光圈", "宽幅光环" });
+                AddSpeed("移动速度");
+                AddPlacement();
+                AddColor("光圈颜色", "七彩原色");
+                AddOpacity("彩虹透明度");
+                break;
+            case 4: // 浮动乐谱音
+                AddDensity("音符密度");
+                AddPlacement();
+                AddSpeed("移动速度");
+                AddDirection();
+                AddSize("音符大小");
+                AddColor("音符颜色", "随文字色");
+                break;
+            case 5: // 落樱纷飞舞
+                AddRow("花瓣 / 花朵种类", new[] { "樱花花瓣", "玫瑰花瓣", "白山茶花", "樱花整朵" }, () => fxParams.Variant % 4, v => fxParams.Variant = v);
+                AddDensity("花瓣数量");
+                AddSpeed("飘落速度");
+                AddPlacement();
+                AddDirection();
+                AddSize("花瓣大小");
+                break;
+            case 6: // 冬日初雪夜
+                AddRow("冬季元素种类", new[] { "冰晶初雪", "雪人 + 冰晶", "暴雪散景" }, () => fxParams.Variant % 3, v => fxParams.Variant = v);
+                AddDensity("雪花密度");
+                AddSpeed("飘落速度");
+                AddSize("元素大小");
+                break;
+            case 7: // 盛夏萤火虫
+                AddColor("萤火虫颜色", "盛夏萤绿");
+                AddDensity("萤火密度");
+                AddSpeed("游弋速度");
+                AddSize("光晕大小");
+                AddOpacity("呼吸亮度");
+                break;
+            case 8: // 玻璃雨滴落
+                AddDensity("水珠密度");
+                AddSpeed("下滑速度");
+                AddSize("水珠大小");
+                AddOpacity("水珠通透度");
+                break;
+            case 9: // 极光幕布舞
+                AddPlacement("极光区域");
+                AddSpeed("飘动速度");
+                AddColor("极光配色", "翡翠极光紫");
+                AddOpacity("极光亮度");
+                break;
+            case 10: // 胶片暖漏光
+                AddRow("漏光方案", new[] { "暖红琥珀", "青橙电影", "复古紫粉" }, () => fxParams.Variant % 3, v => fxParams.Variant = v);
+                AddSpeed("扫光速度");
+                AddOpacity("漏光强度");
+                break;
+            case 11: // 宽银幕耀斑
+                AddColor("耀斑色调", "电影冰蓝");
+                AddSize("光斑大小");
+                AddSpeed("呼吸速度");
+                AddOpacity("耀斑强度");
+                break;
+            case 12: // 水波流动影
+                AddDensity("水波密度");
+                AddSpeed("流动速度");
+                AddSize("波纹粗细");
+                AddColor("水波配色", "清澈水蓝");
+                break;
+            case 13: // 碎金箔飘落
+                AddRow("金箔种类", new[] { "香槟金箔", "玫瑰金 + 碎钻", "银箔星尘" }, () => fxParams.Variant % 3, v => fxParams.Variant = v);
+                AddDensity("金箔密度");
+                AddSpeed("飘落速度");
+                AddSize("金箔大小");
+                break;
+            case 14: // 午后百叶光
+                AddSize("光束粗细", new[] { "纤细光柱", "均衡光柱", "宽幅光束" });
+                AddSpeed("摇曳速度");
+                AddOpacity("微尘光效");
+                AddColor("光线色调", "午后暖阳");
+                break;
+            case 15: // 都市霓虹灯
+                AddColor("霓虹配色", "都市五彩");
+                AddDensity("灯火密度");
+                AddSpeed("闪烁速度");
+                AddSize("散景大小");
+                break;
+            case 16: // 幻光灵蝶舞
+                AddRow("发光物体形态", new[] { "发光蝴蝶", "发光纸飞机", "发光水母", "发光千纸鹤" }, () => fxParams.Variant % 4, v => fxParams.Variant = v);
+                AddColor("发光线条色", "冰蓝星光");
+                AddDensity("数量密度");
+                AddSpeed("飞行速度");
+                AddSize("物体大小");
+                break;
+            case 17: // 圣诞冬夜礼
+                AddRow("圣诞元素", new[] { "圣诞树 + 星尘", "金铃 + 拐杖糖", "圣诞派对" }, () => fxParams.Variant % 3, v => fxParams.Variant = v);
+                AddDensity("元素密度");
+                AddSpeed("飘落速度");
+                AddSize("元素大小");
+                break;
+        }
     }
 
     private static Rect? GetCanvasImageBounds(ICanvasImage? active, CanvasBitmap? fallback)

@@ -66,11 +66,10 @@ public sealed partial class SongShareDialog : ContentDialog
     private int _ratioIdx = 0;     // 0 = 3:4, 1 = 1:1, 2 = 9:16
     private int _fxIdx = 1;
     private readonly OpticalFxParams _fxParams = new();
-    private int _surfaceOverrideIdx = -1; // -1 = 自动跟随版式, 0..3 = 4种物理材质
+    private int _surfaceOverrideIdx = -1; // -1 = 自动跟随版式, 0..11 = 12种物理材质
     private int _qrPlatformIdx = 1; // 1 = Spotify, 2 = Apple, 3 = 网易云, 4 = QQ, 0 = 隐藏
     private bool _preferMotionStream = true;
     private int _mp4DurSec = 10;   // Selectable 6 / 10 / 15s!
-    private int _copyTemplateIdx;
     private string _sealedGiftId = "";
     private string _sealedShareCipher = "";
 
@@ -88,7 +87,14 @@ public sealed partial class SongShareDialog : ContentDialog
     private Button? _btnCycleCoverSrc;
     private Button? _btnCycleFx;
     private Button? _btnCycleSurface;
+    private Button? _btnToggleAvoidCover;
     private Button? _btnCycleQr;
+    private Grid? _songRootGrid;
+    private Grid? _songFxOverlayHost;
+    private LiquidGlassControl? _songFxMenuCard;
+    private StackPanel? _songFxMenuItemsPanel;
+    private LiquidGlassControl? _songFxSubPageCard;
+    private StackPanel? _songFxSubPagePanel;
 
     public SongShareDialog(
         string title,
@@ -183,7 +189,38 @@ public sealed partial class SongShareDialog : ContentDialog
         _btnCycleCoverSrc = root.FindName("BtnSongCycleCoverSrc") as Button;
         _btnCycleFx = root.FindName("BtnSongCycleFx") as Button;
         _btnCycleSurface = root.FindName("BtnSongCycleSurface") as Button;
+        _btnToggleAvoidCover = root.FindName("BtnSongToggleAvoidCover") as Button;
         _btnCycleQr = root.FindName("BtnSongCycleQr") as Button;
+        _songRootGrid = root.FindName("SongShareRoot") as Grid;
+        _songFxOverlayHost = root.FindName("SongFxOverlayHost") as Grid;
+        _songFxMenuCard = root.FindName("SongFxMenuCard") as LiquidGlassControl;
+        _songFxMenuItemsPanel = root.FindName("SongFxMenuItemsPanel") as StackPanel;
+        _songFxSubPageCard = root.FindName("SongFxSubPageCard") as LiquidGlassControl;
+        _songFxSubPagePanel = root.FindName("SongFxSubPagePanel") as StackPanel;
+
+        if (_songFxOverlayHost != null)
+        {
+            _songFxOverlayHost.PointerPressed += (_, e) =>
+            {
+                bool insideMain = false;
+                if (_songFxMenuCard != null)
+                {
+                    var pt = e.GetCurrentPoint(_songFxMenuCard).Position;
+                    insideMain = pt.X >= 0 && pt.Y >= 0 && pt.X <= _songFxMenuCard.ActualWidth && pt.Y <= _songFxMenuCard.ActualHeight;
+                }
+                bool insideSub = false;
+                if (_songFxSubPageCard is { Visibility: Visibility.Visible })
+                {
+                    var pt2 = e.GetCurrentPoint(_songFxSubPageCard).Position;
+                    insideSub = pt2.X >= 0 && pt2.Y >= 0 && pt2.X <= _songFxSubPageCard.ActualWidth && pt2.Y <= _songFxSubPageCard.ActualHeight;
+                }
+                if (!insideMain && !insideSub)
+                {
+                    CloseSongFxMenu();
+                    e.Handled = true;
+                }
+            };
+        }
 
         if (_btnTabSongCard != null) _btnTabSongCard.Click += (_, _) => SwitchStudioMode(false);
         if (_btnTabGiftCapsule != null)
@@ -191,8 +228,8 @@ public sealed partial class SongShareDialog : ContentDialog
 #if PUBLIC_RELEASE
             _btnTabGiftCapsule.Click += (_, _) =>
             {
-                if (root.FindName("CopyStatusText") is TextBlock st)
-                    st.Text = "敬请期待";
+                if (CoverStatusText != null)
+                    CoverStatusText.Text = "敬请期待";
                 else if (GiftSealStatusText != null)
                     GiftSealStatusText.Text = "敬请期待";
             };
@@ -213,7 +250,8 @@ public sealed partial class SongShareDialog : ContentDialog
         {
             foreach (var child in _cardStyleGrid.Children)
             {
-                if (child is Button sb && int.TryParse(sb.Tag?.ToString(), out int sIdx))
+                Button? sb = child as Button ?? (child as LiquidGlassControl)?.Children.OfType<Button>().FirstOrDefault();
+                if (sb != null && int.TryParse(sb.Tag?.ToString(), out int sIdx))
                 {
                     sb.Click += (_, _) =>
                     {
@@ -234,24 +272,27 @@ public sealed partial class SongShareDialog : ContentDialog
         }
         if (_btnCycleFx != null)
         {
-            _btnCycleFx.Click += (_, _) =>
+            _btnCycleFx.Click += (_, _) => OpenSongFxCascadedMenu();
+        }
+        if (_btnToggleAvoidCover != null)
+        {
+            _btnToggleAvoidCover.Click += (_, _) =>
             {
-                _fxIdx = (_fxIdx + 1) % ShareCardStudioEngine.OpticalFxSpecs.Length;
+                _fxParams.AvoidCover = !_fxParams.AvoidCover;
                 RefreshUiStates();
             };
-        }
-        if (root.FindName("BtnSongFxParams") is Button bSongFxParams)
-        {
-            bSongFxParams.Click += (_, _) =>
-                ShareCardStudioEngine.ShowFxSubPageFlyout(bSongFxParams, _fxIdx, _fxParams, RefreshUiStates);
         }
         if (_btnCycleSurface != null)
         {
             _btnCycleSurface.Click += (_, _) =>
             {
-                _surfaceOverrideIdx = _surfaceOverrideIdx >= 3 ? -1 : _surfaceOverrideIdx + 1;
+                _surfaceOverrideIdx = _surfaceOverrideIdx >= 11 ? -1 : _surfaceOverrideIdx + 1;
                 RefreshUiStates();
             };
+        }
+        if (_btnToggleAvoidCover != null)
+        {
+            SetPillActive(_btnToggleAvoidCover, _fxParams.AvoidCover);
         }
         if (_btnCycleQr != null)
         {
@@ -262,16 +303,6 @@ public sealed partial class SongShareDialog : ContentDialog
             };
         }
 
-        WireLaunch(root, "BtnOpenKugou", _kugouUrl);
-        WireLaunch(root, "BtnOpenQq", _qqUrl);
-        WireLaunch(root, "BtnOpenNetease", _neteaseUrl);
-        WireLaunch(root, "BtnOpenSpotify", _spotifyUrl);
-        WireLaunch(root, "BtnOpenApple", _appleUrl);
-        WireLaunch(root, "BtnOpenYtm", _ytmUrl);
-        WireLaunch(root, "BtnOpenBili", _biliUrl);
-
-        if (root.FindName(nameof(BtnFetchLosslessCover)) is Button bFetch)
-            bFetch.Click += async (_, _) => await FetchLosslessCoverAsync(manual: true);
         if (root.FindName(nameof(BtnSaveLosslessCover)) is Button bSaveRaw)
             bSaveRaw.Click += async (_, _) => await SaveLosslessCoverAsync();
         if (root.FindName(nameof(BtnCopyLosslessCover)) is Button bCopyRaw)
@@ -285,51 +316,8 @@ public sealed partial class SongShareDialog : ContentDialog
         if (root.FindName("BtnExportSongLivePhoto") is Button bExpLp)
             bExpLp.Click += async (_, _) => await ExportSongLivePhotoAsync();
 
-        if (ShareTemplatePillsPanel != null)
-        {
-            foreach (var child in ShareTemplatePillsPanel.Children)
-            {
-                if (child is Button pBtn && int.TryParse(pBtn.Tag?.ToString(), out int idx))
-                {
-                    pBtn.Click += (_, _) =>
-                    {
-                        _copyTemplateIdx = idx;
-                        UpdateShareText();
-                    };
-                }
-            }
-        }
-        if (ShareNoteBox != null)
-        {
-            ShareNoteBox.TextChanged += (_, _) =>
-            {
-                UpdateShareText();
-                RenderLivePreviewNow();
-            };
-        }
         if (GiftNoteBox != null) GiftNoteBox.TextChanged += (_, _) => RenderLivePreviewNow();
         if (GiftSenderBox != null) GiftSenderBox.TextChanged += (_, _) => RenderLivePreviewNow();
-
-        if (root.FindName(nameof(BtnCopyShareLinks)) is Button btnCopyLinks)
-        {
-            btnCopyLinks.Click += (_, _) =>
-            {
-                var pkg = new DataPackage();
-                pkg.SetText(ShareLinksBox?.Text ?? "");
-                Clipboard.SetContent(pkg);
-                if (CopyStatusText != null) CopyStatusText.Text = "已复制推歌文案";
-            };
-        }
-        if (root.FindName("BtnCopySongTitle") is Button btnShort)
-        {
-            btnShort.Click += (_, _) =>
-            {
-                var pkg = new DataPackage();
-                pkg.SetText(string.IsNullOrEmpty(_album) ? $"{_title} - {_artist}" : $"{_title} - {_artist} 《{_album}》");
-                Clipboard.SetContent(pkg);
-                if (CopyStatusText != null) CopyStatusText.Text = "已复制歌名与歌手";
-            };
-        }
 
         if (root.FindName("BtnSealGiftNow") is Button bSeal)
         {
@@ -376,16 +364,17 @@ public sealed partial class SongShareDialog : ContentDialog
         SetPillActive(_btnDur6s, _mp4DurSec == 6);
         SetPillActive(_btnDur10s, _mp4DurSec == 10);
         SetPillActive(_btnDur15s, _mp4DurSec == 15);
-        if (TxtExportSongMp4 != null) TxtExportSongMp4.Text = $"导出 {_mp4DurSec}s MP4";
+        if (TxtExportSongMp4 != null) TxtExportSongMp4.Text = "导出 MP4";
 
         if (_cardStyleGrid != null)
         {
             foreach (var child in _cardStyleGrid.Children)
             {
-                if (child is Button b && int.TryParse(b.Tag?.ToString(), out int idx))
+                Button? b = child as Button ?? (child as LiquidGlassControl)?.Children.OfType<Button>().FirstOrDefault();
+                if (b != null && int.TryParse(b.Tag?.ToString(), out int idx))
                 {
                     bool act = idx == _cardStyleIdx;
-                    b.Background = new SolidColorBrush(act ? Color.FromArgb(72, 255, 255, 255) : Color.FromArgb(22, 255, 255, 255));
+                    b.Background = new SolidColorBrush(act ? Color.FromArgb(62, 255, 255, 255) : Colors.Transparent);
                     b.Foreground = new SolidColorBrush(act ? Colors.White : Color.FromArgb(208, 255, 255, 255));
                     b.FontWeight = act ? FontWeights.SemiBold : FontWeights.Normal;
                 }
@@ -394,45 +383,36 @@ public sealed partial class SongShareDialog : ContentDialog
 
         if (_btnCycleCoverSrc != null)
         {
-            _btnCycleCoverSrc.Content = _preferMotionStream ? "封面: 动态视频流" : "封面: 超清静态图";
-            _btnCycleCoverSrc.Background = new SolidColorBrush(_preferMotionStream ? Color.FromArgb(58, 255, 255, 255) : Color.FromArgb(24, 255, 255, 255));
+            _btnCycleCoverSrc.Content = _preferMotionStream ? "动态封面" : "静态原画";
+            _btnCycleCoverSrc.Background = new SolidColorBrush(_preferMotionStream ? Color.FromArgb(48, 255, 255, 255) : Colors.Transparent);
         }
         if (_btnCycleFx != null)
         {
             string fxName = ShareCardStudioEngine.OpticalFxSpecs[Math.Clamp(_fxIdx, 0, ShareCardStudioEngine.OpticalFxSpecs.Length - 1)].Label;
-            _btnCycleFx.Content = $"动效: {fxName}";
+            _btnCycleFx.Content = $"{fxName} ▾";
         }
         if (_btnCycleSurface != null)
         {
-            _btnCycleSurface.Content = _surfaceOverrideIdx switch
-            {
-                0 => "材质: 光学原画",
-                1 => "材质: 300g棉纸",
-                2 => "材质: 35mm银盐",
-                3 => "材质: 亚麻封套",
-                _ => "材质: 自动",
-            };
-            _btnCycleSurface.Background = new SolidColorBrush(_surfaceOverrideIdx >= 0 ? Color.FromArgb(52, 255, 255, 255) : Color.FromArgb(24, 255, 255, 255));
+            _btnCycleSurface.Content = (_surfaceOverrideIdx >= 0 && _surfaceOverrideIdx < ShareCardStudioEngine.SurfaceSpecs.Length)
+                ? ShareCardStudioEngine.SurfaceSpecs[_surfaceOverrideIdx].Label
+                : "材质: 自动";
+            _btnCycleSurface.Background = new SolidColorBrush(_surfaceOverrideIdx >= 0 ? Color.FromArgb(48, 255, 255, 255) : Colors.Transparent);
         }
-        if (_btnCycleSurface != null)
+        if (_btnToggleAvoidCover != null)
         {
-            _btnCycleSurface.Click += (_, _) =>
-            {
-                _surfaceOverrideIdx = _surfaceOverrideIdx >= 3 ? -1 : _surfaceOverrideIdx + 1;
-                RefreshUiStates();
-            };
+            SetPillActive(_btnToggleAvoidCover, _fxParams.AvoidCover);
         }
         if (_btnCycleQr != null)
         {
             _btnCycleQr.Content = _qrPlatformIdx switch
             {
-                1 => "扫码试听: Spotify",
-                2 => "扫码试听: Apple",
-                3 => "扫码试听: 网易云",
-                4 => "扫码试听: QQ音乐",
-                _ => "扫码二维码: 隐藏",
+                1 => "Spotify",
+                2 => "Apple",
+                3 => "网易云",
+                4 => "QQ音乐",
+                _ => "扫码关闭",
             };
-            _btnCycleQr.Background = new SolidColorBrush(_qrPlatformIdx > 0 ? Color.FromArgb(58, 255, 255, 255) : Color.FromArgb(22, 255, 255, 255));
+            _btnCycleQr.Background = new SolidColorBrush(_qrPlatformIdx > 0 ? Color.FromArgb(48, 255, 255, 255) : Colors.Transparent);
         }
 
         var rSpec = SongRatios[Math.Clamp(_ratioIdx, 0, SongRatios.Length - 1)];
@@ -446,6 +426,110 @@ public sealed partial class SongShareDialog : ContentDialog
         RenderLivePreviewNow();
     }
 
+    private void OpenSongFxCascadedMenu()
+    {
+        if (_btnCycleFx == null || _songFxOverlayHost == null || _songFxMenuCard == null || _songFxMenuItemsPanel == null)
+            return;
+        if (_songFxOverlayHost.Visibility == Visibility.Visible)
+        {
+            CloseSongFxMenu();
+            return;
+        }
+
+        _songFxMenuItemsPanel.Children.Clear();
+        for (int i = 0; i < ShareCardStudioEngine.OpticalFxSpecs.Length; i++)
+        {
+            int idx = i;
+            var spec = ShareCardStudioEngine.OpticalFxSpecs[i];
+            bool sel = idx == _fxIdx;
+            var stack = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Center };
+            stack.Children.Add(new TextBlock
+            {
+                Text = spec.Label,
+                FontSize = 12,
+                FontWeight = sel ? FontWeights.Bold : FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Colors.White),
+                TextAlignment = TextAlignment.Center,
+            });
+            stack.Children.Add(new TextBlock
+            {
+                Text = spec.Sub,
+                FontSize = 10,
+                Foreground = new SolidColorBrush(Color.FromArgb(195, 255, 255, 255)),
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            var btn = new Button
+            {
+                Content = stack,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                Padding = new Thickness(12, 6, 12, 6),
+                CornerRadius = new CornerRadius(14),
+                BorderThickness = new Thickness(0),
+                Background = new SolidColorBrush(sel ? Color.FromArgb(72, 255, 255, 255) : Colors.Transparent),
+            };
+            btn.Click += (_, _) =>
+            {
+                _fxIdx = idx;
+                RefreshUiStates();
+                for (int k = 0; k < _songFxMenuItemsPanel.Children.Count; k++)
+                {
+                    if (_songFxMenuItemsPanel.Children[k] is Button b)
+                        b.Background = new SolidColorBrush(k == idx ? Color.FromArgb(72, 255, 255, 255) : Colors.Transparent);
+                }
+                RefreshSongFxSubPageCascade();
+            };
+            _songFxMenuItemsPanel.Children.Add(btn);
+        }
+
+        UIElement coordRoot = (UIElement?)_songRootGrid ?? _songFxOverlayHost;
+        double hostW = Math.Max(320.0, _songRootGrid?.ActualWidth ?? 960.0);
+        double hostH = Math.Max(300.0, _songRootGrid?.ActualHeight ?? 540.0);
+        var pt = _btnCycleFx.TransformToVisual(coordRoot).TransformPoint(new Windows.Foundation.Point(0, 0));
+        double menuW = 264.0;
+        double estH = 310.0;
+        double left = Math.Clamp(pt.X, 6.0, Math.Max(6.0, hostW - menuW - 6.0));
+        double top = (hostH - (pt.Y + _btnCycleFx.ActualHeight + 6.0) >= estH)
+            ? (pt.Y + _btnCycleFx.ActualHeight + 6.0)
+            : Math.Max(6.0, pt.Y - estH - 6.0);
+
+        _songFxMenuCard.Width = menuW;
+        _songFxMenuCard.Margin = new Thickness(left, top, 0, 0);
+        _songFxOverlayHost.Visibility = Visibility.Visible;
+        _songFxMenuCard.NotifyContentChanged();
+        AtriumMotion.AnimatePopOpen(_songFxMenuCard, 0.5f, 0.0f);
+        RefreshSongFxSubPageCascade();
+    }
+
+    private void RefreshSongFxSubPageCascade()
+    {
+        if (_songFxSubPageCard == null || _songFxSubPagePanel == null || _songFxMenuCard == null) return;
+        if (!ShareCardStudioEngine.HasFxSubPage(_fxIdx))
+        {
+            _songFxSubPageCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+        ShareCardStudioEngine.PopulateFxSubPagePanel(_songFxSubPagePanel, _fxIdx, _fxParams, RefreshUiStates);
+        double hostW = Math.Max(320.0, _songRootGrid?.ActualWidth ?? 960.0);
+        double hostH = Math.Max(300.0, _songRootGrid?.ActualHeight ?? 540.0);
+        var m = _songFxMenuCard.Margin;
+        double subW = 272.0;
+        double rightX = m.Left + _songFxMenuCard.Width + 10.0;
+        double subLeft = (rightX + subW <= hostW - 6.0) ? rightX : Math.Max(6.0, m.Left - subW - 10.0);
+        double subTop = Math.Clamp(m.Top, 6.0, Math.Max(6.0, hostH - 320.0));
+        _songFxSubPageCard.Margin = new Thickness(subLeft, subTop, 0, 0);
+        _songFxSubPageCard.Visibility = Visibility.Visible;
+        _songFxSubPageCard.NotifyContentChanged();
+        AtriumMotion.AnimatePopOpen(_songFxSubPageCard, 0.0f, 0.2f);
+    }
+
+    private void CloseSongFxMenu()
+    {
+        if (_songFxSubPageCard != null) _songFxSubPageCard.Visibility = Visibility.Collapsed;
+        if (_songFxOverlayHost != null) _songFxOverlayHost.Visibility = Visibility.Collapsed;
+    }
+
     private static void SetPillActive(Button? b, bool active)
     {
         if (b == null) return;
@@ -456,19 +540,7 @@ public sealed partial class SongShareDialog : ContentDialog
 
     private void UpdateAssetBadge()
     {
-        if (CoverResolutionText == null) return;
-        if (_preferMotionStream && _motionSession is { HasLiveFrame: true })
-        {
-            CoverResolutionText.Text = $"● 实况视频流已接入 · {_motionSession.ActiveSourceLabel}";
-        }
-        else if (_coverW > 0 && _coverH > 0)
-        {
-            CoverResolutionText.Text = $"● 超清封面原图 · {_coverW} × {_coverH} px";
-        }
-        else
-        {
-            CoverResolutionText.Text = "● 高定装帧引擎就绪";
-        }
+        // Top-left resolution badge removed per UI cleanup.
     }
 
     private (string? Url, string Label) ResolveQrTarget()
@@ -488,10 +560,10 @@ public sealed partial class SongShareDialog : ContentDialog
         var (qrUrl, qrLabel) = ResolveQrTarget();
         string note = _isGiftCapsuleMode
             ? (string.IsNullOrWhiteSpace(GiftNoteBox?.Text) ? "借这首歌的旋律，把此刻的心情寄给你。" : GiftNoteBox!.Text.Trim())
-            : (ShareNoteBox?.Text?.Trim() ?? "");
+            : "";
 
         ShareSurfaceFinish finish = _surfaceOverrideIdx >= 0
-            ? (ShareSurfaceFinish)Math.Clamp(_surfaceOverrideIdx, 0, 3)
+            ? (ShareSurfaceFinish)Math.Clamp(_surfaceOverrideIdx, 0, ShareCardStudioEngine.SurfaceSpecs.Length - 1)
             : (_isGiftCapsuleMode
                 ? ShareSurfaceFinish.LinenBookcloth
                 : (_cardStyleIdx switch
@@ -655,34 +727,7 @@ public sealed partial class SongShareDialog : ContentDialog
 
     private void UpdateShareText()
     {
-        if (ShareTemplatePillsPanel != null)
-        {
-            foreach (var child in ShareTemplatePillsPanel.Children)
-            {
-                if (child is Button b && int.TryParse(b.Tag?.ToString(), out int idx))
-                {
-                    bool active = idx == _copyTemplateIdx;
-                    b.Background = new SolidColorBrush(active ? Color.FromArgb(72, 255, 255, 255) : Colors.Transparent);
-                    b.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
-                }
-            }
-        }
-        if (ShareLinksBox == null) return;
-
-        string note = ShareNoteBox?.Text?.Trim() ?? "";
-        string noteLine = string.IsNullOrEmpty(note) ? "" : $"\n「{note}」\n";
-        string albumTag = string.IsNullOrEmpty(_album) ? "" : $" · 《{_album}》";
-
-        ShareLinksBox.Text = _copyTemplateIdx switch
-        {
-            0 => $"今日单曲循环｜《{_title}》— {_artist}{albumTag}{noteLine}\n"
-               + $"Spotify: {_spotifyUrl}\nApple Music: {_appleUrl}\n网易云: {_neteaseUrl}",
-            1 => $"夜听私藏：《{_title}》— {_artist}{albumTag}{noteLine}"
-               + $"把耳机音量调大一点，把这首歌留给今晚。\n网易云：{_neteaseUrl}\nQQ音乐：{_qqUrl}",
-            2 => $"{_title} - {_artist}{noteLine}Spotify: {_spotifyUrl}\n网易云: {_neteaseUrl}\nQQ音乐: {_qqUrl}",
-            _ => $"### {_title} — {_artist}{albumTag}{noteLine}"
-               + $"- [Spotify]({_spotifyUrl})\n- [Apple Music]({_appleUrl})\n- [网易云音乐]({_neteaseUrl})\n- [QQ 音乐]({_qqUrl})",
-        };
+        // Social copy box removed per UI cleanup.
     }
 
     private async Task SealMusicalGiftCapsuleAsync()
@@ -944,7 +989,7 @@ public sealed partial class SongShareDialog : ContentDialog
             var pkg = new DataPackage();
             pkg.SetBitmap(RandomAccessStreamReference.CreateFromStream(ras));
             Clipboard.SetContent(pkg);
-            if (CopyStatusText != null) CopyStatusText.Text = $"已复制 {_coverW}×{_coverH} 原始封面";
+            if (CoverStatusText != null) CoverStatusText.Text = $"已复制 {_coverW}×{_coverH} 原始封面";
         }
         catch { }
     }

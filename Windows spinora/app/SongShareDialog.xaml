@@ -8,9 +8,9 @@
                               Width="1160"
                               Height="690"
                               GlassCornerRadius="28"
-                              TintColor="#FFF6F8FF"
-                              TintOpacity="0.13"
-                              Padding="26,20">
+                              TintColor="#FF1A1F2E"
+                              TintOpacity="0.22"
+                              Padding="24,18">
         <Grid x:Name="SongShareRoot" RowSpacing="12">
             <Grid.Resources>
                 <SolidColorBrush x:Key="ButtonBackground" Color="#00000000"/>
@@ -22,6 +22,21 @@
                 <SolidColorBrush x:Key="ButtonForeground" Color="#FFFFFFFF"/>
                 <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF"/>
                 <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#F2FFFFFF"/>
+
+                <Style x:Key="StudioLiquidButtonStyle" TargetType="Button">
+                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                    <Setter Property="VerticalAlignment" Value="Stretch"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                    <Setter Property="Padding" Value="12,0"/>
+                    <Setter Property="CornerRadius" Value="16"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderBrush" Value="Transparent"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                    <Setter Property="FontSize" Value="11.5"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Style>
             </Grid.Resources>
 
             <Grid.RowDefinitions>
@@ -29,25 +44,25 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- TOP BAR: Dual-Mode Segmented Switcher (高定单曲名片 | 心意音乐礼盒) + Close -->
+            <!-- TOP BAR: Clean Dual-Mode Switcher + Liquid Glass Close Button -->
             <Grid Grid.Row="0">
-                <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-                    <local:LiquidGlassControl DisableAutoSafePadding="True" GlassCornerRadius="17" BlurAmount="2.1" RefThickness="18" TintOpacity="0.14" InsetDipOverride="5" Padding="4,3">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Button x:Name="BtnTabSongCard" Content="高定单曲名片 · 实况推歌" Height="28" Padding="14,0" CornerRadius="14"
-                                    Background="#46FFFFFF" BorderThickness="0" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
-                            <Button x:Name="BtnTabGiftCapsule" Content="封存心意礼盒 · 专属寄语" Height="28" Padding="14,0" CornerRadius="14"
-                                    Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="12"/>
-                        </StackPanel>
-                    </local:LiquidGlassControl>
-                    <TextBlock x:Name="ShareHeaderSubText" Text="共享高定平面引擎 · 支持动态视频流、艺术二维码与 4K PNG / 60fps MP4 双导出"
-                               FontSize="11.5" Foreground="#A8FFFFFF" VerticalAlignment="Center"/>
-                </StackPanel>
+                <local:LiquidGlassControl DisableAutoSafePadding="True" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                          GlassCornerRadius="17" BlurAmount="2.1" RefThickness="18" TintOpacity="0.16" InsetDipOverride="5" Padding="4,3">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button x:Name="BtnTabSongCard" Content="单曲名片" Height="28" Padding="14,0" CornerRadius="14"
+                                Background="#46FFFFFF" BorderThickness="0" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                        <Button x:Name="BtnTabGiftCapsule" Content="心意礼盒" Height="28" Padding="14,0" CornerRadius="14"
+                                Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="12"/>
+                    </StackPanel>
+                </local:LiquidGlassControl>
 
-                <Button x:Name="BtnCloseModal" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
-                        HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Width="30" Height="30" Padding="0" CornerRadius="15"
-                        Background="#1AFFFFFF" BorderThickness="0" Foreground="White" FontSize="11"/>
+                <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Width="30" Height="30"
+                                          HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          InsetDipOverride="4" GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                    <Button x:Name="BtnCloseModal" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
+                            Width="30" Height="30" Padding="0" CornerRadius="15"
+                            Background="Transparent" BorderThickness="0" Foreground="White" FontSize="10.5"/>
+                </local:LiquidGlassControl>
             </Grid>
 
             <!-- MAIN TWO-COLUMN STUDIO -->
@@ -78,71 +93,70 @@
                                 </Grid>
                             </Viewbox>
 
-                            <!-- Top-Left Live Asset Resolution / Motion Badge -->
-                            <Border HorizontalAlignment="Left" VerticalAlignment="Top"
-                                    CornerRadius="11" Padding="9,3"
-                                    Background="#660A0E17" BorderBrush="#36FFFFFF" BorderThickness="1" IsHitTestVisible="False">
-                                <TextBlock x:Name="CoverResolutionText" Text="● 正在同步高清封面与动态流..." FontSize="10.5" FontWeight="SemiBold" Foreground="#E6FFFFFF"/>
-                            </Border>
-
-                            <!-- Top-Right Aspect Ratio Pills (3:4 / 1:1 / 9:16) -->
-                            <Border HorizontalAlignment="Right" VerticalAlignment="Top"
-                                    CornerRadius="12" Padding="3,2"
-                                    Background="#660A0E17" BorderBrush="#32FFFFFF" BorderThickness="1">
+                            <!-- Top-Right Aspect Ratio Pills (Liquid Glass) -->
+                            <local:LiquidGlassControl HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                      DisableAutoSafePadding="True" Padding="3,2" Height="28"
+                                                      InsetDipOverride="3" GlassCornerRadius="14" BlurAmount="2.0" RefThickness="14" TintOpacity="0.22">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
-                                    <Button x:Name="BtnRatio3x4" Content="3:4" Height="22" Padding="7,0" CornerRadius="9"
+                                    <Button x:Name="BtnRatio3x4" Content="3:4" Height="22" Padding="8,0" CornerRadius="11"
                                             Background="#48FFFFFF" BorderThickness="0" Foreground="White" FontSize="10.5" FontWeight="SemiBold"/>
-                                    <Button x:Name="BtnRatio1x1" Content="1:1" Height="22" Padding="7,0" CornerRadius="9"
+                                    <Button x:Name="BtnRatio1x1" Content="1:1" Height="22" Padding="8,0" CornerRadius="11"
                                             Background="Transparent" BorderThickness="0" Foreground="#C8FFFFFF" FontSize="10.5"/>
-                                    <Button x:Name="BtnRatio9x16" Content="9:16" Height="22" Padding="7,0" CornerRadius="9"
+                                    <Button x:Name="BtnRatio9x16" Content="9:16" Height="22" Padding="8,0" CornerRadius="11"
                                             Background="Transparent" BorderThickness="0" Foreground="#C8FFFFFF" FontSize="10.5"/>
                                 </StackPanel>
-                            </Border>
+                            </local:LiquidGlassControl>
                         </Grid>
                     </Border>
 
-                    <!-- Unified 4K PNG + 6s/10s/15s MP4 + Pure Cover Export Bar - Crisp Zero-Overflow Fit -->
+                    <!-- Unified 4K PNG + 6s/10s/15s MP4 + Pure Cover Export Bar (All Liquid Glass) -->
                     <StackPanel Grid.Row="1" Spacing="5">
-                        <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                             <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="32"
-                                                      InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.14">
-                                <Button x:Name="BtnCopyCardPng" Height="32" Padding="9,0" CornerRadius="16" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="11" FontWeight="SemiBold">
+                                                      InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                <Button x:Name="BtnCopyCardPng" Style="{StaticResource StudioLiquidButtonStyle}" Padding="11,0">
                                     <TextBlock Text="复制名片"/>
                                 </Button>
                             </local:LiquidGlassControl>
 
-                            <Button x:Name="BtnExportSongPoster" Height="32"
-                                    Style="{StaticResource SpinoraPrimaryPillButtonStyle}" CornerRadius="16" Padding="11,0" FontSize="11">
-                                <TextBlock Text="4K 名片"/>
-                            </Button>
+                            <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="32"
+                                                      InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.22">
+                                <Button x:Name="BtnExportSongPoster" Style="{StaticResource StudioLiquidButtonStyle}" Padding="11,0">
+                                    <TextBlock Text="4K 名片"/>
+                                </Button>
+                            </local:LiquidGlassControl>
 
                             <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="3,2" Height="32"
-                                                      InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.13">
-                                <StackPanel Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
-                                    <Button x:Name="BtnSongDur6s" Content="6s" Height="24" Padding="6,0" CornerRadius="12"
-                                            Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="10.5"/>
-                                    <Button x:Name="BtnSongDur10s" Content="10s" Height="24" Padding="6,0" CornerRadius="12"
-                                            Background="#46FFFFFF" BorderThickness="0" Foreground="White" FontSize="10.5" FontWeight="SemiBold"/>
-                                    <Button x:Name="BtnSongDur15s" Content="15s" Height="24" Padding="6,0" CornerRadius="12"
-                                            Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="10.5"/>
+                                                      InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.14">
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <Button x:Name="BtnSongDur6s" Content="6s" Height="24" Padding="7,0" CornerRadius="12"
+                                            Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
+                                    <Button x:Name="BtnSongDur10s" Content="10s" Height="24" Padding="7,0" CornerRadius="12"
+                                            Background="#46FFFFFF" BorderThickness="0" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
+                                    <Button x:Name="BtnSongDur15s" Content="15s" Height="24" Padding="7,0" CornerRadius="12"
+                                            Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
                                 </StackPanel>
                             </local:LiquidGlassControl>
 
-                            <Button x:Name="BtnExportSongMp4" Height="32"
-                                    Style="{StaticResource SpinoraPrimaryPillButtonStyle}" CornerRadius="16" Padding="11,0" FontSize="11">
-                                <TextBlock x:Name="TxtExportSongMp4" Text="导出 10s MP4"/>
-                            </Button>
-
-                            <Button x:Name="BtnExportSongLivePhoto" Height="32"
-                                    Style="{StaticResource SpinoraPrimaryPillButtonStyle}" CornerRadius="16" Padding="11,0" FontSize="11">
-                                <TextBlock Text="实况照片"/>
-                            </Button>
+                            <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="32"
+                                                      InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.22">
+                                <Button x:Name="BtnExportSongMp4" Style="{StaticResource StudioLiquidButtonStyle}" Padding="11,0">
+                                    <TextBlock x:Name="TxtExportSongMp4" Text="导出 MP4"/>
+                                </Button>
+                            </local:LiquidGlassControl>
 
                             <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="32"
-                                                      InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.14">
-                                <Button x:Name="BtnSaveLosslessCover" Height="32" Padding="9,0" CornerRadius="16" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                                                      InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.22">
+                                <Button x:Name="BtnExportSongLivePhoto" Style="{StaticResource StudioLiquidButtonStyle}" Padding="11,0">
+                                    <TextBlock Text="实况照片"/>
+                                </Button>
+                            </local:LiquidGlassControl>
+
+                            <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="32"
+                                                      InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                <Button x:Name="BtnSaveLosslessCover" Style="{StaticResource StudioLiquidButtonStyle}" Padding="11,0"
                                         ToolTipService.ToolTip="保存 3000px 原始无损正方形封面图">
-                                    <TextBlock Text="存原图"/>
+                                    <TextBlock Text="保存原图"/>
                                 </Button>
                             </local:LiquidGlassControl>
                         </StackPanel>
@@ -155,22 +169,20 @@
                                           TintOpacity="0.09" EnableHoverWave="False" InsetDipOverride="6" Padding="18,15">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
                         <Grid>
-                            <!-- MODE A: Haute-Couture Single Card Controls + Platforms + Social Copy -->
-                            <StackPanel x:Name="ModeSongCardPanel" Spacing="11">
-                                <!-- Track Header + Refresh 3000px Lossless -->
-                                <Grid>
-                                    <StackPanel Spacing="2" Margin="0,0,110,0">
-                                        <TextBlock x:Name="ShareTitleText" FontSize="15.5" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock x:Name="ShareArtistText" FontSize="12" Foreground="#C8FFFFFF" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                    <Button x:Name="BtnFetchLosslessCover" Content="匹配 3000px 原图" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                            Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="11,5" FontSize="11"/>
-                                </Grid>
+                            <!-- MODE A: Clean Liquid Glass Single Card Studio -->
+                            <StackPanel x:Name="ModeSongCardPanel" Spacing="16">
+                                <!-- Clean Track Header -->
+                                <StackPanel Spacing="3">
+                                    <TextBlock x:Name="ShareTitleText" FontSize="18" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="ShareArtistText" FontSize="12.5" Foreground="#C8FFFFFF" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
 
-                                <!-- 6 Curated Single Card Packaging Styles (3x2 Matrix) -->
-                                <StackPanel Spacing="5">
-                                    <TextBlock Text="单曲装帧版式 (6款高定设计)" FontSize="11.5" FontWeight="SemiBold" Foreground="#DCFFFFFF"/>
-                                    <Grid x:Name="CardStyleGrid" ColumnSpacing="7" RowSpacing="6">
+                                <Border Height="1" Background="#1CFFFFFF"/>
+
+                                <!-- 6 Curated Single Card Packaging Styles (3x2 Liquid Glass Matrix) -->
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="单曲装帧版式" FontSize="11.5" FontWeight="SemiBold" Foreground="#DCFFFFFF" Margin="2,0,0,0"/>
+                                    <Grid x:Name="CardStyleGrid" ColumnSpacing="9" RowSpacing="9">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
@@ -180,76 +192,84 @@
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
-                                        <Button Grid.Row="0" Grid.Column="0" Tag="0" Content="日版黑胶 OBI" HorizontalAlignment="Stretch" Height="30" CornerRadius="12" Background="#48FFFFFF" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
-                                        <Button Grid.Row="0" Grid.Column="1" Tag="1" Content="Apple 实况推歌" HorizontalAlignment="Stretch" Height="30" CornerRadius="12" Background="#16FFFFFF" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="11.5"/>
-                                        <Button Grid.Row="0" Grid.Column="2" Tag="2" Content="瑞士潘通色卡" HorizontalAlignment="Stretch" Height="30" CornerRadius="12" Background="#16FFFFFF" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="11.5"/>
-                                        <Button Grid.Row="1" Grid.Column="0" Tag="3" Content="透明 CD 珠宝盒" HorizontalAlignment="Stretch" Height="30" CornerRadius="12" Background="#16FFFFFF" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="11.5"/>
-                                        <Button Grid.Row="1" Grid.Column="1" Tag="4" Content="唱片行收听小票" HorizontalAlignment="Stretch" Height="30" CornerRadius="12" Background="#16FFFFFF" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="11.5"/>
-                                        <Button Grid.Row="1" Grid.Column="2" Tag="5" Content="美术馆纯棉画框" HorizontalAlignment="Stretch" Height="30" CornerRadius="12" Background="#16FFFFFF" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="11.5"/>
+                                        <local:LiquidGlassControl Grid.Row="0" Grid.Column="0" DisableAutoSafePadding="True" Padding="0" Height="34"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button Tag="0" Content="日版黑胶" HorizontalAlignment="Stretch" Height="34" CornerRadius="15" Background="#3AFFFFFF" BorderThickness="0" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                                        </local:LiquidGlassControl>
+                                        <local:LiquidGlassControl Grid.Row="0" Grid.Column="1" DisableAutoSafePadding="True" Padding="0" Height="34"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button Tag="1" Content="实况推歌" HorizontalAlignment="Stretch" Height="34" CornerRadius="15" Background="Transparent" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="12"/>
+                                        </local:LiquidGlassControl>
+                                        <local:LiquidGlassControl Grid.Row="0" Grid.Column="2" DisableAutoSafePadding="True" Padding="0" Height="34"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button Tag="2" Content="潘通色卡" HorizontalAlignment="Stretch" Height="34" CornerRadius="15" Background="Transparent" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="12"/>
+                                        </local:LiquidGlassControl>
+                                        <local:LiquidGlassControl Grid.Row="1" Grid.Column="0" DisableAutoSafePadding="True" Padding="0" Height="34"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button Tag="3" Content="透明音盒" HorizontalAlignment="Stretch" Height="34" CornerRadius="15" Background="Transparent" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="12"/>
+                                        </local:LiquidGlassControl>
+                                        <local:LiquidGlassControl Grid.Row="1" Grid.Column="1" DisableAutoSafePadding="True" Padding="0" Height="34"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button Tag="4" Content="唱片小票" HorizontalAlignment="Stretch" Height="34" CornerRadius="15" Background="Transparent" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="12"/>
+                                        </local:LiquidGlassControl>
+                                        <local:LiquidGlassControl Grid.Row="1" Grid.Column="2" DisableAutoSafePadding="True" Padding="0" Height="34"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button Tag="5" Content="纯棉画框" HorizontalAlignment="Stretch" Height="34" CornerRadius="15" Background="Transparent" BorderThickness="0" Foreground="#D0FFFFFF" FontSize="12"/>
+                                        </local:LiquidGlassControl>
                                     </Grid>
                                 </StackPanel>
 
-                                <!-- Optical FX + Cover Source + Material + Editorial QR Platform Selector -->
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Button x:Name="BtnSongCycleCoverSrc" Grid.Column="0" Content="封面: 动态视频流" Height="27" Padding="9,0" CornerRadius="13.5"
-                                            Background="#38FFFFFF" BorderThickness="0" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                                        <Button x:Name="BtnSongCycleFx" Content="动效: 星芒流星雨" Height="27" Padding="9,0" CornerRadius="13.5"
-                                                Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="11"/>
-                                        <Button x:Name="BtnSongFxParams" Content="⚙" Height="27" Padding="7,0" CornerRadius="13.5"
-                                                Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="11" ToolTipService.ToolTip="调节特效参数与避让封面"/>
-                                    </StackPanel>
-                                    <Button x:Name="BtnSongCycleSurface" Grid.Column="2" Content="材质: 自动" Height="27" Padding="9,0" CornerRadius="13.5"
-                                            Background="#24FFFFFF" BorderThickness="0" Foreground="White" FontSize="11"/>
-                                    <Button x:Name="BtnSongCycleQr" Grid.Column="3" Content="扫码试听: Spotify" HorizontalAlignment="Right" Height="27" Padding="10,0" CornerRadius="13.5"
-                                            Background="#38FFFFFF" BorderThickness="0" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
-                                </Grid>
+                                <!-- Optical FX + Cover Source + Material + AvoidCover + QR + Copy Cover (3x2 Liquid Glass Matrix) -->
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="质感与光学参数" FontSize="11.5" FontWeight="SemiBold" Foreground="#DCFFFFFF" Margin="2,0,0,0"/>
+                                    <Grid ColumnSpacing="9" RowSpacing="9">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
 
-                                <!-- Listener Note (Live-synced to both Poster Card & Share Copy!) -->
-                                <TextBox x:Name="ShareNoteBox"
-                                         Header="私人听歌批注（实时排印进左侧名片与分享文案）"
-                                         PlaceholderText="写一句此刻听这首歌的感受，例如：前奏吉他的颗粒感一出来就安静了..."
-                                         CornerRadius="12" FontSize="12" Background="#16FFFFFF" BorderBrush="#2CFFFFFF"/>
+                                        <local:LiquidGlassControl Grid.Row="0" Grid.Column="0" DisableAutoSafePadding="True" Padding="0" Height="32"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button x:Name="BtnSongCycleCoverSrc" Content="动态封面" HorizontalAlignment="Stretch" Height="32" Padding="8,0" CornerRadius="16"
+                                                    Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                        </local:LiquidGlassControl>
 
-                                <!-- 8 Streaming Platforms Quick Launch -->
-                                <StackPanel Spacing="5">
-                                    <TextBlock Text="八大流媒体一键直达" FontSize="11.5" FontWeight="SemiBold" Foreground="#DCFFFFFF"/>
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Button x:Name="BtnOpenSpotify" Content="Spotify" Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="10,4" FontSize="11"/>
-                                        <Button x:Name="BtnOpenApple" Content="Apple Music" Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="10,4" FontSize="11"/>
-                                        <Button x:Name="BtnOpenNetease" Content="网易云" Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="10,4" FontSize="11"/>
-                                        <Button x:Name="BtnOpenQq" Content="QQ音乐" Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="10,4" FontSize="11"/>
-                                        <Button x:Name="BtnOpenKugou" Content="酷狗" Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="10,4" FontSize="11"/>
-                                        <Button x:Name="BtnOpenBili" Content="Bilibili" Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="10,4" FontSize="11"/>
-                                        <Button x:Name="BtnOpenYtm" Content="YouTube" Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="10,4" FontSize="11"/>
-                                    </StackPanel>
-                                </StackPanel>
+                                        <local:LiquidGlassControl Grid.Row="0" Grid.Column="1" DisableAutoSafePadding="True" Padding="0" Height="32"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button x:Name="BtnSongCycleFx" Content="星芒流星雨 ▾" HorizontalAlignment="Stretch" Height="32" Padding="8,0" CornerRadius="16"
+                                                    Background="Transparent" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                        </local:LiquidGlassControl>
 
-                                <!-- Social Copy Templates + Copy Actions -->
-                                <StackPanel Spacing="6">
-                                    <Grid>
-                                        <TextBlock Text="推歌文案风格" FontSize="11.5" FontWeight="SemiBold" Foreground="#DCFFFFFF" VerticalAlignment="Center"/>
-                                        <StackPanel x:Name="ShareTemplatePillsPanel" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
-                                            <Button Content="小红书推歌" Tag="0" Height="24" Padding="9,0" CornerRadius="12" Background="#46FFFFFF" BorderThickness="0" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
-                                            <Button Content="夜听私藏" Tag="1" Height="24" Padding="9,0" CornerRadius="12" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
-                                            <Button Content="极简直链" Tag="2" Height="24" Padding="9,0" CornerRadius="12" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
-                                            <Button Content="Markdown" Tag="3" Height="24" Padding="9,0" CornerRadius="12" Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
-                                        </StackPanel>
+                                        <local:LiquidGlassControl Grid.Row="0" Grid.Column="2" DisableAutoSafePadding="True" Padding="0" Height="32"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button x:Name="BtnSongCycleSurface" Content="材质: 自动" HorizontalAlignment="Stretch" Height="32" Padding="8,0" CornerRadius="16"
+                                                    Background="Transparent" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                        </local:LiquidGlassControl>
+
+                                        <local:LiquidGlassControl Grid.Row="1" Grid.Column="0" DisableAutoSafePadding="True" Padding="0" Height="32"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button x:Name="BtnSongToggleAvoidCover" Content="避让封面" HorizontalAlignment="Stretch" Height="32" Padding="8,0" CornerRadius="16"
+                                                    Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"
+                                                    ToolTipService.ToolTip="禁止在封面区域叠加特效"/>
+                                        </local:LiquidGlassControl>
+
+                                        <local:LiquidGlassControl Grid.Row="1" Grid.Column="1" DisableAutoSafePadding="True" Padding="0" Height="32"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button x:Name="BtnSongCycleQr" Content="Spotify" HorizontalAlignment="Stretch" Height="32" Padding="8,0" CornerRadius="16"
+                                                    Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                        </local:LiquidGlassControl>
+
+                                        <local:LiquidGlassControl Grid.Row="1" Grid.Column="2" DisableAutoSafePadding="True" Padding="0" Height="32"
+                                                                  HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
+                                            <Button x:Name="BtnCopyLosslessCover" Content="复制原图" HorizontalAlignment="Stretch" Height="32" Padding="8,0" CornerRadius="16"
+                                                    Background="Transparent" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                        </local:LiquidGlassControl>
                                     </Grid>
-                                    <TextBox x:Name="ShareLinksBox" AcceptsReturn="True" TextWrapping="Wrap" Height="74"
-                                             CornerRadius="12" FontSize="11.5" Background="#16FFFFFF" BorderBrush="#2CFFFFFF"/>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button x:Name="BtnCopyShareLinks" Content="复制推歌文案" Style="{StaticResource SpinoraPrimaryPillButtonStyle}" Padding="14,5" FontSize="11.5"/>
-                                        <Button x:Name="BtnCopySongTitle" Content="仅复制歌名" Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="12,5" FontSize="11.5"/>
-                                        <Button x:Name="BtnCopyLosslessCover" Content="复制原始封面" Style="{StaticResource SpinoraGhostPillButtonStyle}" Padding="12,5" FontSize="11.5"/>
-                                        <TextBlock x:Name="CopyStatusText" VerticalAlignment="Center" FontSize="11.5" Foreground="#E0FFFFFF"/>
-                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
 
@@ -300,6 +320,46 @@
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>
+                </local:LiquidGlassControl>
+            </Grid>
+
+            <!-- Liquid Glass Cascaded FX Picker + Parameter Sub-Panel -->
+            <Grid x:Name="SongFxOverlayHost"
+                  Grid.RowSpan="2"
+                  Visibility="Collapsed"
+                  Background="#01000000"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch">
+                <local:LiquidGlassControl x:Name="SongFxMenuCard"
+                                          Preset="PopoverMenu"
+                                          DisableAutoSafePadding="True"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Top"
+                                          Width="256"
+                                          GlassCornerRadius="22"
+                                          TintColor="#FF141824"
+                                          TintOpacity="0.48"
+                                          Padding="12,10">
+                    <ScrollViewer MaxHeight="310"
+                                  Background="Transparent"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  HorizontalScrollMode="Disabled">
+                        <StackPanel x:Name="SongFxMenuItemsPanel" Spacing="4" Background="Transparent"/>
+                    </ScrollViewer>
+                </local:LiquidGlassControl>
+                <local:LiquidGlassControl x:Name="SongFxSubPageCard"
+                                          Preset="PopoverMenu"
+                                          DisableAutoSafePadding="True"
+                                          Visibility="Collapsed"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Top"
+                                          Width="272"
+                                          GlassCornerRadius="22"
+                                          TintColor="#FF141824"
+                                          TintOpacity="0.48"
+                                          Padding="14,12">
+                    <StackPanel x:Name="SongFxSubPagePanel" Spacing="6" Background="Transparent"/>
                 </local:LiquidGlassControl>
             </Grid>
         </Grid>

@@ -47,7 +47,8 @@ public sealed partial class LyricsShareDialog : ContentDialog
 
     private int _presetIdx = 0;
     private int _ratioIdx = 2;   // Default 3:4 Editorial Poster
-    private int _themeIdx = 6;   // Default 07 · 日版黑胶侧标 (Tokyo OBI)
+    private int _themeIdx = 6;   // Default 日版唱片碟 (Tokyo OBI)
+    private readonly ThemeParams _themeParams = new();
     private int _fxIdx = 1;      // Default 星芒流星雨
     private readonly OpticalFxParams _fxParams = new();
     private int _alignIdx = 0;   // Left Swiss alignment
@@ -201,6 +202,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
     private Button? _btnDur6s;
     private Button? _btnDur10s;
     private Button? _btnDur15s;
+    private Button? _btnToggleAvoidCover;
     private Button? _btnToggleHierarchy;
     private Button? _btnToggleTimecode;
     private Button? _btnToggleSwatches;
@@ -210,11 +212,6 @@ public sealed partial class LyricsShareDialog : ContentDialog
     {
         if (root.FindName("BtnCloseStudio") is Button bClose) bClose.Click += (_, _) => Hide();
 
-        if (root.FindName("BtnLyricFxParams") is Button bFxParams)
-        {
-            bFxParams.Click += (_, _) =>
-                ShareCardStudioEngine.ShowFxSubPageFlyout(bFxParams, _fxIdx, _fxParams, UpdateControlsAndPreview);
-        }
         _btnModeLinePicker = root.FindName("BtnModeLinePicker") as Button;
         _btnModeManualEdit = root.FindName("BtnModeManualEdit") as Button;
         _txtSelectedLineCount = root.FindName("TxtSelectedLineCount") as TextBlock;
@@ -225,6 +222,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
         _btnDur6s = root.FindName("BtnDur6s") as Button;
         _btnDur10s = root.FindName("BtnDur10s") as Button;
         _btnDur15s = root.FindName("BtnDur15s") as Button;
+        _btnToggleAvoidCover = root.FindName("BtnToggleAvoidCover") as Button;
         _btnToggleHierarchy = root.FindName("BtnToggleHierarchy") as Button;
         _btnToggleTimecode = root.FindName("BtnToggleTimecode") as Button;
         _btnToggleSwatches = root.FindName("BtnToggleSwatches") as Button;
@@ -233,6 +231,15 @@ public sealed partial class LyricsShareDialog : ContentDialog
         if (_btnDur6s != null) _btnDur6s.Click += (_, _) => SetMp4Duration(6);
         if (_btnDur10s != null) _btnDur10s.Click += (_, _) => SetMp4Duration(10);
         if (_btnDur15s != null) _btnDur15s.Click += (_, _) => SetMp4Duration(15);
+
+        if (_btnToggleAvoidCover != null)
+        {
+            _btnToggleAvoidCover.Click += (_, _) =>
+            {
+                _fxParams.AvoidCover = !_fxParams.AvoidCover;
+                UpdateControlsAndPreview();
+            };
+        }
 
         if (_btnToggleHierarchy != null)
         {
@@ -271,17 +278,19 @@ public sealed partial class LyricsShareDialog : ContentDialog
         {
             DropdownOverlayHost.PointerPressed += (_, e) =>
             {
+                bool insideMain = false;
                 if (DropdownMenuCard != null)
                 {
                     var pt = e.GetCurrentPoint(DropdownMenuCard).Position;
-                    bool inside = pt.X >= 0 && pt.Y >= 0 && pt.X <= DropdownMenuCard.ActualWidth && pt.Y <= DropdownMenuCard.ActualHeight;
-                    if (!inside)
-                    {
-                        CloseDropdown();
-                        e.Handled = true;
-                    }
+                    insideMain = pt.X >= 0 && pt.Y >= 0 && pt.X <= DropdownMenuCard.ActualWidth && pt.Y <= DropdownMenuCard.ActualHeight;
                 }
-                else
+                bool insideSub = false;
+                if (FxSubPageCard is { Visibility: Visibility.Visible })
+                {
+                    var pt2 = e.GetCurrentPoint(FxSubPageCard).Position;
+                    insideSub = pt2.X >= 0 && pt2.Y >= 0 && pt2.X <= FxSubPageCard.ActualWidth && pt2.Y <= FxSubPageCard.ActualHeight;
+                }
+                if (!insideMain && !insideSub)
                 {
                     CloseDropdown();
                     e.Handled = true;
@@ -303,19 +312,27 @@ public sealed partial class LyricsShareDialog : ContentDialog
             // Smart tactile finish pairing per theme!
             _surfaceIdx = idx switch
             {
-                0 or 1 => 0,     // Optical smooth
-                6 or 11 => 3,    // Linen sleeve
-                8 => 2,          // 35mm silver halide
-                _ => 1,          // 300g cotton rag
+                0 or 1 => 0,      // PureOptical
+                6 or 11 => 3,     // LinenBookcloth
+                8 => 2,           // SilverHalide35mm
+                12 => 6,          // KraftPaper
+                13 or 17 => 5,    // WashiFiber
+                14 or 22 => 7,    // FrostedAcrylic
+                18 or 21 => 8,    // VelvetMatte
+                19 => 9,          // NewsprintHalftone
+                23 => 11,         // VintageParchment
+                _ => 1,           // CottonRag300g
             };
             UpdateControlsAndPreview();
-        }, 280);
+            RefreshThemeSubPageCascade();
+        }, 280, closeOnPick: false);
         WireDropdownButton(root, "BtnDropFx", "fx", DropWrapFx, BuildFxOptions, () => _fxIdx, idx =>
         {
             _presetIdx = -1;
             _fxIdx = idx;
             UpdateControlsAndPreview();
-        }, 268);
+            RefreshFxSubPageCascade();
+        }, 268, closeOnPick: false);
         WireDropdownButton(root, "BtnDropAlign", "align", DropWrapAlign, BuildAlignOptions, () => _alignIdx, idx =>
         {
             _alignIdx = idx;
@@ -408,23 +425,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
 
     private void UpdateMotionBadgeText()
     {
-        if (TxtMotionStreamStatus == null) return;
-        if (_coverSrcIdx == 2)
-        {
-            TxtMotionStreamStatus.Text = "● 纯排印无图模式";
-        }
-        else if (_coverSrcIdx == 0 && _motionSession is { HasLiveFrame: true })
-        {
-            TxtMotionStreamStatus.Text = $"● 实况视频流已接入 · {_motionSession.ActiveSourceLabel}";
-        }
-        else if (_cachedCoverBmp != null)
-        {
-            TxtMotionStreamStatus.Text = $"● 超清封面原画 · {(int)_cachedCoverBmp.SizeInPixels.Width}×{(int)_cachedCoverBmp.SizeInPixels.Height}";
-        }
-        else
-        {
-            TxtMotionStreamStatus.Text = "● 高定网格排印就绪";
-        }
+        // Top-left resolution badge removed per UI cleanup.
     }
 
     private (string Label, Color? CustomValue, Color DotPreview)[] GetColorSpecs()
@@ -450,7 +451,8 @@ public sealed partial class LyricsShareDialog : ContentDialog
         Func<List<MenuOption>> optionsFactory,
         Func<int> getActiveIdx,
         Action<int> onSelect,
-        double minWidth = 236)
+        double minWidth = 236,
+        bool closeOnPick = true)
     {
         if (root.FindName(btnName) is not Button btn || anchorWrap == null) return;
         btn.Click += (_, _) =>
@@ -463,7 +465,24 @@ public sealed partial class LyricsShareDialog : ContentDialog
             OpenDropdownMenu(menuKey, anchorWrap, optionsFactory(), getActiveIdx(), idx =>
             {
                 onSelect(idx);
-                CloseDropdown();
+                if (closeOnPick)
+                {
+                    CloseDropdown();
+                }
+                else
+                {
+                    // Refresh highlight in main list when keeping menu open for cascaded FX sub-panel
+                    if (DropdownMenuItemsPanel != null)
+                    {
+                        for (int i = 0; i < DropdownMenuItemsPanel.Children.Count; i++)
+                        {
+                            if (DropdownMenuItemsPanel.Children[i] is Button b)
+                            {
+                                b.Background = new SolidColorBrush(i == idx ? Color.FromArgb(72, 255, 255, 255) : Colors.Transparent);
+                            }
+                        }
+                    }
+                }
             }, minWidth);
         };
     }
@@ -566,7 +585,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
         _fontIdx = Math.Clamp(_fontIdx, 0, FontSpecs.Length - 1);
         _colorIdx = Math.Clamp(_colorIdx, 0, colors.Length - 1);
         _coverSrcIdx = Math.Clamp(_coverSrcIdx, 0, 2);
-        _surfaceIdx = Math.Clamp(_surfaceIdx, 0, 3);
+        _surfaceIdx = Math.Clamp(_surfaceIdx, 0, ShareCardStudioEngine.SurfaceSpecs.Length - 1);
 
         if (TxtDropPreset != null)
             TxtDropPreset.Text = (_presetIdx >= 0 && _presetIdx < PresetSpecs.Length) ? PresetSpecs[_presetIdx].Label : "自由装帧";
@@ -592,22 +611,17 @@ public sealed partial class LyricsShareDialog : ContentDialog
         {
             TxtDropCoverSrc.Text = _coverSrcIdx switch
             {
-                1 => "封面: 静态图",
-                2 => "封面: 纯字排",
-                _ => "封面: 动态流",
+                1 => "静态原画",
+                2 => "纯字排印",
+                _ => "动态封面",
             };
         }
         if (TxtDropSurface != null)
         {
-            TxtDropSurface.Text = _surfaceIdx switch
-            {
-                0 => "材质: 光学镜",
-                2 => "材质: 银盐纹",
-                3 => "材质: 亚麻纹",
-                _ => "材质: 棉纸纹",
-            };
+            TxtDropSurface.Text = ShareCardStudioEngine.SurfaceSpecs[_surfaceIdx].Label;
         }
 
+        UpdatePillToggleVisual(_btnToggleAvoidCover, _fxParams.AvoidCover);
         UpdatePillToggleVisual(_btnToggleHierarchy, _hierarchicalFocus);
         UpdatePillToggleVisual(_btnToggleTimecode, _showTimecode);
         UpdatePillToggleVisual(_btnToggleSwatches, _showSwatches);
@@ -615,11 +629,11 @@ public sealed partial class LyricsShareDialog : ContentDialog
         {
             string qrName = _qrModeIdx switch
             {
-                1 => "二维码: Spotify",
-                2 => "二维码: Apple",
-                3 => "二维码: 网易云",
-                4 => "二维码: QQ音乐",
-                _ => "二维码: 关",
+                1 => "Spotify",
+                2 => "Apple",
+                3 => "网易云",
+                4 => "QQ音乐",
+                _ => "扫码关闭",
             };
             _btnCycleQr.Content = qrName;
             UpdatePillToggleVisual(_btnCycleQr, _qrModeIdx > 0);
@@ -628,7 +642,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
         UpdateDurationPill(_btnDur6s, _mp4DurSec == 6);
         UpdateDurationPill(_btnDur10s, _mp4DurSec == 10);
         UpdateDurationPill(_btnDur15s, _mp4DurSec == 15);
-        if (TxtExportMp4Btn != null) TxtExportMp4Btn.Text = $"导出 {_mp4DurSec}s MP4";
+        if (TxtExportMp4Btn != null) TxtExportMp4Btn.Text = "导出 MP4";
 
         var rSpec = RatioSpecs[_ratioIdx];
         if (LivePreviewHost != null)
@@ -674,6 +688,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
             Album = _album,
             LyricLines = lines,
             ThemeIndex = _themeIdx,
+            ThemeParams = _themeParams.Clone(),
             FxIndex = _fxIdx,
             FxParams = _fxParams.Clone(),
             AlignIndex = _alignIdx,
@@ -1261,11 +1276,66 @@ public sealed partial class LyricsShareDialog : ContentDialog
         DropdownMenuCard.NotifyContentChanged();
         bool popFromBottom = !(spaceBelow >= estMenuH || spaceBelow >= pt.Y);
         AtriumMotion.AnimatePopOpen(DropdownMenuCard, 0.5f, popFromBottom ? 1.0f : 0.0f);
+        if (menuKey == "fx")
+        {
+            RefreshFxSubPageCascade();
+        }
+        else if (menuKey == "theme")
+        {
+            RefreshThemeSubPageCascade();
+        }
+        else if (FxSubPageCard != null)
+        {
+            FxSubPageCard.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void RefreshFxSubPageCascade()
+    {
+        if (FxSubPageCard == null || FxSubPagePanel == null || DropdownMenuCard == null) return;
+        if (!ShareCardStudioEngine.HasFxSubPage(_fxIdx))
+        {
+            FxSubPageCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        ShareCardStudioEngine.PopulateFxSubPagePanel(FxSubPagePanel, _fxIdx, _fxParams, UpdateControlsAndPreview);
+        PositionAndShowSubPageCard();
+    }
+
+    private void RefreshThemeSubPageCascade()
+    {
+        if (FxSubPageCard == null || FxSubPagePanel == null || DropdownMenuCard == null) return;
+        if (!ExtendedThemesEngine.HasThemeSubPage(_themeIdx))
+        {
+            FxSubPageCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        ExtendedThemesEngine.PopulateThemeSubPagePanel(FxSubPagePanel, _themeIdx, _themeParams, UpdateControlsAndPreview);
+        PositionAndShowSubPageCard();
+    }
+
+    private void PositionAndShowSubPageCard()
+    {
+        if (FxSubPageCard == null || DropdownMenuCard == null) return;
+        double hostW = Math.Max(320.0, LyricsStudioRoot?.ActualWidth ?? 960.0);
+        double hostH = Math.Max(300.0, LyricsStudioRoot?.ActualHeight ?? 540.0);
+        var m = DropdownMenuCard.Margin;
+        double subW = 272.0;
+        double rightX = m.Left + DropdownMenuCard.Width + 10.0;
+        double subLeft = (rightX + subW <= hostW - 6.0) ? rightX : Math.Max(6.0, m.Left - subW - 10.0);
+        double subTop = Math.Clamp(m.Top, 6.0, Math.Max(6.0, hostH - 320.0));
+        FxSubPageCard.Margin = new Thickness(subLeft, subTop, 0, 0);
+        FxSubPageCard.Visibility = Visibility.Visible;
+        FxSubPageCard.NotifyContentChanged();
+        AtriumMotion.AnimatePopOpen(FxSubPageCard, 0.0f, 0.2f);
     }
 
     private void CloseDropdown()
     {
         _openMenuKey = null;
+        if (FxSubPageCard != null) FxSubPageCard.Visibility = Visibility.Collapsed;
         if (DropdownOverlayHost != null) DropdownOverlayHost.Visibility = Visibility.Collapsed;
     }
 }
