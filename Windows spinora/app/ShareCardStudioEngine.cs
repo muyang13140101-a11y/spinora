@@ -600,7 +600,7 @@ public static class ShareCardStudioEngine
         }
         _grainDevice = device;
 
-        const int sz = 1024;
+        const int sz = 512;
         var rng = new Random(196805);
         byte[] cotton = new byte[sz * sz * 4];
         byte[] halide = new byte[sz * sz * 4];
@@ -2837,7 +2837,6 @@ public static class ShareCardStudioEngine
                 EndPoint = new Vector2(outW * 1.1f + shift, outH),
             };
             ds.FillRectangle(0, 0, outW, outH, holo);
-            return;
         }
         else if (finish == ShareSurfaceFinish.VelvetMatte)
         {
@@ -2853,11 +2852,12 @@ public static class ShareCardStudioEngine
                 RadiusY = outH * 0.7f,
             };
             ds.FillRectangle(0, 0, outW, outH, velvet);
-            return;
         }
 
         int slotIdx = (int)finish;
         CanvasBitmap? tile = (slotIdx >= 0 && slotIdx < _surfaceTiles.Length) ? _surfaceTiles[slotIdx] : null;
+        if (tile == null && finish == ShareSurfaceFinish.LaserHologram) tile = _surfaceTiles[4];
+        if (tile == null && finish == ShareSurfaceFinish.VelvetMatte) tile = _surfaceTiles[1];
         if (tile == null && animateHalide) tile = _surfaceTiles[2];
         if (tile == null) return;
 
@@ -2865,48 +2865,65 @@ public static class ShareCardStudioEngine
         if (animateHalide || finish == ShareSurfaceFinish.SilverHalide35mm)
         {
             int frame24 = (int)(phase * 144.0);
-            ox = (frame24 * 43) % 1024;
-            oy = (frame24 * 89) % 1024;
+            ox = (frame24 * 43) % 512;
+            oy = (frame24 * 89) % 512;
         }
 
         // PBR Normal Relief + Specular Micro-Lighting pass via ComputeSharp D2D1 HLSL Shader
         (float reliefStr, float specPow, float specGain, float pbrOp, int matMode) = finish switch
         {
-            ShareSurfaceFinish.BrushedMetal     => (18.0f, 36.0f, 0.55f, 0.92f, 2),
-            ShareSurfaceFinish.LinenBookcloth   => (14.0f, 12.0f, 0.25f, 0.94f, 0),
-            ShareSurfaceFinish.CottonRag300g    => (12.0f, 8.0f,  0.16f, 0.90f, 0),
-            ShareSurfaceFinish.KraftPaper       => (15.0f, 9.0f,  0.18f, 0.94f, 1),
-            ShareSurfaceFinish.VintageParchment => (13.0f, 10.0f, 0.18f, 0.92f, 1),
-            ShareSurfaceFinish.WashiFiber       => (11.0f, 12.0f, 0.20f, 0.88f, 0),
-            ShareSurfaceFinish.FrostedAcrylic   => (10.0f, 28.0f, 0.42f, 0.78f, 2),
-            ShareSurfaceFinish.NewsprintHalftone=> (9.0f,  6.0f,  0.10f, 0.86f, 1),
-            ShareSurfaceFinish.SilverHalide35mm => (8.0f,  10.0f, 0.14f, 0.90f, 0),
-            _                                   => (8.0f,  12.0f, 0.16f, 0.42f, 0),
+            ShareSurfaceFinish.BrushedMetal     => (16.0f, 32.0f, 0.45f, 0.88f, 2),
+            ShareSurfaceFinish.LaserHologram    => (12.0f, 28.0f, 0.36f, 0.55f, 2),
+            ShareSurfaceFinish.LinenBookcloth   => (13.0f, 12.0f, 0.22f, 0.90f, 0),
+            ShareSurfaceFinish.CottonRag300g    => (11.0f, 8.0f,  0.14f, 0.86f, 0),
+            ShareSurfaceFinish.KraftPaper       => (14.0f, 9.0f,  0.16f, 0.90f, 1),
+            ShareSurfaceFinish.VintageParchment => (12.0f, 10.0f, 0.16f, 0.88f, 1),
+            ShareSurfaceFinish.WashiFiber       => (10.0f, 12.0f, 0.18f, 0.84f, 0),
+            ShareSurfaceFinish.FrostedAcrylic   => (10.0f, 24.0f, 0.32f, 0.72f, 2),
+            ShareSurfaceFinish.VelvetMatte      => (9.0f,  6.0f,  0.06f, 0.48f, 0),
+            ShareSurfaceFinish.NewsprintHalftone=> (9.0f,  6.0f,  0.10f, 0.84f, 1),
+            ShareSurfaceFinish.SilverHalide35mm => (8.0f,  10.0f, 0.14f, 0.86f, 0),
+            _                                   => (6.0f,  12.0f, 0.12f, 0.35f, 0),
         };
 
-        using var wrapped = new BorderEffect
+        try
         {
-            Source = tile,
-            ExtendX = CanvasEdgeBehavior.Wrap,
-            ExtendY = CanvasEdgeBehavior.Wrap,
-        };
-        using var xform = new Transform2DEffect
+            using var wrapped = new BorderEffect
+            {
+                Source = tile,
+                ExtendX = CanvasEdgeBehavior.Wrap,
+                ExtendY = CanvasEdgeBehavior.Wrap,
+            };
+            using var xform = new Transform2DEffect
+            {
+                Source = wrapped,
+                TransformMatrix = Matrix3x2.CreateScale(texScale) * Matrix3x2.CreateTranslation(ox, oy),
+                InterpolationMode = CanvasImageInterpolation.Linear,
+            };
+            using var bounded = new CropEffect
+            {
+                Source = xform,
+                SourceRectangle = new Rect(0, 0, outW, outH),
+            };
+            using var pbrFx = new PixelShaderEffect<PbrMaterialReliefShader>
+            {
+                ConstantBuffer = new PbrMaterialReliefShader(reliefStr, specPow, specGain, pbrOp, matMode),
+            };
+            pbrFx.Sources[0] = bounded;
+            ds.DrawImage(pbrFx);
+        }
+        catch
         {
-            Source = wrapped,
-            TransformMatrix = Matrix3x2.CreateScale(texScale) * Matrix3x2.CreateTranslation(ox, oy),
-            InterpolationMode = CanvasImageInterpolation.Linear,
-        };
-        using var pbrFx = new PixelShaderEffect<PbrMaterialReliefShader>
-        {
-            ConstantBuffer = new PbrMaterialReliefShader(reliefStr, specPow, specGain, pbrOp, matMode),
-        };
-        pbrFx.Sources[0] = xform;
-        using var cropped = new CropEffect
-        {
-            Source = pbrFx,
-            SourceRectangle = new Rect(0, 0, outW, outH),
-        };
-        ds.DrawImage(cropped);
+            using var brush = new CanvasImageBrush(device, tile)
+            {
+                ExtendX = CanvasEdgeBehavior.Wrap,
+                ExtendY = CanvasEdgeBehavior.Wrap,
+                Interpolation = CanvasImageInterpolation.Linear,
+                Transform = Matrix3x2.CreateScale(texScale) * Matrix3x2.CreateTranslation(ox, oy),
+                Opacity = finish == ShareSurfaceFinish.PureOptical ? 0.32f : 0.85f,
+            };
+            ds.FillRectangle(0, 0, outW, outH, brush);
+        }
 
         if (finish is ShareSurfaceFinish.CottonRag300g or ShareSurfaceFinish.SilverHalide35mm or ShareSurfaceFinish.LinenBookcloth or ShareSurfaceFinish.KraftPaper or ShareSurfaceFinish.VintageParchment)
         {

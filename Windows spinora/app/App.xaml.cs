@@ -31,6 +31,13 @@ public partial class App : Application
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        if (Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--self-test-share", StringComparison.OrdinalIgnoreCase)))
+        {
+            int rc = await ShareSelfTestRunner.RunAsync();
+            Environment.Exit(rc);
+            return;
+        }
+
         int initRc = NativeCore.spinora_l0_init(null);
         if (initRc == 1)
         {
