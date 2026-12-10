@@ -43,6 +43,14 @@ public sealed partial class MainWindow : Window
     private float _stageAccumDt;
     private long _lastHudActivityTick;
     private bool _hudHidden;
+    private long _lastTopRightActivityTick;
+    private bool _topRightHidden = true;
+    private bool _pointerInTopRightZone;
+    private bool _isAmbientLockMode;
+    private bool _wasFullScreenBeforeAmbient;
+    private long _ambientEnteredTick;
+    private Point? _ambientInitPtr;
+    private readonly CancellationTokenSource _ambientPipeCts = new();
     private long _durationMs = 224_000;
     private long _positionMs;
     private long _syncBasePosMs;
@@ -302,6 +310,18 @@ public sealed partial class MainWindow : Window
         _lastHudActivityTick = _lastTick;
         CompositionTarget.Rendering += OnCompositionRendering;
         LoadSavedLyricStyle();
+        AmbientScreensaverManager.StartPipeServer(_ambientPipeCts.Token, enter =>
+        {
+            DispatcherQueue?.TryEnqueue(() =>
+            {
+                if (enter) EnterAmbientLockMode();
+                else ExitAmbientLockMode();
+            });
+        });
+        if (Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--ambient", StringComparison.OrdinalIgnoreCase)))
+        {
+            DispatcherQueue?.TryEnqueue(EnterAmbientLockMode);
+        }
 
         if (LyricsView != null)
         {
@@ -458,6 +478,12 @@ public sealed partial class MainWindow : Window
         _rightMirrorGlowImage = root.FindName("RightMirrorGlowImage") as Image;
         _dynamicCoverBridgeOverlay = root.FindName("DynamicCoverBridgeOverlay") as Border;
         _windowControlsPanel = root.FindName("WindowControlsPanel") as UIElement;
+        if (_windowControlsPanel != null)
+        {
+            _windowControlsPanel.Opacity = 0.0;
+            _windowControlsPanel.IsHitTestVisible = false;
+            _topRightHidden = true;
+        }
         _playlistsGallery = root.FindName("PlaylistsGallery") as PlaylistsGalleryOverlay;
         if (_playlistsGallery != null)
         {
@@ -888,6 +914,16 @@ public sealed partial class MainWindow : Window
 
     private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (_isAmbientLockMode)
+        {
+            if (e.Key == VirtualKey.Escape)
+            {
+                ExitAmbientLockMode();
+                e.Handled = true;
+            }
+            return;
+        }
+
         switch (e.Key)
         {
             case VirtualKey.Space:
@@ -902,6 +938,13 @@ public sealed partial class MainWindow : Window
             case VirtualKey.R:
                 NativeCore.spinora_l3_reset_view();
                 NativeCore.spinora_l2_set_power_state(_isPlaying, false, 1);
+                break;
+            case VirtualKey.L:
+                if ((Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control) & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0)
+                {
+                    EnterAmbientLockMode();
+                    e.Handled = true;
+                }
                 break;
             case VirtualKey.F11:
                 MaxBtn_Click(sender, e);
@@ -926,9 +969,15 @@ public sealed partial class MainWindow : Window
         }
 
         double idleSecs = (double)(now - _lastHudActivityTick) / Stopwatch.Frequency;
-        if (!_hudHidden && idleSecs >= 6.0)
+        if (!_hudHidden && idleSecs >= 2.4)
         {
             SetHudVisible(false);
+        }
+
+        double topRightIdleSecs = (double)(now - _lastTopRightActivityTick) / Stopwatch.Frequency;
+        if (!_topRightHidden && !_pointerInTopRightZone && topRightIdleSecs >= 1.0)
+        {
+            SetTopRightVisible(false);
         }
 
         // High-precision 60/120 FPS local clock interpolation for zero-latency lyrics & progress bar
@@ -1306,21 +1355,97 @@ public sealed partial class MainWindow : Window
 
     private void RootGrid_PointerActivity(object sender, PointerRoutedEventArgs e)
     {
-        _lastHudActivityTick = Stopwatch.GetTimestamp();
+        long now = Stopwatch.GetTimestamp();
+        if (_isAmbientLockMode)
+        {
+            if (RootGrid == null) return;
+            double elapsedMs = (now - _ambientEnteredTick) * 1000.0 / Stopwatch.Frequency;
+            if (elapsedMs < 500.0) return;
+            var ptAmbient = e.GetCurrentPoint(RootGrid).Position;
+            if (_ambientInitPtr is null)
+            {
+                _ambientInitPtr = ptAmbient;
+                return;
+            }
+            double dx = ptAmbient.X - _ambientInitPtr.Value.X;
+            double dy = ptAmbient.Y - _ambientInitPtr.Value.Y;
+            if (dx * dx + dy * dy >= 144.0)
+            {
+                ExitAmbientLockMode();
+            }
+            return;
+        }
+
+        _lastHudActivityTick = now;
         if (_hudHidden) SetHudVisible(true);
+
+        if (RootGrid != null)
+        {
+            var pt = e.GetCurrentPoint(RootGrid).Position;
+            double rootW = RootGrid.ActualWidth;
+            bool inTopRight = rootW > 0 && pt.X >= rootW - 310.0 && pt.Y <= 72.0;
+            _pointerInTopRightZone = inTopRight;
+            if (inTopRight)
+            {
+                _lastTopRightActivityTick = now;
+                if (_topRightHidden) SetTopRightVisible(true);
+            }
+        }
+    }
+
+    public void EnterAmbientLockMode()
+    {
+        if (_isAmbientLockMode) return;
+        _wasFullScreenBeforeAmbient = _appWindow?.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+        _isAmbientLockMode = true;
+        _ambientEnteredTick = Stopwatch.GetTimestamp();
+        _ambientInitPtr = null;
+
+        _appWindow?.SetPresenter(AppWindowPresenterKind.FullScreen);
+        AmbientScreensaverManager.SetWindowTopMost(WindowNative.GetWindowHandle(this), true);
+        AmbientScreensaverManager.SetDisplayKeepAwake(true);
+        SetHudVisible(false);
+        SetTopRightVisible(false);
+    }
+
+    public void ExitAmbientLockMode()
+    {
+        if (!_isAmbientLockMode) return;
+        _isAmbientLockMode = false;
+        AmbientScreensaverManager.SetDisplayKeepAwake(false);
+        AmbientScreensaverManager.SetWindowTopMost(WindowNative.GetWindowHandle(this), false);
+
+        if (!_wasFullScreenBeforeAmbient && _appWindow?.Presenter.Kind == AppWindowPresenterKind.FullScreen)
+        {
+            _appWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
+            if (_appWindow.Presenter is OverlappedPresenter op)
+            {
+                op.SetBorderAndTitleBar(true, false);
+            }
+        }
+        _lastHudActivityTick = Stopwatch.GetTimestamp();
+        SetHudVisible(true);
     }
 
     private void SetHudVisible(bool visible)
     {
         _hudHidden = !visible;
         float targetOpacity = visible ? 1.0f : 0.0f;
-        // Hide TitleBarGrid, WindowControlsPanel, PlayerCard, AND top-right LyricsShareFloatBtn together after 6s idle
-        foreach (UIElement? el in new UIElement?[] { TitleBarGrid, _windowControlsPanel, PlayerCard, _lyricsShareFloatBtn })
+        // Hide TitleBarGrid, PlayerCard, AND top-right LyricsShareFloatBtn together after 2.4s idle
+        foreach (UIElement? el in new UIElement?[] { TitleBarGrid, PlayerCard, _lyricsShareFloatBtn })
         {
             if (el == null) continue;
             SpringHelper.AnimateOpacity(el, targetOpacity, 280);
             el.IsHitTestVisible = visible;
         }
+    }
+
+    private void SetTopRightVisible(bool visible)
+    {
+        _topRightHidden = !visible;
+        if (_windowControlsPanel == null) return;
+        SpringHelper.AnimateOpacity(_windowControlsPanel, visible ? 1.0f : 0.0f, 220);
+        _windowControlsPanel.IsHitTestVisible = visible;
     }
 
     private void OnSmtcTick()
@@ -4232,6 +4357,7 @@ public sealed partial class MainWindow : Window
     private void ApplyAdaptiveForegroundTheme(AlbumColorPalette pal)
     {
         LyricsView?.UpdateDynamicAccentColor(pal.Accent);
+        LyricsView?.UpdateDynamicColorPair(pal.DeepestColor, pal.LightestColor);
         LyricsView?.UpdateAdaptiveTextPalette(pal.IsLightCover, pal.AdaptiveTextPrimary, pal.AdaptiveTextSecondary);
 
         var primaryBrush = new SolidColorBrush(pal.AdaptiveTextPrimary);

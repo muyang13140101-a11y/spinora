@@ -1,3 +1,4 @@
+using ComputeSharp.D2D1.WinUI;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Brushes;
 using Microsoft.Graphics.Canvas.Effects;
@@ -66,7 +67,7 @@ public sealed class ThemeParams
 
 public sealed class LyricCardRenderOptions
 {
-    public string Title { get; set; } = "Spinora";
+    public string Title { get; set; } = "AuraDisc";
     public string Artist { get; set; } = "Unknown Artist";
     public string Album { get; set; } = "";
     public List<string> LyricLines { get; set; } = new();
@@ -92,7 +93,7 @@ public sealed class LyricCardRenderOptions
 
 public sealed class SongCardRenderOptions
 {
-    public string Title { get; set; } = "Spinora";
+    public string Title { get; set; } = "AuraDisc";
     public string Artist { get; set; } = "Unknown Artist";
     public string Album { get; set; } = "";
     public string ListenerNote { get; set; } = "";
@@ -599,7 +600,7 @@ public static class ShareCardStudioEngine
         }
         _grainDevice = device;
 
-        const int sz = 512;
+        const int sz = 1024;
         var rng = new Random(196805);
         byte[] cotton = new byte[sz * sz * 4];
         byte[] halide = new byte[sz * sz * 4];
@@ -1136,20 +1137,25 @@ public static class ShareCardStudioEngine
         try
         {
             var device = CanvasDevice.GetSharedDevice();
-            using var target = new CanvasRenderTarget(device, outW, outH, 96f);
+            using var target0 = new CanvasRenderTarget(device, outW, outH, 96f);
+            using var target1 = new CanvasRenderTarget(device, outW, outH, 96f);
 
             int frameIdx = 0;
             int stride = outW * 4;
-            byte[] flippedBgra = new byte[stride * outH];
+            byte[]? flippedBgra = null;
             Exception? sampleError = null;
             var videoProps = VideoEncodingProperties.CreateUncompressed(MediaEncodingSubtypes.Bgra8, (uint)outW, (uint)outH);
             videoProps.FrameRate.Numerator = fps;
             videoProps.FrameRate.Denominator = 1;
 
-            MediaStreamSource CreateMss()
+            MediaStreamSource CreateMss(bool useGpuZeroCopy)
             {
                 frameIdx = 0;
                 sampleError = null;
+                if (!useGpuZeroCopy && flippedBgra == null)
+                {
+                    flippedBgra = new byte[stride * outH];
+                }
                 var m = new MediaStreamSource(new VideoStreamDescriptor(videoProps))
                 {
                     Duration = TimeSpan.FromSeconds(dur),
@@ -1174,31 +1180,48 @@ public static class ShareCardStudioEngine
                         long nextTicks = (long)Math.Round((frameIdx + 1) * (double)TimeSpan.TicksPerSecond / fps);
                         double t = (double)frameIdx / fps;
 
-                        byte[] bgra;
-                        lock (_win2dExportLock)
+                        CanvasRenderTarget activeTarget = (frameIdx & 1) == 0 ? target0 : target1;
+                        MediaStreamSample sample;
+                        if (useGpuZeroCopy)
                         {
-                            using var motionBmp = motionSession?.CreateExportLoopFrameBitmap(device, t, dur);
-                            using (var ds = target.CreateDrawingSession())
+                            lock (_win2dExportLock)
                             {
-                                renderFrameCallback(device, ds, t, dur, (ICanvasImage?)motionBmp ?? staticCover);
+                                using var motionBmp = motionSession?.CreateExportLoopFrameBitmap(device, t, dur);
+                                using (var ds = activeTarget.CreateDrawingSession())
+                                {
+                                    renderFrameCallback(device, ds, t, dur, (ICanvasImage?)motionBmp ?? staticCover);
+                                }
                             }
-                            bgra = target.GetPixelBytes();
+                            // True GPU zero-copy: pass IDirect3DSurface directly to MediaFoundation hardware encoder
+                            sample = MediaStreamSample.CreateFromDirect3D11Surface(activeTarget, TimeSpan.FromTicks(curTicks));
                         }
-
-                        // MediaEncodingSubtypes.Bgra8 in MediaStreamSource expects bottom-up scanlines;
-                        // flip rows vertically so exported MP4/MOV videos are always right-side up!
-                        for (int y = 0; y < outH; y++)
+                        else
                         {
-                            System.Buffer.BlockCopy(bgra, y * stride, flippedBgra, (outH - 1 - y) * stride, stride);
+                            byte[] bgra;
+                            lock (_win2dExportLock)
+                            {
+                                using var motionBmp = motionSession?.CreateExportLoopFrameBitmap(device, t, dur);
+                                using (var ds = activeTarget.CreateDrawingSession())
+                                {
+                                    renderFrameCallback(device, ds, t, dur, (ICanvasImage?)motionBmp ?? staticCover);
+                                }
+                                bgra = activeTarget.GetPixelBytes();
+                            }
+
+                            for (int y = 0; y < outH; y++)
+                            {
+                                System.Buffer.BlockCopy(bgra, y * stride, flippedBgra!, (outH - 1 - y) * stride, stride);
+                            }
+
+                            sample = MediaStreamSample.CreateFromBuffer(flippedBgra!.AsBuffer(), TimeSpan.FromTicks(curTicks));
                         }
 
-                        var sample = MediaStreamSample.CreateFromBuffer(flippedBgra.AsBuffer(), TimeSpan.FromTicks(curTicks));
                         sample.Duration = TimeSpan.FromTicks(Math.Max(1, nextTicks - curTicks));
                         sample.KeyFrame = true;
                         args.Request.Sample = sample;
                         frameIdx++;
 
-                        if (frameIdx % 90 == 0)
+                        if (!useGpuZeroCopy && frameIdx % 90 == 0)
                         {
                             GC.Collect(2, GCCollectionMode.Optimized);
                         }
@@ -1228,12 +1251,12 @@ public static class ShareCardStudioEngine
 
             using var outStream = File.Open(outPath, FileMode.Create, FileAccess.ReadWrite).AsRandomAccessStream();
             var transcoder = new MediaTranscoder { HardwareAccelerationEnabled = true };
-            var prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(), outStream, profile);
+            var prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(useGpuZeroCopy: true), outStream, profile);
             if (!prep.CanTranscode)
             {
                 outStream.Seek(0);
                 transcoder = new MediaTranscoder { HardwareAccelerationEnabled = false };
-                prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(), outStream, profile);
+                prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(useGpuZeroCopy: false), outStream, profile);
                 if (!prep.CanTranscode)
                 {
                     throw new InvalidOperationException($"视频编码器不可用 ({prep.FailureReason})");
@@ -1475,7 +1498,7 @@ public static class ShareCardStudioEngine
         DrawSwissCrosshair(ds, col1X, botBarY, minS * 0.012f, ink);
 
         // Running Swiss header & colophon
-        DrawMonoText(ds, "INTERNATIONALE MUSIKGRAPHIK · ZÜRICH / SPINORA", new Rect(m, m, col1X - m, minS * 0.045f), muted, minS * 0.016f);
+        DrawMonoText(ds, "INTERNATIONALE MUSIKGRAPHIK · ZÜRICH / AURADISC", new Rect(m, m, col1X - m, minS * 0.045f), muted, minS * 0.016f);
         DrawMonoText(ds, $"{opt.Title.ToUpperInvariant()} — {opt.Artist.ToUpperInvariant()}", new Rect(col1X + m * 0.35f, m, outW - m - col1X - m * 0.35f, minS * 0.045f), ink, minS * 0.018f, bold: true);
 
         if (opt.ShowTimecode)
@@ -1772,7 +1795,7 @@ public static class ShareCardStudioEngine
         float cw = paperW - ip * 2f;
         float curY = py + minS * 0.042f;
 
-        DrawMonoText(ds, "SPINORA RECORD MART · TOKYO / SHIBUYA", new Rect(cx, curY, cw, minS * 0.032f), receiptInk, minS * 0.020f, bold: true, center: true);
+        DrawMonoText(ds, "AURADISC RECORD MART · TOKYO / SHIBUYA", new Rect(cx, curY, cw, minS * 0.032f), receiptInk, minS * 0.020f, bold: true, center: true);
         curY += minS * 0.036f;
         DrawMonoText(ds, $"DATE: {DateTime.Now:yyyy-MM-dd HH:mm}   REG #04   {opt.TimecodeLabel}", new Rect(cx, curY, cw, minS * 0.026f), muted, minS * 0.0155f, center: true);
         curY += minS * 0.034f;
@@ -2028,7 +2051,7 @@ public static class ShareCardStudioEngine
 
         float pad = minS * 0.068f;
         DrawCropMarks(ds, new Rect(pad * 0.65f, pad * 0.65f, outW - pad * 1.3f, outH - pad * 1.3f), minS * 0.02f, muted, 1.2f);
-        DrawMonoText(ds, "SWISS DISCOGRAPHY SPECIFICATION  ·  SPINORA STUDIO", new Rect(pad, pad, outW - pad * 2, minS * 0.03f), muted, minS * 0.0155f);
+        DrawMonoText(ds, "SWISS DISCOGRAPHY SPECIFICATION  ·  AURADISC STUDIO", new Rect(pad, pad, outW - pad * 2, minS * 0.03f), muted, minS * 0.0155f);
 
         float artSz = Math.Min(outW - pad * 2f, outH * 0.46f);
         Rect aBox = new Rect(pad, pad + minS * 0.042f, outW - pad * 2f, artSz);
@@ -2086,7 +2109,7 @@ public static class ShareCardStudioEngine
         float ip = minS * 0.058f;
         float cx = px + ip, cw = pw - ip * 2f, y = py + minS * 0.048f;
 
-        DrawMonoText(ds, "SPINORA LISTENING VOUCHER", new Rect(cx, y, cw, minS * 0.034f), ink, minS * 0.022f, bold: true, center: true);
+        DrawMonoText(ds, "AURADISC LISTENING VOUCHER", new Rect(cx, y, cw, minS * 0.034f), ink, minS * 0.022f, bold: true, center: true);
         y += minS * 0.042f;
         DrawDashedLine(ds, cx, y, cx + cw, y, muted, 1.2f);
         y += minS * 0.025f;
@@ -2139,7 +2162,7 @@ public static class ShareCardStudioEngine
 
         float inner = m + minS * 0.048f;
         string giftCode = string.IsNullOrWhiteSpace(opt.GiftId) ? "UNSEALED DRAFT" : $"GIFT CAPSULE #{opt.GiftId}";
-        DrawMonoText(ds, $"SPINORA MUSICAL GIFT INVITATION  ·  {giftCode}", new Rect(inner, inner * 0.88f, outW - inner * 2, minS * 0.032f), gold, minS * 0.016f, bold: true, center: true);
+        DrawMonoText(ds, $"AURADISC MUSICAL GIFT INVITATION  ·  {giftCode}", new Rect(inner, inner * 0.88f, outW - inner * 2, minS * 0.032f), gold, minS * 0.016f, bold: true, center: true);
 
         float sq = Math.Min(outW - inner * 2.4f, outH * 0.42f);
         Rect aBox = new Rect((outW - sq) * 0.5f, inner + minS * 0.042f, sq, sq);
@@ -2520,7 +2543,7 @@ public static class ShareCardStudioEngine
         Color amber = Color.FromArgb(215, 232, 168, 76);
         DrawMonoText(ds, "KODAK PORTRA 400NC", new Rect(filmWin.X, rebateRect.Y + border * 0.22f, filmWin.Width * 0.6f, border * 0.7f), amber, Math.Max(7.5f, border * 0.36f), bold: true);
         DrawMonoText(ds, "▷ 14A", new Rect(filmWin.Right - filmWin.Width * 0.3f, rebateRect.Y + border * 0.22f, filmWin.Width * 0.3f, border * 0.7f), amber, Math.Max(7.5f, border * 0.36f), bold: true);
-        DrawMonoText(ds, "SPINORA SILVER GELATIN CONTACT", new Rect(filmWin.X, filmWin.Bottom + border * 0.20f, filmWin.Width, border * 0.7f), amber, Math.Max(7f, border * 0.33f));
+        DrawMonoText(ds, "AURADISC SILVER GELATIN CONTACT", new Rect(filmWin.X, filmWin.Bottom + border * 0.20f, filmWin.Width, border * 0.7f), amber, Math.Max(7f, border * 0.33f));
 
         // Hasselblad V-system side notch triangles!
         float ny = (float)(filmWin.Y + filmWin.Height * 0.32);
@@ -2842,19 +2865,48 @@ public static class ShareCardStudioEngine
         if (animateHalide || finish == ShareSurfaceFinish.SilverHalide35mm)
         {
             int frame24 = (int)(phase * 144.0);
-            ox = (frame24 * 43) % 512;
-            oy = (frame24 * 89) % 512;
+            ox = (frame24 * 43) % 1024;
+            oy = (frame24 * 89) % 1024;
         }
 
-        using var brush = new CanvasImageBrush(device, tile)
+        // PBR Normal Relief + Specular Micro-Lighting pass via ComputeSharp D2D1 HLSL Shader
+        (float reliefStr, float specPow, float specGain, float pbrOp, int matMode) = finish switch
         {
+            ShareSurfaceFinish.BrushedMetal     => (18.0f, 36.0f, 0.55f, 0.92f, 2),
+            ShareSurfaceFinish.LinenBookcloth   => (14.0f, 12.0f, 0.25f, 0.94f, 0),
+            ShareSurfaceFinish.CottonRag300g    => (12.0f, 8.0f,  0.16f, 0.90f, 0),
+            ShareSurfaceFinish.KraftPaper       => (15.0f, 9.0f,  0.18f, 0.94f, 1),
+            ShareSurfaceFinish.VintageParchment => (13.0f, 10.0f, 0.18f, 0.92f, 1),
+            ShareSurfaceFinish.WashiFiber       => (11.0f, 12.0f, 0.20f, 0.88f, 0),
+            ShareSurfaceFinish.FrostedAcrylic   => (10.0f, 28.0f, 0.42f, 0.78f, 2),
+            ShareSurfaceFinish.NewsprintHalftone=> (9.0f,  6.0f,  0.10f, 0.86f, 1),
+            ShareSurfaceFinish.SilverHalide35mm => (8.0f,  10.0f, 0.14f, 0.90f, 0),
+            _                                   => (8.0f,  12.0f, 0.16f, 0.42f, 0),
+        };
+
+        using var wrapped = new BorderEffect
+        {
+            Source = tile,
             ExtendX = CanvasEdgeBehavior.Wrap,
             ExtendY = CanvasEdgeBehavior.Wrap,
-            Interpolation = CanvasImageInterpolation.Linear,
-            Transform = Matrix3x2.CreateScale(texScale) * Matrix3x2.CreateTranslation(ox, oy),
-            Opacity = finish == ShareSurfaceFinish.PureOptical ? 0.35f : 0.94f,
         };
-        ds.FillRectangle(0, 0, outW, outH, brush);
+        using var xform = new Transform2DEffect
+        {
+            Source = wrapped,
+            TransformMatrix = Matrix3x2.CreateScale(texScale) * Matrix3x2.CreateTranslation(ox, oy),
+            InterpolationMode = CanvasImageInterpolation.Linear,
+        };
+        using var pbrFx = new PixelShaderEffect<PbrMaterialReliefShader>
+        {
+            ConstantBuffer = new PbrMaterialReliefShader(reliefStr, specPow, specGain, pbrOp, matMode),
+        };
+        pbrFx.Sources[0] = xform;
+        using var cropped = new CropEffect
+        {
+            Source = pbrFx,
+            SourceRectangle = new Rect(0, 0, outW, outH),
+        };
+        ds.DrawImage(cropped);
 
         if (finish is ShareSurfaceFinish.CottonRag300g or ShareSurfaceFinish.SilverHalide35mm or ShareSurfaceFinish.LinenBookcloth or ShareSurfaceFinish.KraftPaper or ShareSurfaceFinish.VintageParchment)
         {
@@ -2950,7 +3002,7 @@ public static class ShareCardStudioEngine
 
         string sub = opt.ShowTimecode
             ? $"{(isLive ? "● LIVE MOTION  ·  " : "")}TIMECODE [{opt.TimecodeLabel}]"
-            : $"{(isLive ? "● LIVE MOTION  ·  " : "")}SPINORA EDITORIAL";
+            : $"{(isLive ? "● LIVE MOTION  ·  " : "")}AURADISC EDITORIAL";
         DrawMonoText(ds, sub, new Rect(box.X, box.Y + h * 0.56f, box.Width, h * 0.42f), muted, Math.Max(8.5f, h * 0.24f));
     }
 
@@ -2967,7 +3019,7 @@ public static class ShareCardStudioEngine
             TrimmingSign = CanvasTrimmingSign.Ellipsis,
         };
         ds.DrawText($"{opt.Title}  /  {opt.Artist}", new Rect(box.X, box.Y, box.Width, h * 0.56f), ink, tFmt);
-        string meta = opt.ShowTimecode ? $"EXCERPT {opt.TimecodeLabel}  ·  ARCHIVAL EDITION" : "SPINORA ARCHIVAL EDITION";
+        string meta = opt.ShowTimecode ? $"EXCERPT {opt.TimecodeLabel}  ·  ARCHIVAL EDITION" : "AURADISC ARCHIVAL EDITION";
         DrawMonoText(ds, meta, new Rect(box.X, box.Y + h * 0.58f, box.Width, h * 0.40f), muted, Math.Max(8.5f, h * 0.23f));
     }
 

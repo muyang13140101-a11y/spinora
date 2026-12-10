@@ -66,13 +66,17 @@ jobs:
             --self-contained true `
             -o "release-artifacts/SpinoraNative-win-x64"
 
-      - name: Ensure spinora_core.dll is bundled
+      - name: Ensure spinora_core.dll and SpinoraSaver.scr are bundled
         shell: pwsh
         run: |
           $dll = "Windows spinora/core/target/release/spinora_core.dll"
           $dest = "release-artifacts/SpinoraNative-win-x64/spinora_core.dll"
           if (-not (Test-Path $dest)) {
             Copy-Item -Force $dll $dest
+          }
+          $saver = "Windows spinora/core/target/release/SpinoraSaver.exe"
+          if (Test-Path $saver) {
+            Copy-Item -Force $saver "release-artifacts/SpinoraNative-win-x64/SpinoraSaver.scr"
           }
           Get-Item $dest | Select-Object Name, Length
 

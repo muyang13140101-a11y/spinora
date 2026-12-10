@@ -107,7 +107,7 @@ public sealed partial class SongShareDialog : ContentDialog
         double positionSec = 84.0,
         double durationSec = 226.0)
     {
-        _title = string.IsNullOrWhiteSpace(title) ? "Spinora" : title;
+        _title = string.IsNullOrWhiteSpace(title) ? "AuraDisc" : title;
         _artist = string.IsNullOrWhiteSpace(artist) ? "未知歌手" : artist;
         _album = album ?? "";
         _coverBytes = artworkBytes;
@@ -735,7 +735,7 @@ public sealed partial class SongShareDialog : ContentDialog
         string note = string.IsNullOrWhiteSpace(GiftNoteBox?.Text)
             ? "借这首歌的旋律，把此刻的心情寄给你。"
             : GiftNoteBox!.Text.Trim();
-        string senderName = string.IsNullOrWhiteSpace(GiftSenderBox?.Text) ? "Spinora 听友" : GiftSenderBox!.Text.Trim();
+        string senderName = string.IsNullOrWhiteSpace(GiftSenderBox?.Text) ? "AuraDisc 听友" : GiftSenderBox!.Text.Trim();
         string email = GiftEmailBox?.Text?.Trim() ?? "";
 
         string payload = JsonSerializer.Serialize(new
@@ -765,7 +765,7 @@ public sealed partial class SongShareDialog : ContentDialog
         }
 
         _sealedGiftId = giftId;
-        _sealedShareCipher = $"我在 Spinora 为你封存了一首《{_title}》（{_artist}）\n寄语：「{note}」\n礼盒编号：#{giftId}（打开 Spinora 顶栏「礼物盒」输入编号即可拆封）";
+        _sealedShareCipher = $"我在 AuraDisc 为你封存了一首《{_title}》（{_artist}）\n寄语：「{note}」\n礼盒编号：#{giftId}（打开 AuraDisc 顶栏「礼物盒」输入编号即可拆封）";
 
         if (TxtSealedGiftBadge != null) TxtSealedGiftBadge.Text = $"已加盖火漆封存 · 礼盒编号 #{giftId}";
         if (BtnCopyGiftCipher != null) BtnCopyGiftCipher.Visibility = Visibility.Visible;
@@ -1015,7 +1015,7 @@ public sealed partial class SongShareDialog : ContentDialog
 
     private static string SanitizeFileName(string raw)
     {
-        string s = string.Concat((raw ?? "Spinora").Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
-        return string.IsNullOrWhiteSpace(s) ? "Spinora" : (s.Length > 28 ? s[..28] : s);
+        string s = string.Concat((raw ?? "AuraDisc").Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
+        return string.IsNullOrWhiteSpace(s) ? "AuraDisc" : (s.Length > 28 ? s[..28] : s);
     }
 }

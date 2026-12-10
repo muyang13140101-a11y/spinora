@@ -159,7 +159,7 @@ public sealed partial class DynamicIslandWindow : Window
     public DynamicIslandWindow()
     {
         InitializeComponent();
-        Title = "Spinora Island";
+        Title = "AuraDisc Island";
 
         _hwnd = WindowNative.GetWindowHandle(this);
         _windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(_hwnd);
@@ -935,7 +935,7 @@ public sealed partial class DynamicIslandWindow : Window
         string activeLyric = "")
     {
         _isPlaying = isPlaying;
-        string safeTitle = string.IsNullOrWhiteSpace(title) ? "Spinora Native" : title;
+        string safeTitle = string.IsNullOrWhiteSpace(title) ? "AuraDisc" : title;
         string safeArtist = string.IsNullOrWhiteSpace(artist) ? "准备就绪" : artist;
 
         if (IslandTitle != null) IslandTitle.Text = safeTitle;

@@ -1,5 +1,10 @@
+using ComputeSharp;
+using ComputeSharp.D2D1;
+using ComputeSharp.D2D1.Descriptors;
+using ComputeSharp.D2D1.WinUI;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Brushes;
+using Microsoft.Graphics.Canvas.Effects;
 using Microsoft.Graphics.Canvas.Geometry;
 using System;
 using System.Numerics;
@@ -507,126 +512,60 @@ public static class PremiumVisualFxEngine
         ds.Blend = prevBlend;
     }
 
-    // 08 · 玻璃雨滴落 (物理挂壁水珠 + 向下滑落水痕 + 底部折射暗影 + 涟漪)
+    private static void DrawShaderQuad<T>(CanvasDrawingSession ds, in T shader, int w, int h)
+        where T : unmanaged, ID2D1PixelShader, ID2D1PixelShaderDescriptor<T>
+    {
+        using var fx = new PixelShaderEffect<T>();
+        fx.ConstantBuffer = shader;
+        using var crop = new CropEffect
+        {
+            Source = fx,
+            SourceRectangle = new Rect(0, 0, w, h),
+        };
+        ds.DrawImage(crop);
+    }
+
+    // 08 · 玻璃雨滴落 (HLSL GPU 物理水珠法线光影、月牙高光与下滑水痕)
     private static void Draw08RaindropGlass(
         CanvasDevice device, CanvasDrawingSession ds, int w, int h, double phase, double omega, bool isLight, OpticalFxParams opt)
     {
-        float minS = Math.Min(w, h);
-        float op = opt.Opacity;
-        int dropCount = opt.Density == 0 ? 12 : (opt.Density == 2 ? 32 : 20);
-
-        for (int i = 0; i < dropCount; i++)
-        {
-            float slideT = (float)((Hash(i, 60) + phase * (i % 3 == 0 ? 1.0 : 0.25)) % 1.0);
-            float rx = (0.06f + Hash(i, 61) * 0.88f) * w + MathF.Sin((float)(slideT * 9f + i)) * minS * 0.004f;
-            float ry = (0.06f + slideT * 0.88f) * h;
-            float r = minS * (0.006f + Hash(i, 62) * 0.011f) * opt.Size;
-
-            // Physical water trail above sliding droplet
-            if (i % 3 == 0)
-            {
-                float trailLen = r * 7.5f;
-                using var streak = new CanvasLinearGradientBrush(device, Color.FromArgb((byte)(70 * op), 235, 245, 255), Color.FromArgb(0, 235, 245, 255))
-                {
-                    StartPoint = new Vector2(rx, ry),
-                    EndPoint = new Vector2(rx, ry - trailLen),
-                };
-                ds.DrawLine(rx, ry, rx, ry - trailLen, streak, Math.Max(1.2f, r * 0.45f));
-            }
-
-            // Bottom refraction shadow + translucent lens body + top crescent specular highlight
-            ds.FillCircle(rx, ry + r * 0.28f, r * 1.08f, Color.FromArgb((byte)(85 * op), 8, 12, 22));
-            ds.FillCircle(rx, ry, r, Color.FromArgb((byte)(52 * op), 225, 240, 255));
-            ds.DrawCircle(rx, ry, r, Color.FromArgb((byte)(120 * op), 255, 255, 255), Math.Max(0.8f, r * 0.14f));
-            ds.FillCircle(rx - r * 0.30f, ry - r * 0.30f, Math.Max(1.2f, r * 0.26f), Color.FromArgb((byte)(230 * op), 255, 255, 255));
-        }
-
-        // Glass ripple rings
-        for (int i = 0; i < 4; i++)
-        {
-            float rt = (float)((phase + Hash(i, 65)) % 1.0);
-            float rr = minS * (0.02f + rt * 0.09f) * opt.Size;
-            float cx = (0.18f + Hash(i, 66) * 0.64f) * w;
-            float cy = (0.20f + Hash(i, 67) * 0.60f) * h;
-            ds.DrawCircle(cx, cy, rr, Color.FromArgb((byte)((1f - rt) * 85 * op), 220, 242, 255), Math.Max(1.0f, minS * 0.002f));
-        }
+        float densityScale = opt.Density == 0 ? 0.78f : (opt.Density == 2 ? 1.32f : 1.0f);
+        densityScale /= Math.Clamp(opt.Size, 0.6f, 1.8f);
+        var shader = new RaindropGlassShader(w, h, (float)phase, densityScale, opt.Opacity);
+        DrawShaderQuad(ds, shader, w, h);
     }
 
-    // 09 · 极光幕布舞 (真实垂直谐波极光流体，优先萦绕歌词区)
+    // 09 · 极光幕布舞 (HLSL GPU 多层谐波流体极光，优先萦绕歌词区)
     private static void Draw09AuroraCurtain(
         CanvasDevice device, CanvasDrawingSession ds, int w, int h, double phase, double omega, bool isLight, OpticalFxParams opt, Rect? lyricRect)
     {
-        float minS = Math.Min(w, h);
-        float op = opt.Opacity;
         var prevBlend = ds.Blend;
         if (!isLight) ds.Blend = CanvasBlend.Add;
 
         Rect zone = (opt.Placement == 1 && lyricRect is { Width: > 60 } lr) ? lr : new Rect(0, 0, w, h * 0.72);
-        int ribbons = opt.Density == 0 ? 12 : (opt.Density == 2 ? 28 : 20);
-        for (int i = 0; i < ribbons; i++)
+        float centerY = (float)((zone.Y + zone.Height * 0.5) / Math.Max(1, h));
+        float halfH = (float)(zone.Height * 0.5 / Math.Max(1, h));
+        int colorMode = opt.ColorScheme switch
         {
-            float u = i / (float)Math.Max(1, ribbons - 1);
-            float x = (float)(zone.X + u * zone.Width + Math.Sin(omega + u * 5.0) * minS * 0.03f);
-            float yTop = (float)(zone.Y + Math.Sin(omega * 2.0 + u * 6.0) * minS * 0.04f);
-            float yBot = (float)(zone.Y + zone.Height * (0.65f + 0.25f * Math.Cos(omega + u * 4.0)));
-            float colW = Math.Max(6f, (float)zone.Width / ribbons * 1.45f) * opt.Size;
-
-            Color c1 = ResolveSchemeColor(opt.ColorScheme, Color.FromArgb(255, 65, 245, 175), i);
-            Color c2 = ResolveSchemeColor(opt.ColorScheme, Color.FromArgb(255, 168, 95, 255), i + 1);
-            using var grad = new CanvasLinearGradientBrush(device, new[]
-            {
-                new CanvasGradientStop(0.0f, Color.FromArgb(0, c1.R, c1.G, c1.B)),
-                new CanvasGradientStop(0.35f, Color.FromArgb((byte)(58 * op), c1.R, c1.G, c1.B)),
-                new CanvasGradientStop(0.75f, Color.FromArgb((byte)(38 * op), c2.R, c2.G, c2.B)),
-                new CanvasGradientStop(1.0f, Color.FromArgb(0, c2.R, c2.G, c2.B)),
-            })
-            {
-                StartPoint = new Vector2(x, yTop), EndPoint = new Vector2(x, yBot)
-            };
-            ds.FillRectangle(x - colW * 0.5f, yTop, colW, Math.Max(8f, yBot - yTop), grad);
-        }
+            1 => 1,
+            2 => 2,
+            _ => 0,
+        };
+        var shader = new AuroraCurtainShader(w, h, (float)omega, opt.Opacity, centerY, halfH, colorMode);
+        DrawShaderQuad(ds, shader, w, h);
 
         ds.Blend = prevBlend;
     }
 
-    // 10 · 胶片暖漏光 (动态游走 35mm 多方案漏光)
+    // 10 · 胶片暖漏光 (HLSL GPU 35mm 暗房 Halation 与有机光晕)
     private static void Draw10AnimatedFilmLeaks(
         CanvasDevice device, CanvasDrawingSession ds, int w, int h, double phase, double omega, bool isLight, OpticalFxParams opt)
     {
-        float minS = Math.Min(w, h);
-        float op = opt.Opacity;
         var prevBlend = ds.Blend;
         if (!isLight) ds.Blend = CanvasBlend.Add;
 
-        (Color cA, Color cB) = opt.Variant switch
-        {
-            1 => (Color.FromArgb(255, 255, 140, 62), Color.FromArgb(255, 58, 212, 224)), // 青橙电影
-            2 => (Color.FromArgb(255, 232, 92, 198), Color.FromArgb(255, 128, 86, 255)), // 复古紫粉
-            _ => (Color.FromArgb(255, 255, 92, 42), Color.FromArgb(255, 255, 178, 68)),  // 暖红琥珀
-        };
-
-        float lx = w * (0.12f + 0.18f * MathF.Sin((float)omega));
-        float ly = h * (0.20f + 0.25f * MathF.Cos((float)omega));
-        float rad1 = minS * 0.52f * opt.Size;
-        float breath = 0.72f + 0.28f * MathF.Sin((float)omega * 2f);
-
-        using (var g1 = new CanvasRadialGradientBrush(device, Color.FromArgb((byte)(125 * breath * op), cA.R, cA.G, cA.B), Color.FromArgb(0, cA.R, cA.G, cA.B))
-        {
-            Center = new Vector2(lx, ly), RadiusX = rad1, RadiusY = rad1 * 1.25f
-        })
-        {
-            ds.FillRectangle(0, 0, w, h, g1);
-        }
-
-        float rx = w * (0.88f - 0.16f * MathF.Cos((float)omega));
-        float ry = h * (0.78f - 0.20f * MathF.Sin((float)omega));
-        using (var g2 = new CanvasRadialGradientBrush(device, Color.FromArgb((byte)(105 * breath * op), cB.R, cB.G, cB.B), Color.FromArgb(0, cB.R, cB.G, cB.B))
-        {
-            Center = new Vector2(rx, ry), RadiusX = rad1 * 0.9f, RadiusY = rad1
-        })
-        {
-            ds.FillRectangle(0, 0, w, h, g2);
-        }
+        var shader = new FilmLeakHalationShader(w, h, (float)omega, opt.Opacity, opt.Variant);
+        DrawShaderQuad(ds, shader, w, h);
 
         ds.Blend = prevBlend;
     }
@@ -676,36 +615,18 @@ public static class PremiumVisualFxEngine
         ds.Blend = prevBlend;
     }
 
-    // 12 · 水波流动影 (逼真流动焦散水波光网)
+    // 12 · 水波流动影 (HLSL GPU 光学水波焦散 Caustics)
     private static void Draw12LiquidCaustics(
         CanvasDevice device, CanvasDrawingSession ds, int w, int h, double phase, double omega, Color accent, bool isLight, OpticalFxParams opt)
     {
-        float minS = Math.Min(w, h);
-        float op = opt.Opacity;
         var prevBlend = ds.Blend;
         if (!isLight) ds.Blend = CanvasBlend.Add;
 
-        int waveCount = opt.Density == 0 ? 6 : (opt.Density == 2 ? 12 : 9);
-        for (int i = 0; i < waveCount; i++)
-        {
-            float baseY = h * ((i + 0.5f) / waveCount);
-            using var pb = new CanvasPathBuilder(device);
-            int steps = 16;
-            for (int s = 0; s <= steps; s++)
-            {
-                float u = s / (float)steps;
-                float x = u * w;
-                float y = baseY + MathF.Sin((float)(omega * 2.0 + u * 8.0 + i * 1.1)) * minS * 0.032f
-                                + MathF.Cos((float)(omega - u * 5.0 + i * 0.7)) * minS * 0.018f;
-                if (s == 0) pb.BeginFigure(x, y);
-                else pb.AddLine(x, y);
-            }
-            pb.EndFigure(CanvasFigureLoop.Open);
-            using var geom = CanvasGeometry.CreatePath(pb);
-            Color wc = ResolveSchemeColor(opt.ColorScheme, Color.FromArgb(255, 168, 236, 255), i);
-            ds.DrawGeometry(geom, Color.FromArgb((byte)(44 * op), wc.R, wc.G, wc.B), Math.Max(2f, minS * 0.012f * opt.Size));
-            ds.DrawGeometry(geom, Color.FromArgb((byte)(75 * op), 245, 252, 255), Math.Max(1f, minS * 0.0025f * opt.Size));
-        }
+        Color wc = ResolveSchemeColor(opt.ColorScheme, Color.FromArgb(255, 140, 224, 255), 0);
+        float densityScale = (opt.Density == 0 ? 0.78f : (opt.Density == 2 ? 1.32f : 1.0f)) / Math.Clamp(opt.Size, 0.6f, 1.8f);
+        var tintRgb = new float3(wc.R / 255f, wc.G / 255f, wc.B / 255f);
+        var shader = new LiquidCausticsShader(w, h, (float)omega, densityScale, opt.Opacity, tintRgb);
+        DrawShaderQuad(ds, shader, w, h);
 
         ds.Blend = prevBlend;
     }

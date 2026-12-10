@@ -228,8 +228,8 @@ public sealed partial class GiftBoxDialog : ContentDialog
         catch { }
 
         _lastSealedShareText = string.IsNullOrEmpty(sealedId)
-            ? $"我在 Spinora 封存了一首《{title}》送给你"
-            : $"我在 Spinora 封存了一首《{title}》送给你，礼物编号：#{sealedId}";
+            ? $"我在 AuraDisc 封存了一首《{title}》送给你"
+            : $"我在 AuraDisc 封存了一首《{title}》送给你，礼物编号：#{sealedId}";
         if (_btnCopySealed != null) _btnCopySealed.Visibility = Visibility.Visible;
         if (SealStatusText != null) SealStatusText.Text = string.IsNullOrEmpty(sealedId) ? "封存成功！" : $"封存成功！编号 #{sealedId}";
 

@@ -72,6 +72,8 @@ public sealed partial class LyricsViewControl : UserControl
     private bool _isLightCover;
     private Color _adaptivePrimaryColor = Colors.White;
     private Color _adaptiveSecondaryColor = Color.FromArgb(235, 255, 255, 255);
+    private Color _adaptiveDarkColor = Color.FromArgb(255, 24, 28, 42);
+    private Color _adaptiveLightColor = Color.FromArgb(255, 224, 232, 248);
 
     public event Action<long>? SeekRequested;
     public event Action<bool>? ManualScrollStateChanged;
@@ -386,9 +388,20 @@ public sealed partial class LyricsViewControl : UserControl
         _adaptiveSecondaryColor = secondary;
         if (EmptyLyricsText != null)
         {
-            EmptyLyricsText.Foreground = new SolidColorBrush(secondary);
+            EmptyLyricsText.Foreground = new SolidColorBrush(ResolveInactiveColor());
         }
         if (_lines.Count > 0)
+        {
+            int center = _manualScrollPaused ? _viewCenterIndex : _activeIndex;
+            RenderFixedWindow(Math.Max(0, center), stepDirection: 0);
+        }
+    }
+
+    public void UpdateDynamicColorPair(Color darkColor, Color lightColor)
+    {
+        _adaptiveDarkColor = darkColor;
+        _adaptiveLightColor = lightColor;
+        if (_colorTheme == "dynamic" && _lines.Count > 0)
         {
             int center = _manualScrollPaused ? _viewCenterIndex : _activeIndex;
             RenderFixedWindow(Math.Max(0, center), stepDirection: 0);
@@ -411,25 +424,28 @@ public sealed partial class LyricsViewControl : UserControl
 
     private Color ResolveActiveColor() => _colorTheme switch
     {
-        "dynamic" => _isLightCover ? _adaptivePrimaryColor : _dynamicAccentColor,
+        "dynamic" => _isLightCover ? _adaptiveDarkColor : _adaptiveLightColor,
         "ink_black" => Color.FromArgb(255, 16, 18, 24),
         "deep_navy" => Color.FromArgb(255, 30, 58, 138),
         "wine_red" => Color.FromArgb(255, 136, 19, 55),
         "forest_green" => Color.FromArgb(255, 20, 83, 45),
         "royal_purple" => Color.FromArgb(255, 76, 29, 149),
         "espresso" => Color.FromArgb(255, 69, 26, 3),
-        _ => _isLightCover ? _adaptivePrimaryColor : Colors.White,
+        _ => _isLightCover ? Color.FromArgb(255, 16, 18, 24) : Colors.White,
     };
 
     private Color ResolveInactiveColor() => _colorTheme switch
     {
+        "dynamic" => _isLightCover
+            ? Color.FromArgb(215, _adaptiveDarkColor.R, _adaptiveDarkColor.G, _adaptiveDarkColor.B)
+            : Color.FromArgb(220, _adaptiveLightColor.R, _adaptiveLightColor.G, _adaptiveLightColor.B),
         "ink_black" => Color.FromArgb(215, 24, 28, 36),
         "deep_navy" => Color.FromArgb(215, 30, 58, 138),
         "wine_red" => Color.FromArgb(215, 136, 19, 55),
         "forest_green" => Color.FromArgb(215, 20, 83, 45),
         "royal_purple" => Color.FromArgb(215, 76, 29, 149),
         "espresso" => Color.FromArgb(215, 69, 26, 3),
-        _ => _isLightCover ? _adaptiveSecondaryColor : Color.FromArgb(235, 255, 255, 255),
+        _ => _isLightCover ? Color.FromArgb(215, 24, 28, 36) : Color.FromArgb(235, 255, 255, 255),
     };
 
     public void SetResponsiveScale(double scale)

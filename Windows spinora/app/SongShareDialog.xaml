@@ -304,7 +304,7 @@
                                     <Grid>
                                         <StackPanel Spacing="3" VerticalAlignment="Center">
                                             <TextBlock x:Name="TxtSealedGiftBadge" Text="当前状态：待加盖火漆封存" FontSize="12.5" FontWeight="Bold" Foreground="#FDE68A"/>
-                                            <TextBlock x:Name="TxtSealedGiftHint" Text="点击右侧按钮生成云端礼盒编号，对方可在 Spinora 顶栏「礼物盒」输入编号拆封"
+                                            <TextBlock x:Name="TxtSealedGiftHint" Text="点击右侧按钮生成云端礼盒编号，对方可在 AuraDisc 顶栏「礼物盒」输入编号拆封"
                                                        FontSize="11" Foreground="#C8FFFFFF" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left"/>
                                         </StackPanel>
                                         <Button x:Name="BtnSealGiftNow" Content="加盖火漆 · 封存礼盒" HorizontalAlignment="Right" VerticalAlignment="Center"

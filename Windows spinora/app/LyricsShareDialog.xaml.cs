@@ -137,7 +137,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
         double positionSec = 88.4,
         double durationSec = 226.0)
     {
-        _title = string.IsNullOrWhiteSpace(title) ? "Spinora" : title;
+        _title = string.IsNullOrWhiteSpace(title) ? "AuraDisc" : title;
         _artist = string.IsNullOrWhiteSpace(artist) ? "未知歌手" : artist;
         _album = album ?? "";
         _originalLyrics = string.IsNullOrWhiteSpace(lyricsPreview) ? "在音乐流动的缝隙里，与此刻重逢" : lyricsPreview.Trim();
@@ -955,7 +955,7 @@ public sealed partial class LyricsShareDialog : ContentDialog
 
     private static string SanitizeFileName(string raw)
     {
-        string s = string.Concat((raw ?? "Spinora").Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
+        string s = string.Concat((raw ?? "AuraDisc").Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
         return string.IsNullOrWhiteSpace(s) ? "Spinora" : (s.Length > 28 ? s[..28] : s);
     }
 

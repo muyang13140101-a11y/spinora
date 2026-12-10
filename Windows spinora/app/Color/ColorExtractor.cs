@@ -21,6 +21,7 @@ public sealed class AlbumColorPalette
     public bool IsUniformEdgeCover { get; init; }
     public Color EdgeBackgroundColor { get; init; } = Color.FromArgb(255, 255, 255, 255);
     public Color DeepestColor { get; init; } = Color.FromArgb(255, 24, 28, 42);
+    public Color LightestColor { get; init; } = Color.FromArgb(255, 224, 232, 248);
     public Color AdaptiveTextPrimary => IsLightCover ? DeepestColor : Color.FromArgb(255, 255, 255, 255);
     public Color AdaptiveTextSecondary => IsLightCover
         ? Color.FromArgb(215, DeepestColor.R, DeepestColor.G, DeepestColor.B)
@@ -56,8 +57,14 @@ public static class ColorExtractor
         var edgePixels = new List<(byte r, byte g, byte b, bool isRight)>(1024);
         double deepestLuma = 10.0;
         byte deepestR = 24, deepestG = 28, deepestB = 42;
+        double deepestNonBlackLuma = 10.0;
+        byte deepestNonBlackR = 24, deepestNonBlackG = 28, deepestNonBlackB = 42;
         double deepestRichLuma = 10.0;
         byte deepestRichR = 24, deepestRichG = 28, deepestRichB = 42;
+        double lightestRichLuma = -1.0;
+        byte lightestRichR = 224, lightestRichG = 232, lightestRichB = 248;
+        double lightestNonWhiteLuma = -1.0;
+        byte lightestNonWhiteR = 224, lightestNonWhiteG = 232, lightestNonWhiteB = 248;
 
         for (int p = 0; p < totalPixels; p += stride)
         {
@@ -97,12 +104,41 @@ public static class ColorExtractor
                 deepestB = b;
             }
             var (h, s, l) = PaletteCore.RgbToHsl(r, g, b);
-            if (s >= 0.14 && luma < deepestRichLuma)
+            // Deepest non-black chromatic dark (priority 1) and non-black dark (priority 2)
+            if (l >= 0.08 && l <= 0.44)
             {
-                deepestRichLuma = luma;
-                deepestRichR = r;
-                deepestRichG = g;
-                deepestRichB = b;
+                if (s >= 0.16 && luma < deepestRichLuma)
+                {
+                    deepestRichLuma = luma;
+                    deepestRichR = r;
+                    deepestRichG = g;
+                    deepestRichB = b;
+                }
+                if (luma < deepestNonBlackLuma)
+                {
+                    deepestNonBlackLuma = luma;
+                    deepestNonBlackR = r;
+                    deepestNonBlackG = g;
+                    deepestNonBlackB = b;
+                }
+            }
+            // Lightest non-white chromatic light (priority 1) and non-white light (priority 2)
+            if (l >= 0.54 && l <= 0.88)
+            {
+                if (s >= 0.16 && luma > lightestRichLuma)
+                {
+                    lightestRichLuma = luma;
+                    lightestRichR = r;
+                    lightestRichG = g;
+                    lightestRichB = b;
+                }
+                if (luma > lightestNonWhiteLuma)
+                {
+                    lightestNonWhiteLuma = luma;
+                    lightestNonWhiteR = r;
+                    lightestNonWhiteG = g;
+                    lightestNonWhiteB = b;
+                }
             }
 
             if (l >= 0.06 && l <= 0.94)
@@ -290,11 +326,50 @@ public static class ColorExtractor
             }
         }
 
-        byte dR = deepestRichLuma <= 0.36 ? deepestRichR : deepestR;
-        byte dG = deepestRichLuma <= 0.36 ? deepestRichG : deepestG;
-        byte dB = deepestRichLuma <= 0.36 ? deepestRichB : deepestB;
-        var (dh, ds, dl) = PaletteCore.RgbToHsl(dR, dG, dB);
-        Color deepestColor = PaletteCore.HslToRgb(dh, Math.Clamp(ds, 0.08, 0.75), Math.Clamp(dl, 0.10, 0.22));
+        // Deepest color for light lyrics background:
+        // Prefer non-black chromatic dark > non-black dark > pure black fallback
+        Color deepestColor;
+        if (deepestRichLuma <= 0.45)
+        {
+            var (dh, ds, dl) = PaletteCore.RgbToHsl(deepestRichR, deepestRichG, deepestRichB);
+            deepestColor = PaletteCore.HslToRgb(dh, Math.Clamp(ds, 0.22, 0.82), Math.Clamp(dl, 0.14, 0.26));
+        }
+        else if (deepestNonBlackLuma <= 0.45)
+        {
+            var (dh, ds, dl) = PaletteCore.RgbToHsl(deepestNonBlackR, deepestNonBlackG, deepestNonBlackB);
+            deepestColor = PaletteCore.HslToRgb(dh, Math.Clamp(ds, 0.04, 0.25), Math.Clamp(dl, 0.14, 0.24));
+        }
+        else if (!isMonochromeOrMuted)
+        {
+            deepestColor = PaletteCore.HslToRgb(primaryH, Math.Clamp(primaryS, 0.24, 0.72), 0.20);
+        }
+        else
+        {
+            var (dh, ds, dl) = PaletteCore.RgbToHsl(deepestR, deepestG, deepestB);
+            deepestColor = PaletteCore.HslToRgb(dh, Math.Clamp(ds, 0.0, 0.18), Math.Clamp(dl, 0.06, 0.16));
+        }
+
+        // Lightest color for dark lyrics background:
+        // Prefer non-white chromatic light > non-white light > primary pastel > soft off-white fallback
+        Color lightestColor;
+        if (lightestRichLuma >= 0.48)
+        {
+            var (lh, ls, ll) = PaletteCore.RgbToHsl(lightestRichR, lightestRichG, lightestRichB);
+            lightestColor = PaletteCore.HslToRgb(lh, Math.Clamp(ls, 0.24, 0.82), Math.Clamp(ll, 0.70, 0.85));
+        }
+        else if (!isMonochromeOrMuted)
+        {
+            lightestColor = PaletteCore.HslToRgb(primaryH, Math.Clamp(primaryS, 0.26, 0.72), 0.78);
+        }
+        else if (lightestNonWhiteLuma >= 0.48)
+        {
+            var (lh, ls, ll) = PaletteCore.RgbToHsl(lightestNonWhiteR, lightestNonWhiteG, lightestNonWhiteB);
+            lightestColor = PaletteCore.HslToRgb(lh, Math.Clamp(ls, 0.04, 0.22), Math.Clamp(ll, 0.74, 0.86));
+        }
+        else
+        {
+            lightestColor = Color.FromArgb(255, 236, 240, 246);
+        }
 
         return new AlbumColorPalette
         {
@@ -314,6 +389,7 @@ public static class ColorExtractor
             IsUniformEdgeCover = isUniformEdgeCover,
             EdgeBackgroundColor = edgeBgColor,
             DeepestColor = deepestColor,
+            LightestColor = lightestColor,
         };
     }
 }

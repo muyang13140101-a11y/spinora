@@ -314,7 +314,7 @@ public static class ExtendedThemesEngine
                     ShareCardStudioEngine.DrawFramedArtwork(device, ds, art, artRect, aBox, 0f, omega, isLive, 72);
                     Rect plaque = new(tBox.X, outH - pad - minS * 0.06f, Math.Min(tBox.Width, minS * 0.42), minS * 0.048);
                     ds.DrawRectangle(plaque, Color.FromArgb(80, ink.R, ink.G, ink.B), 1f);
-                    ShareCardStudioEngine.DrawMonoText(ds, $"EXHIBITION NO. {(opt.ThemeIndex + 1):00} · SPINORA ARCHIVE", new Rect(plaque.X + 8, plaque.Y + 6, plaque.Width - 16, plaque.Height - 12), muted, minS * 0.014f);
+                    ShareCardStudioEngine.DrawMonoText(ds, $"EXHIBITION NO. {(opt.ThemeIndex + 1):00} · AURADISC ARCHIVE", new Rect(plaque.X + 8, plaque.Y + 6, plaque.Width - 16, plaque.Height - 12), muted, minS * 0.014f);
                     tBox = new Rect(tBox.X, tBox.Y, tBox.Width, tBox.Height - minS * 0.07f);
                 }
                 break;
