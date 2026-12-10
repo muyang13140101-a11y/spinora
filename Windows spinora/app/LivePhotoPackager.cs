@@ -11,7 +11,7 @@ namespace SpinoraNative;
 /// </summary>
 public static class LivePhotoPackager
 {
-    public static void WriteLivePhotoJpegWithUuid(byte[] rawJpegBytes, string outJpgPath, string contentUuid)
+    public static void WriteLivePhotoJpegWithUuid(byte[] rawJpegBytes, string outJpgPath, string contentUuid, byte[]? motionMp4Bytes = null)
     {
         if (rawJpegBytes.Length < 4 || rawJpegBytes[0] != 0xFF || rawJpegBytes[1] != 0xD8)
         {
@@ -20,10 +20,14 @@ public static class LivePhotoPackager
         }
 
         byte[] app1 = BuildAppleExifApp1Segment(contentUuid);
+        byte[]? xmpApp1 = motionMp4Bytes is { Length: > 0 }
+            ? BuildAndroidMotionPhotoXmpApp1Segment(motionMp4Bytes.Length)
+            : null;
 
-        using var ms = new MemoryStream(rawJpegBytes.Length + app1.Length);
+        using var ms = new MemoryStream(rawJpegBytes.Length + app1.Length + (xmpApp1?.Length ?? 0) + (motionMp4Bytes?.Length ?? 0));
         ms.Write(rawJpegBytes, 0, 2); // SOI (FF D8)
         ms.Write(app1, 0, app1.Length);
+        if (xmpApp1 != null) ms.Write(xmpApp1, 0, xmpApp1.Length);
 
         // Copy remaining segments, skipping any pre-existing APP1 EXIF to avoid duplicate EXIF blocks
         int pos = 2;
@@ -71,7 +75,46 @@ public static class LivePhotoPackager
             pos += totalSegLen;
         }
 
+        if (motionMp4Bytes is { Length: > 0 })
+        {
+            ms.Write(motionMp4Bytes, 0, motionMp4Bytes.Length);
+        }
+
         File.WriteAllBytes(outJpgPath, ms.ToArray());
+    }
+
+    private static byte[] BuildAndroidMotionPhotoXmpApp1Segment(int mp4Length)
+    {
+        string xmpXml =
+            "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">" +
+            "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+            "<rdf:Description rdf:about=\"\" " +
+            "xmlns:GCamera=\"http://ns.google.com/photos/1.0/camera/\" " +
+            "xmlns:Container=\"http://ns.google.com/photos/1.0/container/\" " +
+            "xmlns:Item=\"http://ns.google.com/photos/1.0/container/item/\" " +
+            "GCamera:MotionPhoto=\"1\" " +
+            "GCamera:MotionPhotoVersion=\"1\" " +
+            "GCamera:MotionPhotoPresentationTimestampUs=\"0\" " +
+            "GCamera:MicroVideo=\"1\" " +
+            "GCamera:MicroVideoVersion=\"1\" " +
+            $"GCamera:MicroVideoOffset=\"{mp4Length}\" " +
+            "GCamera:MicroVideoPresentationTimestampUs=\"0\">" +
+            "<Container:Directory><rdf:Seq>" +
+            "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"Primary\" Item:Mime=\"image/jpeg\"/></rdf:li>" +
+            $"<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"MotionPhoto\" Item:Mime=\"video/mp4\" Item:Length=\"{mp4Length}\"/></rdf:li>" +
+            "</rdf:Seq></Container:Directory>" +
+            "</rdf:Description></rdf:RDF></x:xmpmeta>";
+
+        byte[] ns = Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/\0");
+        byte[] body = Encoding.UTF8.GetBytes(xmpXml);
+        int segBodyLen = 2 + ns.Length + body.Length;
+        byte[] app1 = new byte[2 + segBodyLen];
+        app1[0] = 0xFF;
+        app1[1] = 0xE1;
+        BinaryPrimitives.WriteUInt16BigEndian(app1.AsSpan(2, 2), (ushort)segBodyLen);
+        Buffer.BlockCopy(ns, 0, app1, 4, ns.Length);
+        Buffer.BlockCopy(body, 0, app1, 4 + ns.Length, body.Length);
+        return app1;
     }
 
     private static byte[] BuildAppleExifApp1Segment(string uuid)

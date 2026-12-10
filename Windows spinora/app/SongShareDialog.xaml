@@ -34,8 +34,9 @@
                     <Setter Property="BorderBrush" Value="Transparent"/>
                     <Setter Property="BorderThickness" Value="0"/>
                     <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                    <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
                     <Setter Property="FontSize" Value="11.5"/>
-                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
                 </Style>
             </Grid.Resources>
 
@@ -260,8 +261,8 @@
 
                                         <local:LiquidGlassControl Grid.Row="1" Grid.Column="1" DisableAutoSafePadding="True" Padding="0" Height="32"
                                                                   HorizontalAlignment="Stretch" InsetDipOverride="4" GlassCornerRadius="16" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
-                                            <Button x:Name="BtnSongCycleQr" Content="Spotify" HorizontalAlignment="Stretch" Height="32" Padding="8,0" CornerRadius="16"
-                                                    Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                            <Button x:Name="BtnSongCycleQr" Content="扫码关闭" HorizontalAlignment="Stretch" Height="32" Padding="8,0" CornerRadius="16"
+                                                    Background="Transparent" BorderThickness="0" Foreground="White" FontFamily="Microsoft YaHei UI" FontSize="11.5" FontWeight="Bold"/>
                                         </local:LiquidGlassControl>
 
                                         <local:LiquidGlassControl Grid.Row="1" Grid.Column="2" DisableAutoSafePadding="True" Padding="0" Height="32"

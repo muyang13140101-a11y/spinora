@@ -230,6 +230,44 @@ internal static class ShareSelfTestRunner
                         sb.AppendLine($"FAIL MP4 Duration too short: {vidProps.Duration.TotalSeconds:F2}s");
                     }
                 }
+
+                // 6. Real Universal Live Photo Export Test (Android Motion Photo JPG + Apple MOV)
+                string lpJpgTarget = Path.Combine(Path.GetTempPath(), "auradisc_lp_selftest.jpg");
+                string lpMovExpected = Path.Combine(Path.GetTempPath(), "auradisc_lp_selftest.mov");
+                if (File.Exists(lpJpgTarget)) File.Delete(lpJpgTarget);
+                if (File.Exists(lpMovExpected)) File.Delete(lpMovExpected);
+
+                var (lpJpg, lpMov) = await ShareCardStudioEngine.ExportLivePhotoPairAsync(
+                    540, 720, 540, 720, 0.5, 6, "lp_selftest", lpJpgTarget, coverBmp, null,
+                    (dev, ds, t, dur, frameImg) =>
+                    {
+                        ShareCardStudioEngine.RenderLyricCard(dev, ds, 540, 720, t, dur, coverBmp, frameImg, opt, isPreview: false);
+                    },
+                    (dev, ds, t, dur, frameImg) =>
+                    {
+                        ShareCardStudioEngine.RenderLyricCard(dev, ds, 540, 720, t, dur, coverBmp, frameImg, opt, isPreview: false);
+                    });
+
+                var jpgFi = new FileInfo(lpJpg);
+                var movFi = new FileInfo(lpMov);
+                if (!jpgFi.Exists || jpgFi.Length < 20_000 || !movFi.Exists || movFi.Length < 10_000)
+                {
+                    failures++;
+                    sb.AppendLine($"FAIL LivePhoto Export: jpg={jpgFi.Exists}/{jpgFi.Length}, mov={movFi.Exists}/{movFi.Length}");
+                }
+                else
+                {
+                    string jpgText = Encoding.ASCII.GetString(File.ReadAllBytes(lpJpg), 0, (int)Math.Min(4096, jpgFi.Length));
+                    bool hasAndroidXmp = jpgText.Contains("MotionPhoto");
+                    sb.AppendLine($"LivePhoto Export OK: JPG={jpgFi.Length} bytes (AndroidXMP={hasAndroidXmp}), MOV={movFi.Length} bytes");
+                    if (!hasAndroidXmp)
+                    {
+                        failures++;
+                        sb.AppendLine("FAIL LivePhoto JPG missing Android MotionPhoto XMP");
+                    }
+                }
+                try { if (File.Exists(lpJpgTarget)) File.Delete(lpJpgTarget); } catch { }
+                try { if (File.Exists(lpMovExpected)) File.Delete(lpMovExpected); } catch { }
             }
             catch (Exception ex)
             {

@@ -67,7 +67,7 @@ public sealed partial class SongShareDialog : ContentDialog
     private int _fxIdx = 1;
     private readonly OpticalFxParams _fxParams = new();
     private int _surfaceOverrideIdx = -1; // -1 = 自动跟随版式, 0..11 = 12种物理材质
-    private int _qrPlatformIdx = 1; // 1 = Spotify, 2 = Apple, 3 = 网易云, 4 = QQ, 0 = 隐藏
+    private int _qrPlatformIdx = 0; // 0 = 隐藏, 1 = Spotify, 2 = Apple, 3 = 网易云, 4 = QQ
     private bool _preferMotionStream = true;
     private int _mp4DurSec = 10;   // Selectable 6 / 10 / 15s!
     private string _sealedGiftId = "";

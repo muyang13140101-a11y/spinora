@@ -34,8 +34,9 @@
                     <Setter Property="BorderBrush" Value="Transparent"/>
                     <Setter Property="BorderThickness" Value="0"/>
                     <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                    <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
                     <Setter Property="FontSize" Value="12"/>
-                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
                 </Style>
             </Grid.Resources>
 
@@ -143,23 +144,11 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
-                        <!-- Compact Top Bar: Liquid Glass Close Button Only -->
-                        <Grid Grid.Row="0" Height="30">
-                            <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Width="30" Height="30"
-                                                      HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                      InsetDipOverride="4" GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
-                                <Button x:Name="BtnCloseStudio" Content="&#xE711;" FontFamily="Segoe Fluent Icons"
-                                        Width="30" Height="30" Padding="0" CornerRadius="15"
-                                        Background="Transparent" BorderThickness="0" Foreground="White" FontSize="10.5"/>
-                            </local:LiquidGlassControl>
-                        </Grid>
-
-                        <!-- 4x2 Pure Liquid Glass Dropdown Matrix (Uniform Stretch Width) -->
-                        <Grid Grid.Row="1" ColumnSpacing="8" RowSpacing="8">
+                        <!-- 4x2 Pure Liquid Glass Dropdown Matrix (Uniform Stretch Width, 2-Char Bold Labels) -->
+                        <Grid Grid.Row="0" ColumnSpacing="8" RowSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
@@ -173,7 +162,7 @@
 
                             <!-- Row 0: 高定预设 | 画幅比例 | 排版对齐 | 字号张力 -->
                             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="3">
-                                <TextBlock Text="高定预设" FontSize="10.5" FontWeight="SemiBold" Foreground="#C8FFFFFF" Margin="4,0,0,0"/>
+                                <TextBlock Text="预设" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold" Foreground="#E6FFFFFF" Margin="4,0,0,0"/>
                                 <local:LiquidGlassControl x:Name="DropWrapPreset" DisableAutoSafePadding="True" Padding="0" Height="30"
                                                           HorizontalAlignment="Stretch" InsetDipOverride="5"
                                                           GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
@@ -187,7 +176,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Row="0" Grid.Column="1" Spacing="3">
-                                <TextBlock Text="画幅比例" FontSize="10.5" FontWeight="SemiBold" Foreground="#C8FFFFFF" Margin="4,0,0,0"/>
+                                <TextBlock Text="比例" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold" Foreground="#E6FFFFFF" Margin="4,0,0,0"/>
                                 <local:LiquidGlassControl x:Name="DropWrapRatio" DisableAutoSafePadding="True" Padding="0" Height="30"
                                                           HorizontalAlignment="Stretch" InsetDipOverride="5"
                                                           GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
@@ -201,7 +190,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Row="0" Grid.Column="2" Spacing="3">
-                                <TextBlock Text="排版对齐" FontSize="10.5" FontWeight="SemiBold" Foreground="#C8FFFFFF" Margin="4,0,0,0"/>
+                                <TextBlock Text="对齐" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold" Foreground="#E6FFFFFF" Margin="4,0,0,0"/>
                                 <local:LiquidGlassControl x:Name="DropWrapAlign" DisableAutoSafePadding="True" Padding="0" Height="30"
                                                           HorizontalAlignment="Stretch" InsetDipOverride="5"
                                                           GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
@@ -215,7 +204,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Row="0" Grid.Column="3" Spacing="3">
-                                <TextBlock Text="字号张力" FontSize="10.5" FontWeight="SemiBold" Foreground="#C8FFFFFF" Margin="4,0,0,0"/>
+                                <TextBlock Text="字号" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold" Foreground="#E6FFFFFF" Margin="4,0,0,0"/>
                                 <local:LiquidGlassControl x:Name="DropWrapSize" DisableAutoSafePadding="True" Padding="0" Height="30"
                                                           HorizontalAlignment="Stretch" InsetDipOverride="5"
                                                           GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
@@ -228,9 +217,9 @@
                                 </local:LiquidGlassControl>
                             </StackPanel>
 
-                            <!-- Row 1: 装帧主题 (24款) | 光学微动效 (18款) | 排印字体 | 墨色方案 -->
+                            <!-- Row 1: 主题 | 动效 | 字体 | 墨色 -->
                             <StackPanel Grid.Row="1" Grid.Column="0" Spacing="3">
-                                <TextBlock Text="装帧主题 (24款)" FontSize="10.5" FontWeight="SemiBold" Foreground="#C8FFFFFF" Margin="4,0,0,0"/>
+                                <TextBlock Text="主题" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold" Foreground="#E6FFFFFF" Margin="4,0,0,0"/>
                                 <local:LiquidGlassControl x:Name="DropWrapTheme" DisableAutoSafePadding="True" Padding="0" Height="30"
                                                           HorizontalAlignment="Stretch" InsetDipOverride="5"
                                                           GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
@@ -244,7 +233,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Grid.Column="1" Spacing="3">
-                                <TextBlock Text="光学微动效 (18款)" FontSize="10.5" FontWeight="SemiBold" Foreground="#C8FFFFFF" Margin="4,0,0,0"/>
+                                <TextBlock Text="动效" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold" Foreground="#E6FFFFFF" Margin="4,0,0,0"/>
                                 <local:LiquidGlassControl x:Name="DropWrapFx" DisableAutoSafePadding="True" Padding="0" Height="30"
                                                           HorizontalAlignment="Stretch" InsetDipOverride="5"
                                                           GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
@@ -258,7 +247,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Grid.Column="2" Spacing="3">
-                                <TextBlock Text="排印字体" FontSize="10.5" FontWeight="SemiBold" Foreground="#C8FFFFFF" Margin="4,0,0,0"/>
+                                <TextBlock Text="字体" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold" Foreground="#E6FFFFFF" Margin="4,0,0,0"/>
                                 <local:LiquidGlassControl x:Name="DropWrapFont" DisableAutoSafePadding="True" Padding="0" Height="30"
                                                           HorizontalAlignment="Stretch" InsetDipOverride="5"
                                                           GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
@@ -272,7 +261,7 @@
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Grid.Column="3" Spacing="3">
-                                <TextBlock Text="墨色方案" FontSize="10.5" FontWeight="SemiBold" Foreground="#C8FFFFFF" Margin="4,0,0,0"/>
+                                <TextBlock Text="墨色" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold" Foreground="#E6FFFFFF" Margin="4,0,0,0"/>
                                 <local:LiquidGlassControl x:Name="DropWrapColor" DisableAutoSafePadding="True" Padding="0" Height="30"
                                                           HorizontalAlignment="Stretch" InsetDipOverride="5"
                                                           GlassCornerRadius="15" BlurAmount="2.2" RefThickness="16" TintOpacity="0.16">
@@ -287,10 +276,9 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- Tactile Craft & Editorial Element Strip (Equal-Width Liquid Glass Pills) -->
-                        <Grid Grid.Row="2" ColumnSpacing="5">
+                        <!-- Tactile Craft & Editorial Element Strip (6 Equal-Width Liquid Glass Pills) -->
+                        <Grid Grid.Row="1" ColumnSpacing="6">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
@@ -301,7 +289,7 @@
 
                             <local:LiquidGlassControl x:Name="DropWrapCoverSrc" Grid.Column="0" DisableAutoSafePadding="True" Padding="0" Height="28"
                                                       HorizontalAlignment="Stretch" InsetDipOverride="3" GlassCornerRadius="14" BlurAmount="2.0" RefThickness="14" TintOpacity="0.16">
-                                <Button x:Name="BtnDropCoverSrc" Style="{StaticResource StudioLiquidButtonStyle}" HorizontalAlignment="Stretch" Padding="6,0" CornerRadius="14" FontSize="10.5">
+                                <Button x:Name="BtnDropCoverSrc" Style="{StaticResource StudioLiquidButtonStyle}" HorizontalAlignment="Stretch" Padding="6,0" CornerRadius="14" FontSize="11">
                                     <StackPanel Orientation="Horizontal" Spacing="3">
                                         <TextBlock x:Name="TxtDropCoverSrc" Text="动态封面" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="▾" FontSize="8" Foreground="#A8FFFFFF"/>
@@ -311,9 +299,9 @@
 
                             <local:LiquidGlassControl x:Name="DropWrapSurface" Grid.Column="1" DisableAutoSafePadding="True" Padding="0" Height="28"
                                                       HorizontalAlignment="Stretch" InsetDipOverride="3" GlassCornerRadius="14" BlurAmount="2.0" RefThickness="14" TintOpacity="0.16">
-                                <Button x:Name="BtnDropSurface" Style="{StaticResource StudioLiquidButtonStyle}" HorizontalAlignment="Stretch" Padding="6,0" CornerRadius="14" FontSize="10.5">
+                                <Button x:Name="BtnDropSurface" Style="{StaticResource StudioLiquidButtonStyle}" HorizontalAlignment="Stretch" Padding="6,0" CornerRadius="14" FontSize="11">
                                     <StackPanel Orientation="Horizontal" Spacing="3">
-                                        <TextBlock x:Name="TxtDropSurface" Text="黑胶亚麻套" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="TxtDropSurface" Text="黑胶亚麻" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="▾" FontSize="8" Foreground="#A8FFFFFF"/>
                                     </StackPanel>
                                 </Button>
@@ -322,37 +310,31 @@
                             <local:LiquidGlassControl Grid.Column="2" DisableAutoSafePadding="True" Padding="0" Height="28"
                                                       HorizontalAlignment="Stretch" InsetDipOverride="3" GlassCornerRadius="14" BlurAmount="2.0" RefThickness="14" TintOpacity="0.16">
                                 <Button x:Name="BtnToggleAvoidCover" Content="避让封面" HorizontalAlignment="Stretch" Height="28" Padding="6,0" CornerRadius="14"
-                                        Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontSize="10.5" FontWeight="SemiBold"
+                                        Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold"
                                         ToolTipService.ToolTip="禁止在封面区域叠加特效"/>
                             </local:LiquidGlassControl>
 
                             <local:LiquidGlassControl Grid.Column="3" DisableAutoSafePadding="True" Padding="0" Height="28"
                                                       HorizontalAlignment="Stretch" InsetDipOverride="3" GlassCornerRadius="14" BlurAmount="2.0" RefThickness="14" TintOpacity="0.16">
-                                <Button x:Name="BtnToggleHierarchy" Content="主副字阶" HorizontalAlignment="Stretch" Height="28" Padding="6,0" CornerRadius="14"
-                                        Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontSize="10.5" FontWeight="SemiBold"/>
+                                <Button x:Name="BtnToggleTimecode" Content="时间编码" HorizontalAlignment="Stretch" Height="28" Padding="6,0" CornerRadius="14"
+                                        Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold"/>
                             </local:LiquidGlassControl>
 
                             <local:LiquidGlassControl Grid.Column="4" DisableAutoSafePadding="True" Padding="0" Height="28"
                                                       HorizontalAlignment="Stretch" InsetDipOverride="3" GlassCornerRadius="14" BlurAmount="2.0" RefThickness="14" TintOpacity="0.16">
-                                <Button x:Name="BtnToggleTimecode" Content="时间编码" HorizontalAlignment="Stretch" Height="28" Padding="6,0" CornerRadius="14"
-                                        Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontSize="10.5" FontWeight="SemiBold"/>
+                                <Button x:Name="BtnToggleSwatches" Content="色卡装饰" HorizontalAlignment="Stretch" Height="28" Padding="6,0" CornerRadius="14"
+                                        Background="Transparent" BorderThickness="0" Foreground="#D8FFFFFF" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold"/>
                             </local:LiquidGlassControl>
 
                             <local:LiquidGlassControl Grid.Column="5" DisableAutoSafePadding="True" Padding="0" Height="28"
                                                       HorizontalAlignment="Stretch" InsetDipOverride="3" GlassCornerRadius="14" BlurAmount="2.0" RefThickness="14" TintOpacity="0.16">
-                                <Button x:Name="BtnToggleSwatches" Content="色卡装饰" HorizontalAlignment="Stretch" Height="28" Padding="6,0" CornerRadius="14"
-                                        Background="Transparent" BorderThickness="0" Foreground="#C8FFFFFF" FontSize="10.5"/>
-                            </local:LiquidGlassControl>
-
-                            <local:LiquidGlassControl Grid.Column="6" DisableAutoSafePadding="True" Padding="0" Height="28"
-                                                      HorizontalAlignment="Stretch" InsetDipOverride="3" GlassCornerRadius="14" BlurAmount="2.0" RefThickness="14" TintOpacity="0.16">
                                 <Button x:Name="BtnCycleQr" Content="扫码关闭" HorizontalAlignment="Stretch" Height="28" Padding="6,0" CornerRadius="14"
-                                        Background="Transparent" BorderThickness="0" Foreground="#C8FFFFFF" FontSize="10.5"/>
+                                        Background="Transparent" BorderThickness="0" Foreground="#D8FFFFFF" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold"/>
                             </local:LiquidGlassControl>
                         </Grid>
 
-                        <!-- Divider + Dual-View Lyric Toolbar -->
-                        <StackPanel Grid.Row="3" Spacing="7">
+                        <!-- Divider + Dual-View Lyric Toolbar (Symmetrical 2-Char Pills) -->
+                        <StackPanel Grid.Row="2" Spacing="7">
                             <Border Height="1" Background="#1CFFFFFF"/>
                             <Grid>
                                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -360,31 +342,37 @@
                                                               GlassCornerRadius="14" BlurAmount="2.0" RefThickness="15"
                                                               TintOpacity="0.12" InsetDipOverride="4" Padding="3">
                                         <StackPanel Orientation="Horizontal" Spacing="2">
-                                            <Button x:Name="BtnModeLinePicker" Content="逐句勾选" Height="23" Padding="9,0" CornerRadius="11"
-                                                    Background="#3EFFFFFF" BorderThickness="0" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
-                                            <Button x:Name="BtnModeManualEdit" Content="自由编排" Height="23" Padding="9,0" CornerRadius="11"
-                                                    Background="Transparent" BorderThickness="0" Foreground="#CCFFFFFF" FontSize="11"/>
+                                            <Button x:Name="BtnModeLinePicker" Content="逐句" Height="24" Padding="11,0" CornerRadius="11"
+                                                    Background="#3EFFFFFF" BorderThickness="0" Foreground="White" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold"/>
+                                            <Button x:Name="BtnModeManualEdit" Content="编排" Height="24" Padding="11,0" CornerRadius="11"
+                                                    Background="Transparent" BorderThickness="0" Foreground="#D8FFFFFF" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold"/>
                                         </StackPanel>
                                     </local:LiquidGlassControl>
-                                    <TextBlock x:Name="TxtSelectedLineCount" Text="已选 0 句" FontSize="11" Foreground="#B8FFFFFF" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtSelectedLineCount" Text="已选 0 句" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold" Foreground="#D8FFFFFF" VerticalAlignment="Center"/>
                                 </StackPanel>
 
-                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="26"
-                                                              InsetDipOverride="4" GlassCornerRadius="13" BlurAmount="2.0" RefThickness="16" TintOpacity="0.14">
-                                        <Button x:Name="BtnPickHighlightLyrics" Style="{StaticResource StudioLiquidButtonStyle}" CornerRadius="13" Padding="9,0" FontSize="10.5">
-                                            <TextBlock Text="精选金句"/>
+                                                              InsetDipOverride="4" GlassCornerRadius="13" BlurAmount="2.0" RefThickness="16" TintOpacity="0.16">
+                                        <Button x:Name="BtnToggleHierarchy" Content="字阶" Height="26" Padding="10,0" CornerRadius="13"
+                                                Background="#2CFFFFFF" BorderThickness="0" Foreground="White" FontFamily="Microsoft YaHei UI" FontSize="11" FontWeight="Bold"
+                                                ToolTipService.ToolTip="主副字阶高亮"/>
+                                    </local:LiquidGlassControl>
+                                    <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="26"
+                                                              InsetDipOverride="4" GlassCornerRadius="13" BlurAmount="2.0" RefThickness="16" TintOpacity="0.16">
+                                        <Button x:Name="BtnPickHighlightLyrics" Style="{StaticResource StudioLiquidButtonStyle}" CornerRadius="13" Padding="10,0" FontSize="11">
+                                            <TextBlock Text="金句"/>
                                         </Button>
                                     </local:LiquidGlassControl>
                                     <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="26"
-                                                              InsetDipOverride="4" GlassCornerRadius="13" BlurAmount="2.0" RefThickness="16" TintOpacity="0.14">
-                                        <Button x:Name="BtnSelectAllLines" Style="{StaticResource StudioLiquidButtonStyle}" CornerRadius="13" Padding="9,0" FontSize="10.5">
+                                                              InsetDipOverride="4" GlassCornerRadius="13" BlurAmount="2.0" RefThickness="16" TintOpacity="0.16">
+                                        <Button x:Name="BtnSelectAllLines" Style="{StaticResource StudioLiquidButtonStyle}" CornerRadius="13" Padding="10,0" FontSize="11">
                                             <TextBlock Text="全选"/>
                                         </Button>
                                     </local:LiquidGlassControl>
                                     <local:LiquidGlassControl DisableAutoSafePadding="True" Padding="0" Height="26"
-                                                              InsetDipOverride="4" GlassCornerRadius="13" BlurAmount="2.0" RefThickness="16" TintOpacity="0.14">
-                                        <Button x:Name="BtnResetLyrics" Style="{StaticResource StudioLiquidButtonStyle}" CornerRadius="13" Padding="9,0" FontSize="10.5">
+                                                              InsetDipOverride="4" GlassCornerRadius="13" BlurAmount="2.0" RefThickness="16" TintOpacity="0.16">
+                                        <Button x:Name="BtnResetLyrics" Style="{StaticResource StudioLiquidButtonStyle}" CornerRadius="13" Padding="10,0" FontSize="11">
                                             <TextBlock Text="清空"/>
                                         </Button>
                                     </local:LiquidGlassControl>
@@ -393,7 +381,7 @@
                         </StackPanel>
 
                         <!-- Tall Adaptive Lyric Picker / Manual Edit Container -->
-                        <Grid Grid.Row="4" MinHeight="235">
+                        <Grid Grid.Row="3" MinHeight="255">
                             <local:LiquidGlassControl x:Name="LyricLinePickerHost"
                                                       VerticalAlignment="Stretch"
                                                       GlassCornerRadius="16" BlurAmount="1.9" RefThickness="16"

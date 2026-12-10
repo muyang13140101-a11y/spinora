@@ -1318,15 +1318,19 @@ public static class ShareCardStudioEngine
             jpgMs.Seek(0);
             byte[] rawJpg = new byte[jpgMs.Size];
             await jpgMs.ReadAsync(rawJpg.AsBuffer(), (uint)jpgMs.Size, InputStreamOptions.None);
-            await Task.Run(() => LivePhotoPackager.WriteLivePhotoJpegWithUuid(rawJpg, jpgPath, contentUuid));
 
             await ExportPhaseLockedMp4Async(
                 movW, movH, movDurationSec, filePrefix,
                 staticCover, motionSession, renderVideoCallback,
                 onProgressStatus, explicitOutPath: tempMp4);
 
-            onProgressStatus?.Invoke("正在封装 QuickTime 实况照片 (.mov)...");
-            await Task.Run(() => LivePhotoPackager.ConvertMp4ToLivePhotoMov(tempMp4, movPath, contentUuid));
+            onProgressStatus?.Invoke("正在封装安卓/苹果通用实况照片 (.jpg + .mov)...");
+            byte[] mp4Bytes = await File.ReadAllBytesAsync(tempMp4);
+            await Task.Run(() =>
+            {
+                LivePhotoPackager.WriteLivePhotoJpegWithUuid(rawJpg, jpgPath, contentUuid, mp4Bytes);
+                LivePhotoPackager.ConvertMp4ToLivePhotoMov(tempMp4, movPath, contentUuid);
+            });
             return (jpgPath, movPath);
         }
         finally

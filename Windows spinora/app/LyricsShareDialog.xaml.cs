@@ -540,22 +540,22 @@ public sealed partial class LyricsShareDialog : ContentDialog
                 _ratioIdx = 2; _themeIdx = 3; _fxIdx = 0; _alignIdx = 0; _sizeIdx = 2; _fontIdx = 0; _surfaceIdx = 1;
                 break;
             case 2: // Apple 实况画境
-                _ratioIdx = 1; _themeIdx = 0; _fxIdx = 6; _alignIdx = 0; _sizeIdx = 2; _fontIdx = 0; _surfaceIdx = 0;
+                _ratioIdx = 1; _themeIdx = 0; _fxIdx = 9; _alignIdx = 0; _sizeIdx = 2; _fontIdx = 0; _surfaceIdx = 0;
                 break;
             case 3: // 液态光学棱镜
-                _ratioIdx = 0; _themeIdx = 1; _fxIdx = 5; _alignIdx = 0; _sizeIdx = 1; _fontIdx = 0; _surfaceIdx = 0;
+                _ratioIdx = 0; _themeIdx = 1; _fxIdx = 12; _alignIdx = 0; _sizeIdx = 1; _fontIdx = 0; _surfaceIdx = 7;
                 break;
             case 4: // 独立画报刊物
-                _ratioIdx = 2; _themeIdx = 4; _fxIdx = 1; _alignIdx = 0; _sizeIdx = 1; _fontIdx = 1; _surfaceIdx = 1;
+                _ratioIdx = 2; _themeIdx = 4; _fxIdx = 10; _alignIdx = 0; _sizeIdx = 1; _fontIdx = 1; _surfaceIdx = 1;
                 break;
             case 5: // 哈苏暗房印相
-                _ratioIdx = 3; _themeIdx = 8; _fxIdx = 3; _alignIdx = 0; _sizeIdx = 1; _fontIdx = 2; _surfaceIdx = 2;
+                _ratioIdx = 3; _themeIdx = 8; _fxIdx = 10; _alignIdx = 0; _sizeIdx = 1; _fontIdx = 2; _surfaceIdx = 2;
                 break;
             case 6: // 涩谷唱片小票
-                _ratioIdx = 1; _themeIdx = 9; _fxIdx = 0; _alignIdx = 0; _sizeIdx = 0; _fontIdx = 6; _surfaceIdx = 1; _qrModeIdx = 1;
+                _ratioIdx = 1; _themeIdx = 9; _fxIdx = 8; _alignIdx = 0; _sizeIdx = 0; _fontIdx = 6; _surfaceIdx = 9;
                 break;
             case 7: // 烫金亚麻礼盒
-                _ratioIdx = 3; _themeIdx = 11; _fxIdx = 4; _alignIdx = 1; _sizeIdx = 1; _fontIdx = 1; _surfaceIdx = 3;
+                _ratioIdx = 3; _themeIdx = 11; _fxIdx = 13; _alignIdx = 1; _sizeIdx = 1; _fontIdx = 1; _surfaceIdx = 3;
                 break;
         }
         UpdateControlsAndPreview();
@@ -1125,13 +1125,72 @@ public sealed partial class LyricsShareDialog : ContentDialog
         }
     }
 
+    private int _highlightCycleIdx;
+
+    private static bool IsCreditOrMetaLine(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line)) return true;
+        string s = line.Trim();
+        if (s.Length <= 1) return true;
+        string[] prefixes =
+        {
+            "作词", "作曲", "编曲", "制作", "混音", "母带", "录音", "吉他", "贝斯", "键盘",
+            "和声", "监制", "出品", "统筹", "发行", "词：", "曲：", "词:", "曲:", "OP", "SP",
+            "第一小提琴", "第二小提琴", "中提琴", "大提琴", "二胡", "制作协力"
+        };
+        foreach (string p in prefixes)
+        {
+            if (s.StartsWith(p, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
     private void PickHighlightLyrics()
     {
         if (_sourceLyricLines.Count == 0) return;
-        int take = Math.Min(3, _sourceLyricLines.Count);
-        int maxStart = Math.Max(0, _sourceLyricLines.Count - take);
-        int offset = (int)((_animTimeSec * 3) % Math.Max(1, maxStart + 1));
-        int start = Math.Clamp(_sourceLyricLines.Count / 3 + (offset % 3) - 1, 0, maxStart);
+
+        // Count normalized line occurrences to detect chorus/hook repetitions
+        var freq = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var l in _sourceLyricLines)
+        {
+            string k = l.Trim();
+            if (!IsCreditOrMetaLine(k)) freq[k] = freq.GetValueOrDefault(k) + 1;
+        }
+
+        int n = _sourceLyricLines.Count;
+        int take = Math.Min(3, n);
+        var scored = new List<(int Start, double Score)>();
+
+        for (int i = 0; i <= n - take; i++)
+        {
+            double score = 0;
+            bool hasMeta = false;
+            for (int j = 0; j < take; j++)
+            {
+                string line = _sourceLyricLines[i + j].Trim();
+                if (IsCreditOrMetaLine(line))
+                {
+                    hasMeta = true;
+                    score -= 40;
+                    continue;
+                }
+                int count = freq.GetValueOrDefault(line, 1);
+                score += (count >= 2 ? 25.0 * Math.Min(count, 4) : 4.0);
+                // Ideal expressive length (6..28 chars for CJK, 14..56 for Latin)
+                int len = line.Length;
+                if (len is >= 6 and <= 48) score += 12.0;
+                else if (len < 4) score -= 8.0;
+            }
+            // Prefer chorus/bridge sweet spot (25%..75% of song)
+            double posRatio = n > 1 ? i / (double)(n - 1) : 0.5;
+            if (posRatio is >= 0.22 and <= 0.78) score += 10.0;
+            if (!hasMeta) score += 15.0;
+            scored.Add((i, score));
+        }
+
+        var topAnchors = scored.OrderByDescending(x => x.Score).Select(x => x.Start).Distinct().Take(3).ToList();
+        int start = topAnchors.Count > 0 ? topAnchors[_highlightCycleIdx % topAnchors.Count] : 0;
+        _highlightCycleIdx++;
 
         _selectedLineIndices.Clear();
         for (int i = start; i < start + take; i++) _selectedLineIndices.Add(i);
