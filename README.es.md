@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <p>
   🌐 <a href="./README.md">English</a> &nbsp;|&nbsp;
@@ -12,11 +12,11 @@
 <br />
 
 <p>
-  <a href="https://github.com/muyang13140101-a11y/spinora/releases">
-    <img src="https://img.shields.io/github/v/release/muyang13140101-a11y/spinora?include_prereleases&style=for-the-badge&logo=github&color=6366F1" alt="Última versión" />
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/releases">
+    <img src="https://img.shields.io/github/v/release/muyang13140101-a11y/AuraDisc?include_prereleases&style=for-the-badge&logo=github&color=6366F1" alt="Última versión" />
   </a>
-  <a href="https://github.com/muyang13140101-a11y/spinora/actions/workflows/release.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/muyang13140101-a11y/spinora/release.yml?style=for-the-badge&logo=githubactions&label=Build" alt="Estado de compilación" />
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/actions/workflows/release.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/muyang13140101-a11y/AuraDisc/release.yml?style=for-the-badge&logo=githubactions&label=Build" alt="Estado de compilación" />
   </a>
   <img src="https://img.shields.io/badge/Windows%2010%2F11-x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <a href="./LICENSE">
@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/muyang13140101-a11y/spinora/releases/latest"><b>⬇️ Descargar</b></a> •
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/releases/latest"><b>⬇️ Descargar</b></a> •
   <a href="#-galería-en-vivo">Vista previa</a> •
   <a href="#-características">Características</a> •
   <a href="#-arquitectura">Arquitectura</a> •
@@ -125,7 +125,7 @@ Impulsado por **Windows SMTC (`GlobalSystemMediaTransportControls`)** en Rust na
 
 ## 📦 Descarga y compilación
 
-Descarga la última versión en **[GitHub Releases](https://github.com/muyang13140101-a11y/spinora/releases)**.
+Descarga la última versión en **[GitHub Releases](https://github.com/muyang13140101-a11y/AuraDisc/releases)**.
 
 ```powershell
 # 1. Compilar el núcleo nativo en Rust

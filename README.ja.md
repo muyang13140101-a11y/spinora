@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <p>
   🌐 <a href="./README.md">English</a> &nbsp;|&nbsp;
@@ -12,11 +12,11 @@
 <br />
 
 <p>
-  <a href="https://github.com/muyang13140101-a11y/spinora/releases">
-    <img src="https://img.shields.io/github/v/release/muyang13140101-a11y/spinora?include_prereleases&style=for-the-badge&logo=github&color=6366F1" alt="最新リリース" />
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/releases">
+    <img src="https://img.shields.io/github/v/release/muyang13140101-a11y/AuraDisc?include_prereleases&style=for-the-badge&logo=github&color=6366F1" alt="最新リリース" />
   </a>
-  <a href="https://github.com/muyang13140101-a11y/spinora/actions/workflows/release.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/muyang13140101-a11y/spinora/release.yml?style=for-the-badge&logo=githubactions&label=Build" alt="ビルド状態" />
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/actions/workflows/release.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/muyang13140101-a11y/AuraDisc/release.yml?style=for-the-badge&logo=githubactions&label=Build" alt="ビルド状態" />
   </a>
   <img src="https://img.shields.io/badge/Windows%2010%2F11-x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <a href="./LICENSE">
@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/muyang13140101-a11y/spinora/releases/latest"><b>⬇️ 最新版をダウンロード</b></a> •
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/releases/latest"><b>⬇️ 最新版をダウンロード</b></a> •
   <a href="#-ライブプレビューギャラリー">プレビュー</a> •
   <a href="#-主な機能">主な機能</a> •
   <a href="#-アーキテクチャ">アーキテクチャ</a> •
@@ -125,7 +125,7 @@
 
 ## 📦 ダウンロード・ソースからのビルド
 
-最新ビルドは **[GitHub Releases](https://github.com/muyang13140101-a11y/spinora/releases)** から入手できます。
+最新ビルドは **[GitHub Releases](https://github.com/muyang13140101-a11y/AuraDisc/releases)** から入手できます。
 
 ```powershell
 # 1. Rust ネイティブコアのビルド

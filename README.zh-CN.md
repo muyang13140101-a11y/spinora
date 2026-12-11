@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <p>
   🌐 <a href="./README.md">English</a> &nbsp;|&nbsp;
@@ -12,11 +12,11 @@
 <br />
 
 <p>
-  <a href="https://github.com/muyang13140101-a11y/spinora/releases">
-    <img src="https://img.shields.io/github/v/release/muyang13140101-a11y/spinora?include_prereleases&style=for-the-badge&logo=github&color=6366F1" alt="最新版本" />
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/releases">
+    <img src="https://img.shields.io/github/v/release/muyang13140101-a11y/AuraDisc?include_prereleases&style=for-the-badge&logo=github&color=6366F1" alt="最新版本" />
   </a>
-  <a href="https://github.com/muyang13140101-a11y/spinora/actions/workflows/release.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/muyang13140101-a11y/spinora/release.yml?style=for-the-badge&logo=githubactions&label=Build" alt="构建状态" />
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/actions/workflows/release.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/muyang13140101-a11y/AuraDisc/release.yml?style=for-the-badge&logo=githubactions&label=Build" alt="构建状态" />
   </a>
   <img src="https://img.shields.io/badge/Windows%2010%2F11-x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <a href="./LICENSE">
@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/muyang13140101-a11y/spinora/releases/latest"><b>⬇️ 下载最新版</b></a> •
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/releases/latest"><b>⬇️ 下载最新版</b></a> •
   <a href="#-实机预览画廊">实机预览</a> •
   <a href="#-核心特性">核心特性</a> •
   <a href="#-技术架构">技术架构</a> •
@@ -163,7 +163,7 @@
 
 ## 📦 下载与安装
 
-前往 **[GitHub Releases](https://github.com/muyang13140101-a11y/spinora/releases)** 下载最新 Windows x64 版本：
+前往 **[GitHub Releases](https://github.com/muyang13140101-a11y/AuraDisc/releases)** 下载最新 Windows x64 版本：
 
 - **`Spinora_Windows_x64_Setup.exe`** — 向导式安装程序（自动创建开始菜单与桌面快捷方式）
 - **`SpinoraNative_Win64.zip`** — 绿色免安装自包含压缩包（解压即运行）

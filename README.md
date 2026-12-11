@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <p>
   🌐 <b>English</b> &nbsp;|&nbsp;
@@ -12,11 +12,11 @@
 <br />
 
 <p>
-  <a href="https://github.com/muyang13140101-a11y/spinora/releases">
-    <img src="https://img.shields.io/github/v/release/muyang13140101-a11y/spinora?include_prereleases&style=for-the-badge&logo=github&color=6366F1" alt="Latest Release" />
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/releases">
+    <img src="https://img.shields.io/github/v/release/muyang13140101-a11y/AuraDisc?include_prereleases&style=for-the-badge&logo=github&color=6366F1" alt="Latest Release" />
   </a>
-  <a href="https://github.com/muyang13140101-a11y/spinora/actions/workflows/release.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/muyang13140101-a11y/spinora/release.yml?style=for-the-badge&logo=githubactions&label=Build" alt="Build Status" />
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/actions/workflows/release.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/muyang13140101-a11y/AuraDisc/release.yml?style=for-the-badge&logo=githubactions&label=Build" alt="Build Status" />
   </a>
   <img src="https://img.shields.io/badge/Windows%2010%2F11-x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <a href="./LICENSE">
@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/muyang13140101-a11y/spinora/releases/latest"><b>⬇️ Download Latest</b></a> •
+  <a href="https://github.com/muyang13140101-a11y/AuraDisc/releases/latest"><b>⬇️ Download Latest</b></a> •
   <a href="#-live-preview-gallery">Live Preview</a> •
   <a href="#-features">Features</a> •
   <a href="#-architecture">Architecture</a> •
@@ -163,7 +163,7 @@ Every carrier is rendered natively on your GPU via **Rust `wgpu` + WGSL PBR shad
 
 ## 📦 Download & Installation
 
-Grab the latest Windows x64 build from **[GitHub Releases](https://github.com/muyang13140101-a11y/spinora/releases)**:
+Grab the latest Windows x64 build from **[GitHub Releases](https://github.com/muyang13140101-a11y/AuraDisc/releases)**:
 
 - **`Spinora_Windows_x64_Setup.exe`** — Guided Windows installer (adds Start Menu &amp; Desktop shortcuts)
 - **`SpinoraNative_Win64.zip`** — Portable self-contained archive (unzip and run `SpinoraNative.exe`)

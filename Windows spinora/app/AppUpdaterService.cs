@@ -35,14 +35,14 @@ public sealed record UpdateProgressInfo(
 
 /// <summary>
 /// AuraDisc (流光碟) Native Auto-Update & In-App Update Service.
-/// Queries GitHub Releases (muyang13140101-a11y/spinora), supports stable/prerelease channels,
+/// Queries GitHub Releases (muyang13140101-a11y/AuraDisc), supports stable/prerelease channels,
 /// SHA-256 verification, China-friendly mirror fallbacks, live download progress, and
 /// seamless portable ZIP hot-swap or NSIS installer handoff.
 /// </summary>
 public static class AppUpdaterService
 {
     public const string RepoOwner = "muyang13140101-a11y";
-    public const string RepoName = "spinora";
+    public const string RepoName = "AuraDisc";
     public const string ReleasesPageUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases";
     private const string ReleasesApiUrl = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=10";
     private const string ReleasesAtomUrl = $"https://github.com/{RepoOwner}/{RepoName}/releases.atom";
