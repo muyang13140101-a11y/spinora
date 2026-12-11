@@ -187,9 +187,9 @@ internal readonly partial struct FilmLeakHalationShader(
             warm3 = new float3(0.96f, 0.18f, 0.26f);
         }
 
-        float3 rgb = (warm1 * g1 + warm2 * g2 * 0.85f + warm3 * g3 * 0.70f) * band * intensity;
-        float alpha = Hlsl.Clamp((g1 * 0.62f + g2 * 0.52f + g3 * 0.44f) * intensity, 0.0f, 0.76f);
-        return new float4(rgb, alpha);
+        float3 col = (warm1 * g1 + warm2 * g2 * 0.85f + warm3 * g3 * 0.70f) * band;
+        float alpha = Hlsl.Clamp((g1 * 0.62f + g2 * 0.52f + g3 * 0.44f) * intensity, 0.0f, 0.74f);
+        return new float4(col * alpha, alpha);
     }
 }
 
@@ -306,39 +306,39 @@ internal readonly partial struct PbrMaterialReliefShader(
 
         float dx = (hx - h0) * reliefStrength;
         float dy = (hy - h0) * reliefStrength;
+        float slope = Hlsl.Length(new float2(dx, dy));
+        float bumpMask = Hlsl.Saturate(slope * 2.2f);
         float3 n = Hlsl.Normalize(new float3(-dx, -dy, 1.0f));
 
         // Studio key light from top-left
         float3 l = Hlsl.Normalize(new float3(-0.55f, -0.65f, 0.52f));
         float3 hVec = Hlsl.Normalize(l + new float3(0.0f, 0.0f, 1.0f));
 
-        float diff = Hlsl.Dot(n, l) - 0.52f; // centered micro-bump lighting
-        float spec = Hlsl.Pow(Hlsl.Saturate(Hlsl.Dot(n, hVec)), specularPower) * specularGain;
+        float diff = Hlsl.Dot(n, l) - 0.52f;
+        float spec = Hlsl.Pow(Hlsl.Saturate(Hlsl.Dot(n, hVec)), specularPower) * specularGain * bumpMask;
 
         float3 litRgb = new float3(0.98f, 0.98f, 1.0f);
         float3 darkRgb = new float3(0.06f, 0.06f, 0.08f);
         if (materialMode == 1)
         {
-            // Warm paper (Kraft / Parchment)
             litRgb = new float3(1.0f, 0.94f, 0.84f);
             darkRgb = new float3(0.16f, 0.10f, 0.05f);
         }
         else if (materialMode == 2)
         {
-            // Cool metallic brushed sheen
             litRgb = new float3(0.92f, 0.96f, 1.0f);
             darkRgb = new float3(0.05f, 0.07f, 0.10f);
         }
 
-        float highlight = Hlsl.Saturate(diff * 1.4f) + spec;
-        float shadow = Hlsl.Saturate(-diff * 1.4f);
+        float highlight = Hlsl.Saturate(diff * 1.4f) * bumpMask + spec;
+        float shadow = Hlsl.Saturate(-diff * 1.4f) * bumpMask;
 
-        float3 outRgb = litRgb * highlight + darkRgb * shadow;
-        float outA = Hlsl.Clamp((highlight + shadow) * overallOpacity, 0.0f, 0.68f);
+        float reliefA = Hlsl.Clamp((highlight + shadow) * overallOpacity, 0.0f, 0.38f);
+        float3 reliefPremul = (litRgb * highlight + darkRgb * shadow) * reliefA;
 
-        // Blend subtle original tile grain with PBR normal relief
-        float3 blendedRgb = Hlsl.Lerp(c.RGB, outRgb * outA, 0.65f);
-        float blendedA = Hlsl.Clamp(Hlsl.Max(c.A * overallOpacity, outA), 0.0f, 0.72f);
-        return new float4(blendedRgb, blendedA);
+        // Combine subtle base grain with slope-masked PBR relief (zero fog on flat pixels)
+        float outA = Hlsl.Clamp(Hlsl.Max(c.A * overallOpacity * 0.75f, reliefA), 0.0f, 0.44f);
+        float3 outRgb = c.RGB * (overallOpacity * 0.75f) + reliefPremul * 0.65f;
+        return new float4(Hlsl.Min(outRgb, outA), outA);
     }
 }
