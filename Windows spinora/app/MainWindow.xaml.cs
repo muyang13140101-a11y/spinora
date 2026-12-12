@@ -160,6 +160,7 @@ public sealed partial class MainWindow : Window
     private Image? _rightMirrorGlowImage;
     private double _lastUnifiedAspect;
     private bool _isRefreshingUnifiedCover;
+    private readonly PerceptualBackdropEngine.TemporalSmoother _videoBackdropSmoother = new();
     private Border? _dynamicCoverBridgeOverlay;
     private UIElement? _windowControlsPanel;
     private PlaylistsGalleryOverlay? _playlistsGallery;
@@ -1142,14 +1143,14 @@ public sealed partial class MainWindow : Window
             _dynamicCoverBridgeOverlay.Margin = new Thickness(Math.Max(0.0, squareSide - bridgeW * 0.55), 0, 0, 0);
         }
 
-        // 4. RightStageGrid: exact same height as DynamicCoverSquareHost, tighter right edge margin (10px) so right-aligned lyrics hug the right cleanly
-        double rightMargin = 10.0;
-        double rightGapFromSquare = Math.Clamp(w * 0.022, 18.0, 34.0);
+        // 4. RightStageGrid: full window height (VerticalAlignment=Stretch) so LyricsView center-lock Row 1 sits at EXACT WindowHeight / 2!
+        double rightMargin = 14.0;
+        double rightGapFromSquare = Math.Clamp(w * 0.022, 22.0, 38.0);
         double rightW = Math.Max(260.0, w - squareSide - rightGapFromSquare - rightMargin);
         if (_rightStageGrid != null)
         {
             _rightStageGrid.Width = rightW;
-            _rightStageGrid.Height = squareSide;
+            _rightStageGrid.Height = h;
             _rightStageGrid.Margin = new Thickness(0, 0, rightMargin, 0);
         }
         LyricsView?.SetResponsiveScale(Math.Clamp(w / 1240.0, 0.80, 1.15));
@@ -2012,17 +2013,12 @@ public sealed partial class MainWindow : Window
                 leftBgra = leftTarget.GetPixelBytes();
             }
 
-            // 2. Build Unified 1280x640 Dynamic Cover Mode Backdrop (Border-Aware Unified Rule)
+            // 2. Build Unified 1280x640 Dynamic Cover Mode Backdrop (Oklab 6-Category Perceptual Engine)
             byte[] cardBgra = new byte[cardW * cardH * 4];
-            bool isUniform = TryDetectUniformOuterBorder(leftBgra, sq, sq, out Color detectedBorderBg);
-            if (!isUniform && (_currentPalette?.IsUniformEdgeCover ?? false))
+            var cardAnalysis = PerceptualBackdropEngine.AnalyzeBgra(leftBgra, sq, sq);
+            if (cardAnalysis.UseSolidBackdrop)
             {
-                isUniform = true;
-                detectedBorderBg = ExtractExactCornerModeFromBgra(leftBgra, sq);
-            }
-            if (isUniform)
-            {
-                Color bg = detectedBorderBg;
+                Color bg = cardAnalysis.PrimaryBg;
                 for (int i = 0; i < cardBgra.Length; i += 4)
                 {
                     cardBgra[i + 0] = bg.B;
@@ -2030,7 +2026,7 @@ public sealed partial class MainWindow : Window
                     cardBgra[i + 2] = bg.R;
                     cardBgra[i + 3] = 255;
                 }
-                int taperStart = (int)(sq * 0.94);
+                int taperStart = (int)(sq * cardAnalysis.FeatherStartRatio);
                 int taperSpan = Math.Max(1, sq - taperStart);
                 for (int y = 0; y < sq; y++)
                 {
@@ -2065,24 +2061,23 @@ public sealed partial class MainWindow : Window
                 using var mirrorSrc = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var glowTarget = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var bgTarget = new CanvasRenderTarget(device, cardW, cardH, 96f);
-                // Strictly sample the outermost 4.8% right strip for exact vertical seam continuity without hitting inner subjects
-                var edgeStripRect = new Rect(srcRect.X + side * 0.95, srcRect.Y, Math.Max(4.0, side * 0.048), side);
+                // Strictly sample the outermost 3.5% right strip for exact vertical seam continuity (zero dark scrim!)
+                var edgeStripRect = new Rect(srcRect.X + side * 0.962, srcRect.Y, Math.Max(4.0, side * 0.036), side);
                 using (var ds = mirrorSrc.CreateDrawingSession())
                 {
                     ds.Clear(Colors.Transparent);
                     ds.DrawImage(srcBmp, sqRect, edgeStripRect, 1.0f, CanvasImageInterpolation.HighQualityCubic);
                 }
-                using var blur = new GaussianBlurEffect { Source = mirrorSrc, BlurAmount = 42f, BorderMode = EffectBorderMode.Hard };
-                using var sat = new SaturationEffect { Source = blur, Saturation = 0.96f };
+                using var blur = new GaussianBlurEffect { Source = mirrorSrc, BlurAmount = 36f, BorderMode = EffectBorderMode.Hard };
                 using (var ds = glowTarget.CreateDrawingSession())
                 {
-                    ds.Clear(Colors.Black);
-                    ds.DrawImage(sat);
+                    ds.Clear(cardAnalysis.PrimaryBg);
+                    ds.DrawImage(blur);
                 }
-                int mirrorStartX = (int)(sq * 0.90);
+                int mirrorStartX = (int)(sq * cardAnalysis.FeatherStartRatio);
                 using (var ds = bgTarget.CreateDrawingSession())
                 {
-                    ds.Clear(Colors.Black);
+                    ds.Clear(cardAnalysis.PrimaryBg);
                     ds.DrawImage(glowTarget, new Rect(mirrorStartX, 0, cardW - mirrorStartX, cardH), sqRect, 1.0f, CanvasImageInterpolation.HighQualityCubic);
                 }
                 cardBgra = bgTarget.GetPixelBytes();
@@ -2962,30 +2957,29 @@ public sealed partial class MainWindow : Window
         if (double.IsNaN(vidW) || vidW <= 10) vidW = Math.Min(RootGrid?.ActualHeight ?? 720.0, winW * 0.62);
         float splitFrac = (float)Math.Clamp(vidW / winW, 0.25, 0.75);
 
-        // 1. Unified Border-Aware Backdrop Rule (identical for live dynamic video & static covers):
-        //    If the live video frame has a uniform outer border color (e.g. Gorillaz Demon Days navy border, studio backdrop),
-        //    lock the entire right lyrics backdrop to that exact clean color with an ultra-tight 6% edge feather (94% of cover untouched!).
-        //    Otherwise, sample strictly the outermost 4.5% right strip for exact vertical continuity with a compact 11% edge feather!
-        Color uniformVideoBg = Colors.Black;
-        bool hasUniformVideoBorder = glassBgra != null && gw >= 16 && gh >= 16 &&
-            TryDetectUniformOuterBorder(glassBgra, gw, gh, out uniformVideoBg);
+        // 1. Oklab 6-Category Perceptual Backdrop Analysis + Temporal EMA Smoothing
+        //    Handles UniformPerimeter (Demon Days), StudioPortraitWall (sombr - back to friends),
+        //    SmoothGradientEdge, DarkMoodyCover, and ComplexRichScene with ZERO darkening scrim on light/mid covers!
+        if (force) _videoBackdropSmoother.Reset();
+        var rawAnalysis = (glassBgra != null && gw >= 16 && gh >= 16)
+            ? PerceptualBackdropEngine.AnalyzeBgra(glassBgra, gw, gh)
+            : new BackdropAnalysis(BackdropCategory.DarkMoodyCover, Colors.Black, Colors.Black, Colors.Black, Colors.Black, 0.92f, false, false, 0.1f);
+        var analysis = _videoBackdropSmoother.Smooth(rawAnalysis, force ? 0.5f : 0.15f);
 
-        if (!hasUniformVideoBorder)
+        if (!analysis.UseSolidBackdrop)
         {
-            float stripX = natW * 0.955f;
+            float stripX = natW * 0.962f;
             float stripW = Math.Max(4f, natW - stripX);
             using var rds = _motionVideoRightStripRt.CreateDrawingSession();
-            rds.Clear(Colors.Black);
+            rds.Clear(analysis.PrimaryBg);
             rds.DrawImage(_motionVideoFrameRt, new Rect(0, 0, seamW, seamH), new Rect(stripX, 0, stripW, natH), 1.0f, CanvasImageInterpolation.Linear);
         }
 
-        // 2. Ultra-compact raised-cosine feather that keeps 89%~94% of the video cover 100% razor-sharp with zero boundary line
+        // 2. Ultra-compact raised-cosine feather (5%~10% edge only) + ZERO black scrim on light/mid covers (ΔE = 0!)
         using (var ds = _motionVideoSeamSource.CreateDrawingSession(Colors.Transparent))
         {
-            float featherEnd = Math.Clamp(splitFrac - 0.003f, 0.20f, 0.80f);
-            float featherStart = hasUniformVideoBorder
-                ? Math.Clamp(splitFrac * 0.94f, 0.14f, featherEnd - 0.025f)
-                : Math.Clamp(splitFrac * 0.89f, 0.12f, featherEnd - 0.045f);
+            float featherEnd = Math.Clamp(splitFrac - 0.002f, 0.20f, 0.80f);
+            float featherStart = Math.Clamp(splitFrac * analysis.FeatherStartRatio, 0.12f, featherEnd - 0.020f);
             float span = Math.Max(0.001f, featherEnd - featherStart);
 
             using var maskBrush = new Microsoft.Graphics.Canvas.Brushes.CanvasLinearGradientBrush(device, new[]
@@ -3007,42 +3001,38 @@ public sealed partial class MainWindow : Window
 
             using (ds.CreateLayer(maskBrush))
             {
-                if (hasUniformVideoBorder)
+                if (analysis.UseSolidBackdrop)
                 {
-                    ds.FillRectangle(0, 0, seamW, seamH, uniformVideoBg);
+                    // Exact ΔE = 0 solid background match (UniformPerimeter & StudioPortraitWall — ZERO darkening scrim!)
+                    ds.FillRectangle(0, 0, seamW, seamH, analysis.PrimaryBg);
                 }
                 else
                 {
                     using var blurFx = new GaussianBlurEffect
                     {
                         Source = _motionVideoRightStripRt,
-                        BlurAmount = 42f,
+                        BlurAmount = 36f,
                         BorderMode = EffectBorderMode.Hard,
                         Optimization = EffectOptimization.Speed,
                     };
-                    using var satFx = new SaturationEffect
-                    {
-                        Source = blurFx,
-                        Saturation = 1.06f,
-                    };
-                    ds.DrawImage(satFx);
-                }
+                    ds.DrawImage(blurFx);
 
-                // Subtle depth readability scrim on the far right only (never muddies uniform backgrounds)
-                byte midScrimA = hasUniformVideoBorder ? (byte)10 : (byte)28;
-                byte farScrimA = hasUniformVideoBorder ? (byte)22 : (byte)46;
-                using var scrim = new Microsoft.Graphics.Canvas.Brushes.CanvasLinearGradientBrush(device, new[]
-                {
-                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 0.0f, Color = Color.FromArgb(0, 6, 8, 16) },
-                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart, Color = Color.FromArgb(0, 6, 8, 16) },
-                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherEnd, Color = Color.FromArgb(midScrimA, 6, 8, 16) },
-                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(farScrimA, 6, 8, 16) },
-                })
-                {
-                    StartPoint = new Vector2(0, 0),
-                    EndPoint = new Vector2(seamW, 0),
-                };
-                ds.FillRectangle(0, 0, seamW, seamH, scrim);
+                    // For cluttered complex scenes, gently blend 3-anchor Oklab vertical gradient across the far right
+                    if (analysis.Category == BackdropCategory.ComplexRichScene)
+                    {
+                        using var meshGrad = new Microsoft.Graphics.Canvas.Brushes.CanvasLinearGradientBrush(device, new[]
+                        {
+                            new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 0.0f, Color = Color.FromArgb(115, analysis.TopBg.R, analysis.TopBg.G, analysis.TopBg.B) },
+                            new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 0.5f, Color = Color.FromArgb(125, analysis.MidBg.R, analysis.MidBg.G, analysis.MidBg.B) },
+                            new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(115, analysis.BottomBg.R, analysis.BottomBg.G, analysis.BottomBg.B) },
+                        })
+                        {
+                            StartPoint = new Vector2(0, 0),
+                            EndPoint = new Vector2(0, seamH),
+                        };
+                        ds.FillRectangle(0, 0, seamW, seamH, meshGrad);
+                    }
+                }
             }
         }
 
@@ -3051,50 +3041,14 @@ public sealed partial class MainWindow : Window
             _dynamicCoverVideoSeamOverlay.Source = _motionVideoSeamSource;
         }
 
-        // 3. Dynamically match Lyrics text luminance to the LIVE right lyrics backdrop
-        if (hasUniformVideoBorder)
+        // 3. Dynamically match Lyrics text contrast directly to Oklab perceptual lightness
+        bool isLightRight = analysis.IsLightBackdrop;
+        if (_lastMotionVideoIsLightRight != isLightRight)
         {
-            double avgLuma = (0.299 * uniformVideoBg.R + 0.587 * uniformVideoBg.G + 0.114 * uniformVideoBg.B) * 0.92;
-            bool isLightRight = avgLuma > 158.0;
-            if (_lastMotionVideoIsLightRight != isLightRight)
-            {
-                _lastMotionVideoIsLightRight = isLightRight;
-                Color prim = isLightRight ? Color.FromArgb(255, 16, 20, 32) : Colors.White;
-                Color sec = isLightRight ? Color.FromArgb(220, 28, 34, 48) : Color.FromArgb(232, 255, 255, 255);
-                LyricsView?.UpdateAdaptiveTextPalette(isLightRight, prim, sec);
-            }
-        }
-        else if (glassBgra != null && gw >= 16 && gh >= 16)
-        {
-            double lumaSum = 0;
-            int samples = 0;
-            int x0 = (int)(gw * 0.94);
-            int stepX = Math.Max(1, (gw - x0) / 4);
-            int stepY = Math.Max(1, gh / 10);
-            for (int y = stepY / 2; y < gh; y += stepY)
-            {
-                for (int x = x0; x < gw; x += stepX)
-                {
-                    int idx = (y * gw + x) * 4;
-                    if (idx + 2 < glassBgra.Length)
-                    {
-                        lumaSum += 0.114 * glassBgra[idx] + 0.587 * glassBgra[idx + 1] + 0.299 * glassBgra[idx + 2];
-                        samples++;
-                    }
-                }
-            }
-            if (samples > 0)
-            {
-                double avgLuma = (lumaSum / samples) * 0.84;
-                bool isLightRight = avgLuma > 162.0;
-                if (_lastMotionVideoIsLightRight != isLightRight)
-                {
-                    _lastMotionVideoIsLightRight = isLightRight;
-                    Color prim = isLightRight ? Color.FromArgb(255, 16, 20, 32) : Colors.White;
-                    Color sec = isLightRight ? Color.FromArgb(220, 28, 34, 48) : Color.FromArgb(232, 255, 255, 255);
-                    LyricsView?.UpdateAdaptiveTextPalette(isLightRight, prim, sec);
-                }
-            }
+            _lastMotionVideoIsLightRight = isLightRight;
+            Color prim = isLightRight ? Color.FromArgb(255, 16, 20, 32) : Colors.White;
+            Color sec = isLightRight ? Color.FromArgb(220, 28, 34, 48) : Color.FromArgb(232, 255, 255, 255);
+            LyricsView?.UpdateAdaptiveTextPalette(isLightRight, prim, sec);
         }
     }
 
@@ -3655,15 +3609,17 @@ public sealed partial class MainWindow : Window
                 ? Math.Clamp((int)Math.Round(canvasH * 0.78), 120, (int)(canvasW * 0.56))
                 : Math.Min(squarePx, (int)(canvasW * 0.62));
 
-            bool detectedUniform = TryDetectUniformOuterBorder(leftBytes, squarePx, squarePx, out Color detectedUnifiedBg);
+            var staticAnalysis = PerceptualBackdropEngine.AnalyzeBgra(leftBytes, squarePx, squarePx);
+            bool detectedUniform = staticAnalysis.UseSolidBackdrop;
+            Color detectedUnifiedBg = staticAnalysis.PrimaryBg;
             if (!detectedUniform && isUniformEdgeCover)
             {
                 detectedUniform = true;
                 detectedUnifiedBg = ExtractExactCornerModeFromBgra(leftBytes, squarePx);
             }
 
-            // Ultra-tight transition feather: 6% for uniform-border covers, 10% for full-bleed covers (never obscures artwork!)
-            int videoFeatherStartPx = (int)Math.Round(videoRightEdgePx * (detectedUniform ? 0.94 : 0.90));
+            // Ultra-tight transition feather driven by Oklab category (5%~10% edge only — never obscures artwork!)
+            int videoFeatherStartPx = (int)Math.Round(videoRightEdgePx * staticAnalysis.FeatherStartRatio);
             int videoFeatherSpanPx = Math.Max(1, videoRightEdgePx - videoFeatherStartPx);
 
             if (detectedUniform)
@@ -3695,7 +3651,7 @@ public sealed partial class MainWindow : Window
                     }
                 }
 
-                int taperStart = (int)(squarePx * 0.94);
+                int taperStart = (int)(squarePx * staticAnalysis.FeatherStartRatio);
                 int taperSpan = Math.Max(1, squarePx - taperStart);
                 for (int y = 0; y < squarePx && (y + yOff) < canvasH; y++)
                 {

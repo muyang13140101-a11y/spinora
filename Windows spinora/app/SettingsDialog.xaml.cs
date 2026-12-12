@@ -2111,12 +2111,16 @@ public sealed partial class SettingsDialog : ContentDialog
             string line = rawLine.Trim();
             if (string.IsNullOrWhiteSpace(line)) continue;
 
-            // Skip top-level release header (already shown in card title)
-            if (line.StartsWith("## ") && !line.StartsWith("### ")) continue;
-
-            if (line.StartsWith("### "))
+            // Parse any Markdown heading level (#, ##, ###, ####) cleanly and skip duplicate top version banner
+            if (line.StartsWith('#'))
             {
-                string heading = StripMarkdownInline(line[4..]);
+                string heading = StripMarkdownInline(line.TrimStart('#').Trim());
+                if (string.IsNullOrWhiteSpace(heading)) continue;
+                if (heading.Contains("更新内容", StringComparison.OrdinalIgnoreCase) &&
+                    (heading.Contains("AuraDisc", StringComparison.OrdinalIgnoreCase) || heading.Contains("Spinora", StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
                 var hdrPanel = new StackPanel
                 {
                     Orientation = Orientation.Horizontal,

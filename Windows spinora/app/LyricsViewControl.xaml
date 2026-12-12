@@ -3,12 +3,31 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:SpinoraNative">
-    <Grid x:Name="LyricsViewport" Background="Transparent" Padding="4,12,0,12">
-        <!-- Fixed 9-slot centered stage: 4 lines above + 1 fixed center active line + 4 lines below -->
-        <StackPanel x:Name="LyricsSlotsStack"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Stretch"
-                    Spacing="10"/>
+    <Grid x:Name="LyricsViewport" Background="Transparent" Padding="6,0,6,0">
+        <!-- 3-Row Symmetric Center-Lock Grid: Row 1 (active line) is mathematically locked to WindowHeight / 2 -->
+        <Grid x:Name="LyricsCenterGrid" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <StackPanel x:Name="LyricsUpperStack"
+                        Grid.Row="0"
+                        VerticalAlignment="Bottom"
+                        HorizontalAlignment="Stretch"
+                        Spacing="10"
+                        Margin="0,0,0,10"/>
+            <Grid x:Name="LyricsActiveHost"
+                  Grid.Row="1"
+                  VerticalAlignment="Center"
+                  HorizontalAlignment="Stretch"/>
+            <StackPanel x:Name="LyricsLowerStack"
+                        Grid.Row="2"
+                        VerticalAlignment="Top"
+                        HorizontalAlignment="Stretch"
+                        Spacing="10"
+                        Margin="0,10,0,0"/>
+        </Grid>
         <TextBlock x:Name="EmptyLyricsText"
                    Text="暂无歌词"
                    FontSize="16"

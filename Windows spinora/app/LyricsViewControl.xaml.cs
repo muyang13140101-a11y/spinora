@@ -84,7 +84,9 @@ public sealed partial class LyricsViewControl : UserControl
         if (Content is FrameworkElement root)
         {
             LyricsViewport ??= root.FindName(nameof(LyricsViewport)) as Grid ?? root as Grid;
-            LyricsSlotsStack ??= root.FindName(nameof(LyricsSlotsStack)) as StackPanel;
+            LyricsUpperStack ??= root.FindName(nameof(LyricsUpperStack)) as StackPanel;
+            LyricsActiveHost ??= root.FindName(nameof(LyricsActiveHost)) as Grid;
+            LyricsLowerStack ??= root.FindName(nameof(LyricsLowerStack)) as StackPanel;
             EmptyLyricsText ??= root.FindName(nameof(EmptyLyricsText)) as TextBlock;
             _contextOverlay = root.FindName("LyricsContextOverlay") as Grid;
             _contextCard = root.FindName("LyricsContextCard") as LiquidGlassControl;
@@ -123,8 +125,10 @@ public sealed partial class LyricsViewControl : UserControl
 
     private void BuildFixedNineSlots()
     {
-        if (LyricsSlotsStack == null) return;
-        LyricsSlotsStack.Children.Clear();
+        if (LyricsUpperStack == null || LyricsActiveHost == null || LyricsLowerStack == null) return;
+        LyricsUpperStack.Children.Clear();
+        LyricsActiveHost.Children.Clear();
+        LyricsLowerStack.Children.Clear();
         _slots.Clear();
 
         for (int offset = -4; offset <= 4; offset++)
@@ -137,7 +141,7 @@ public sealed partial class LyricsViewControl : UserControl
                 FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(Colors.White),
                 TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Right,
+                TextAlignment = TextAlignment.Left,
             };
 
             var pronTb = new TextBlock
@@ -148,7 +152,7 @@ public sealed partial class LyricsViewControl : UserControl
                 FontWeight = FontWeights.Normal,
                 Foreground = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)),
                 TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Right,
+                TextAlignment = TextAlignment.Left,
                 Margin = new Thickness(0, 2, 0, 0),
                 Visibility = Visibility.Collapsed,
             };
@@ -161,7 +165,7 @@ public sealed partial class LyricsViewControl : UserControl
                 FontWeight = FontWeights.Medium,
                 Foreground = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)),
                 TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Right,
+                TextAlignment = TextAlignment.Left,
                 Margin = new Thickness(0, 2, 0, 0),
                 Visibility = Visibility.Collapsed,
             };
@@ -186,11 +190,11 @@ public sealed partial class LyricsViewControl : UserControl
                 Content = rowGrid,
                 Background = new SolidColorBrush(Colors.Transparent),
                 BorderThickness = new Thickness(0),
-                Padding = new Thickness(4, 3, 2, 3),
+                Padding = new Thickness(4, 3, 6, 3),
                 MinHeight = 30,
                 CornerRadius = new CornerRadius(10),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Right,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
                 Opacity = 0,
                 IsHitTestVisible = false,
             };
@@ -230,7 +234,12 @@ public sealed partial class LyricsViewControl : UserControl
             };
 
             _slots.Add(slot);
-            LyricsSlotsStack.Children.Add(btn);
+            if (offset < 0)
+                LyricsUpperStack.Children.Add(btn);
+            else if (offset == 0)
+                LyricsActiveHost.Children.Add(btn);
+            else
+                LyricsLowerStack.Children.Add(btn);
         }
     }
 
