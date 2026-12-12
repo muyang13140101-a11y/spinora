@@ -2058,17 +2058,23 @@ public sealed partial class MainWindow : Window
             }
             else
             {
+                using var edgeCol = new CanvasRenderTarget(device, 1, sq, 96f);
                 using var mirrorSrc = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var glowTarget = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var bgTarget = new CanvasRenderTarget(device, cardW, cardH, 96f);
-                // Strictly sample the outermost 3.5% right strip for exact vertical seam continuity (zero dark scrim!)
-                var edgeStripRect = new Rect(srcRect.X + side * 0.962, srcRect.Y, Math.Max(4.0, side * 0.036), side);
+                // Compress strictly the outermost 1.4% edge into a 1px vertical column so inner boxes can NEVER be stretched horizontally!
+                var edgeStripRect = new Rect(srcRect.X + side * 0.985, srcRect.Y, Math.Max(2.0, side * 0.014), side);
+                using (var ds = edgeCol.CreateDrawingSession())
+                {
+                    ds.Clear(cardAnalysis.PrimaryBg);
+                    ds.DrawImage(srcBmp, new Rect(0, 0, 1, sq), edgeStripRect, 1.0f, CanvasImageInterpolation.Linear);
+                }
                 using (var ds = mirrorSrc.CreateDrawingSession())
                 {
-                    ds.Clear(Colors.Transparent);
-                    ds.DrawImage(srcBmp, sqRect, edgeStripRect, 1.0f, CanvasImageInterpolation.HighQualityCubic);
+                    ds.Clear(cardAnalysis.PrimaryBg);
+                    ds.DrawImage(edgeCol, sqRect, new Rect(0, 0, 1, sq), 1.0f, CanvasImageInterpolation.Linear);
                 }
-                using var blur = new GaussianBlurEffect { Source = mirrorSrc, BlurAmount = 36f, BorderMode = EffectBorderMode.Hard };
+                using var blur = new GaussianBlurEffect { Source = mirrorSrc, BlurAmount = 32f, BorderMode = EffectBorderMode.Hard };
                 using (var ds = glowTarget.CreateDrawingSession())
                 {
                     ds.Clear(cardAnalysis.PrimaryBg);
@@ -2816,6 +2822,39 @@ public sealed partial class MainWindow : Window
             _motionVideoGlassRt = new CanvasRenderTarget(device, gw, gh, 96f);
         }
 
+        if (_motionVideoEnhancedRt == null || _motionVideoEnhancedRt.SizeInPixels.Width != natW || _motionVideoEnhancedRt.SizeInPixels.Height != natH)
+        {
+            _motionVideoEnhancedRt?.Dispose();
+            _motionVideoEnhancedRt = new CanvasRenderTarget(device, natW, natH, 96f);
+        }
+
+        // Single-Pipeline Post-Processing: render enhanced frame ONCE so Display, Oklab Backdrop, and Liquid Glass
+        // all read the EXACT same colors & brightness (zero HighlightsAndShadows color mismatch!).
+        using (var dsEnh = _motionVideoEnhancedRt.CreateDrawingSession())
+        {
+            dsEnh.Clear(Colors.Black);
+            using var hdrClarity = new HighlightsAndShadowsEffect
+            {
+                Source = _motionVideoFrameRt,
+                Highlights = 0.14f,
+                Shadows = 0.08f,
+                Clarity = 0.24f,
+                MaskBlurAmount = 1.6f,
+            };
+            using var sharpFx = new SharpenEffect
+            {
+                Source = hdrClarity,
+                Amount = 0.72f,
+                Threshold = 0.08f,
+            };
+            using var satFx = new SaturationEffect
+            {
+                Source = sharpFx,
+                Saturation = 1.08f,
+            };
+            dsEnh.DrawImage(satFx);
+        }
+
         long nowTick = Stopwatch.GetTimestamp();
         bool needRevealCheck = !_motionVideoRevealed;
         double sinceUploadMs = (nowTick - _lastMotionVideoGlassUploadTick) * 1000.0 / Stopwatch.Frequency;
@@ -2827,7 +2866,7 @@ public sealed partial class MainWindow : Window
             using (var dsGlass = _motionVideoGlassRt.CreateDrawingSession())
             {
                 dsGlass.Clear(Colors.Black);
-                dsGlass.DrawImage(_motionVideoFrameRt, new Rect(0, 0, gw, gh), new Rect(0, 0, natW, natH), 1.0f, CanvasImageInterpolation.HighQualityCubic);
+                dsGlass.DrawImage(_motionVideoEnhancedRt, new Rect(0, 0, gw, gh), new Rect(0, 0, natW, natH), 1.0f, CanvasImageInterpolation.HighQualityCubic);
             }
             glassBgra = _motionVideoGlassRt.GetPixelBytes();
 
@@ -2857,26 +2896,7 @@ public sealed partial class MainWindow : Window
         if (_motionVideoImageSource != null)
         {
             using var ds = _motionVideoImageSource.CreateDrawingSession(Colors.Transparent);
-            using var hdrClarity = new HighlightsAndShadowsEffect
-            {
-                Source = _motionVideoFrameRt,
-                Highlights = 0.14f,
-                Shadows = 0.08f,
-                Clarity = 0.24f,
-                MaskBlurAmount = 1.6f,
-            };
-            using var sharpFx = new SharpenEffect
-            {
-                Source = hdrClarity,
-                Amount = 0.72f,
-                Threshold = 0.08f,
-            };
-            using var satFx = new SaturationEffect
-            {
-                Source = sharpFx,
-                Saturation = 1.08f,
-            };
-            ds.DrawImage(satFx);
+            ds.DrawImage(_motionVideoEnhancedRt);
         }
 
         if (!_motionVideoRevealed)
@@ -2921,34 +2941,35 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private CanvasRenderTarget? _motionVideoEnhancedRt;
     private CanvasImageSource? _motionVideoSeamSource;
+    private CanvasRenderTarget? _motionVideoEdgeColRt;
     private CanvasRenderTarget? _motionVideoRightStripRt;
     private long _lastMotionSeamUpdateTick;
     private bool? _lastMotionVideoIsLightRight;
 
     /// <summary>
-    /// Synthesizes a live, color-matched blurred right-side lyrics backdrop directly from the playing dynamic cover
-    /// video frame with a wide raised-cosine horizontal feather, eliminating static-cover color clashes & center seams,
-    /// and keeps lyrics contrast dynamically synced to the live video luminance.
+    /// Synthesizes a live, zero-delta color-matched right-side lyrics backdrop directly from the post-processed
+    /// enhanced video frame (_motionVideoEnhancedRt), using either exact Oklab solid fill or 1px vertical edge
+    /// column extension (never stretching inner boxes horizontally!).
     /// </summary>
     private void UpdateLiveMotionVideoSeamAndPalette(
         CanvasDevice device, uint natW, uint natH, byte[]? glassBgra, int gw, int gh, bool force)
     {
-        if (_dynamicCoverVideoSeamOverlay == null || _motionVideoFrameRt == null) return;
+        var sampleRt = _motionVideoEnhancedRt ?? _motionVideoFrameRt;
+        if (_dynamicCoverVideoSeamOverlay == null || sampleRt == null) return;
         long now = Stopwatch.GetTimestamp();
-        if (!force && (now - _lastMotionSeamUpdateTick) * 1000.0 / Stopwatch.Frequency < 140.0) return;
+        if (!force && (now - _lastMotionSeamUpdateTick) * 1000.0 / Stopwatch.Frequency < 100.0) return;
         _lastMotionSeamUpdateTick = now;
 
         const int seamW = 640;
         const int seamH = 360;
         if (_motionVideoSeamSource == null)
-        {
             _motionVideoSeamSource = new CanvasImageSource(device, seamW, seamH, 96f);
-        }
+        if (_motionVideoEdgeColRt == null)
+            _motionVideoEdgeColRt = new CanvasRenderTarget(device, 1, seamH, 96f);
         if (_motionVideoRightStripRt == null)
-        {
             _motionVideoRightStripRt = new CanvasRenderTarget(device, seamW, seamH, 96f);
-        }
 
         double winW = RootGrid != null && RootGrid.ActualWidth > 10 ? RootGrid.ActualWidth : 1280.0;
         double vidW = _dynamicCoverVideoHost != null
@@ -2957,22 +2978,29 @@ public sealed partial class MainWindow : Window
         if (double.IsNaN(vidW) || vidW <= 10) vidW = Math.Min(RootGrid?.ActualHeight ?? 720.0, winW * 0.62);
         float splitFrac = (float)Math.Clamp(vidW / winW, 0.25, 0.75);
 
-        // 1. Oklab 6-Category Perceptual Backdrop Analysis + Temporal EMA Smoothing
-        //    Handles UniformPerimeter (Demon Days), StudioPortraitWall (sombr - back to friends),
-        //    SmoothGradientEdge, DarkMoodyCover, and ComplexRichScene with ZERO darkening scrim on light/mid covers!
+        // 1. Oklab 6-Category Perceptual Backdrop Analysis + Zero-Lag First Frame Sync
         if (force) _videoBackdropSmoother.Reset();
         var rawAnalysis = (glassBgra != null && gw >= 16 && gh >= 16)
             ? PerceptualBackdropEngine.AnalyzeBgra(glassBgra, gw, gh)
             : new BackdropAnalysis(BackdropCategory.DarkMoodyCover, Colors.Black, Colors.Black, Colors.Black, Colors.Black, 0.92f, false, false, 0.1f);
-        var analysis = _videoBackdropSmoother.Smooth(rawAnalysis, force ? 0.5f : 0.15f);
+        var analysis = force ? rawAnalysis : _videoBackdropSmoother.Smooth(rawAnalysis, 0.12f);
 
         if (!analysis.UseSolidBackdrop)
         {
-            float stripX = natW * 0.962f;
-            float stripW = Math.Max(4f, natW - stripX);
-            using var rds = _motionVideoRightStripRt.CreateDrawingSession();
-            rds.Clear(analysis.PrimaryBg);
-            rds.DrawImage(_motionVideoFrameRt, new Rect(0, 0, seamW, seamH), new Rect(stripX, 0, stripW, natH), 1.0f, CanvasImageInterpolation.Linear);
+            // Compress strictly the outermost 1.3% edge into a 1px vertical column so inner portrait boxes
+            // can NEVER be stretched horizontally into a white vertical band!
+            float stripX = natW * 0.985f;
+            float stripW = Math.Max(2f, natW - stripX);
+            using (var cds = _motionVideoEdgeColRt.CreateDrawingSession())
+            {
+                cds.Clear(analysis.PrimaryBg);
+                cds.DrawImage(sampleRt, new Rect(0, 0, 1, seamH), new Rect(stripX, 0, stripW, natH), 1.0f, CanvasImageInterpolation.Linear);
+            }
+            using (var rds = _motionVideoRightStripRt.CreateDrawingSession())
+            {
+                rds.Clear(analysis.PrimaryBg);
+                rds.DrawImage(_motionVideoEdgeColRt, new Rect(0, 0, seamW, seamH), new Rect(0, 0, 1, seamH), 1.0f, CanvasImageInterpolation.Linear);
+            }
         }
 
         // 2. Ultra-compact raised-cosine feather (5%~10% edge only) + ZERO black scrim on light/mid covers (ΔE = 0!)
@@ -3199,6 +3227,37 @@ public sealed partial class MainWindow : Window
 
         try
         {
+            // 0. True Local Cache-First Instant Playback (<5ms, zero network search, offline-ready!)
+            if (!forceRefresh)
+            {
+                var cachedMotion = MediaCacheManager.TryGetCachedMotionVideo(title, artist, album);
+                if (cachedMotion is { } cm)
+                {
+                    if (ct.IsCancellationRequested || _currentCarrierMode != 4) return;
+                    var localSource = Windows.Media.Core.MediaSource.CreateFromUri(new Uri(cm.LocalMp4Path));
+                    _motionVideoTrackKey = trackKey;
+                    _motionVideoAspect = cm.Aspect;
+                    _motionVideoStreamUrl = cm.LocalMp4Path;
+                    _motionVideoIsHls = false;
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (ct.IsCancellationRequested || _currentCarrierMode != 4) return;
+                        _motionVideoRevealed = false;
+                        _motionVideoBlackSkipCount = 0;
+                        _motionVideoAllowedToRender = true;
+                        Volatile.Write(ref _lastMotionVideoFrameTick, Stopwatch.GetTimestamp());
+                        var mp = EnsureMotionVideoPlayer();
+                        var oldSrc = _motionVideoSource;
+                        _motionAdaptiveSource = null;
+                        _motionVideoSource = localSource;
+                        mp.Source = localSource;
+                        mp.Play();
+                        try { oldSrc?.Dispose(); } catch { }
+                    });
+                    return;
+                }
+            }
+
             string queryPref = forceRefresh ? $"force:{sourcePref}" : sourcePref;
             string json = await Task.Run(() =>
                 NativeCore.ConsumeUtf8(NativeCore.spinora_l1_resolve_motion_cover_json(title, artist, album, queryPref)), ct);
@@ -3214,6 +3273,9 @@ public sealed partial class MainWindow : Window
             bool isHls = root.TryGetProperty("is_hls", out var hl) && hl.GetBoolean();
             double matchConfidence = root.TryGetProperty("match_confidence", out var mc) ? mc.GetDouble() : 0.85;
             if (string.IsNullOrWhiteSpace(streamUrl)) return;
+
+            // Silently cache remote HLS/MP4 stream locally via bundled ffmpeg (-c copy) for instant future offline plays
+            MediaCacheManager.QueueBackgroundMotionCache(title, artist, album, streamUrl, aspect);
 
             // Smart Visual Fingerprint Gate:
             // Only enforce strict poster-similarity rejection on low-confidence fuzzy matches (< 0.80).
@@ -3683,25 +3745,31 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                // 2. Full-bleed edge extension: strictly sample the outermost 4.8% right strip so vertical
-                //    color continuity matches 1:1 with zero boundary seam and never smears inner subjects!
+                // 2. Full-bleed edge extension: compress strictly the outermost 1.4% edge into a 1px vertical column
+                //    so inner boxes can NEVER be magnified horizontally into a white vertical band!
                 const int glowSize = 640;
                 var glowDstRect = new Rect(0, 0, glowSize, glowSize);
-                var edgeStripRect = new Rect(sx + side * 0.95, sy, Math.Max(4.0, side * 0.048), side);
+                var edgeStripRect = new Rect(sx + side * 0.985, sy, Math.Max(2.0, side * 0.014), side);
+                using var edgeCol = new CanvasRenderTarget(device, 1, glowSize, 96f);
                 using var mirrorSrc = new CanvasRenderTarget(device, glowSize, glowSize, 96f);
                 using var glowTarget = new CanvasRenderTarget(device, glowSize, glowSize, 96f);
                 using var unifiedTarget = new CanvasRenderTarget(device, canvasW, canvasH, 96f);
 
+                using (var ds = edgeCol.CreateDrawingSession())
+                {
+                    ds.Clear(staticAnalysis.PrimaryBg);
+                    ds.DrawImage(srcBmp, new Rect(0, 0, 1, glowSize), edgeStripRect, 1.0f, CanvasImageInterpolation.Linear);
+                }
                 using (var ds = mirrorSrc.CreateDrawingSession())
                 {
-                    ds.Clear(Colors.Transparent);
-                    ds.DrawImage(srcBmp, glowDstRect, edgeStripRect, 1.0f, CanvasImageInterpolation.HighQualityCubic);
+                    ds.Clear(staticAnalysis.PrimaryBg);
+                    ds.DrawImage(edgeCol, glowDstRect, new Rect(0, 0, 1, glowSize), 1.0f, CanvasImageInterpolation.Linear);
                 }
 
                 using var blur = new GaussianBlurEffect
                 {
                     Source = mirrorSrc,
-                    BlurAmount = 42f,
+                    BlurAmount = 32f,
                     BorderMode = EffectBorderMode.Hard
                 };
                 using var sat = new SaturationEffect

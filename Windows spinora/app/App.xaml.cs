@@ -37,6 +37,12 @@ public partial class App : Application
             Environment.Exit(rc);
             return;
         }
+        if (Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--self-test-cache", StringComparison.OrdinalIgnoreCase)))
+        {
+            int rc = await MediaCacheManager.RunSelfTestAsync();
+            Environment.Exit(rc);
+            return;
+        }
 
         int initRc = NativeCore.spinora_l0_init(null);
         if (initRc == 1)

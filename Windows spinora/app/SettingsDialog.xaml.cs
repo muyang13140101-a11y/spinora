@@ -388,26 +388,12 @@ public sealed partial class SettingsDialog : ContentDialog
             var cacheDirText = root.FindName("CoverCacheDirText") as TextBlock;
             void RefreshCoverCacheStats()
             {
-                string dir = AtriumGlassSettings.GetEffectiveCoverCacheDir();
-                if (cacheDirText != null) cacheDirText.Text = dir;
-                int count = 0;
-                long bytes = 0;
-                try
-                {
-                    if (Directory.Exists(dir))
-                    {
-                        foreach (var f in new DirectoryInfo(dir).GetFiles("*.jpg"))
-                        {
-                            count++;
-                            bytes += f.Length;
-                        }
-                    }
-                }
-                catch { }
+                var st = MediaCacheManager.GetStats();
+                if (cacheDirText != null) cacheDirText.Text = st.RootDir;
                 if (cacheStatsText != null)
                 {
-                    double mb = bytes / (1024.0 * 1024.0);
-                    cacheStatsText.Text = $"高清封面本地缓存 · {count} 首 ({mb:F1} MB)";
+                    double mb = st.TotalBytes / (1024.0 * 1024.0);
+                    cacheStatsText.Text = $"本地缓存 · 静态封面 {st.CoverCount} 首 / 动态视频 {st.MotionCount} 首 ({mb:F1} MB)";
                 }
             }
             RefreshCoverCacheStats();
@@ -524,29 +510,18 @@ public sealed partial class SettingsDialog : ContentDialog
                         var folder = await picker.PickSingleFolderAsync();
                         if (folder != null && !string.IsNullOrWhiteSpace(folder.Path))
                         {
-                            string oldDir = AtriumGlassSettings.GetEffectiveCoverCacheDir();
-                            string newDir = folder.Path.Trim();
-                            AtriumGlassSettings.CoverCacheDir = newDir;
-                            SaveConfig();
-                            // Silently migrate existing cached covers to new folder in background
-                            if (!string.Equals(oldDir, newDir, StringComparison.OrdinalIgnoreCase) && Directory.Exists(oldDir))
-                            {
-                                _ = Task.Run(() =>
+                            string newRoot = folder.Path.Trim();
+                            if (cacheStatsText != null) cacheStatsText.Text = "正在校验并迁移缓存至新目录...";
+                            var res = await MediaCacheManager.MigrateCacheDirectoryAsync(
+                                newRoot,
+                                status => DispatcherQueue?.TryEnqueue(() =>
                                 {
-                                    try
-                                    {
-                                        Directory.CreateDirectory(newDir);
-                                        foreach (var f in new DirectoryInfo(oldDir).GetFiles("*.jpg"))
-                                        {
-                                            string dst = Path.Combine(newDir, f.Name);
-                                            if (!File.Exists(dst)) f.CopyTo(dst, false);
-                                        }
-                                    }
-                                    catch { }
-                                    DispatcherQueue?.TryEnqueue(RefreshCoverCacheStats);
-                                });
-                            }
+                                    if (cacheStatsText != null) cacheStatsText.Text = status;
+                                }));
+                            if (res.Success) SaveConfig();
                             RefreshCoverCacheStats();
+                            if (!res.Success && cacheStatsText != null)
+                                cacheStatsText.Text = res.Message;
 
 
             // App Icon selector (4 official icons + custom image picker)
@@ -656,7 +631,7 @@ public sealed partial class SettingsDialog : ContentDialog
                 {
                     try
                     {
-                        string dir = AtriumGlassSettings.GetEffectiveCoverCacheDir();
+                        string dir = MediaCacheManager.GetCacheRootDir();
                         Directory.CreateDirectory(dir);
                         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                         {
@@ -674,14 +649,7 @@ public sealed partial class SettingsDialog : ContentDialog
                 {
                     try
                     {
-                        string dir = AtriumGlassSettings.GetEffectiveCoverCacheDir();
-                        if (Directory.Exists(dir))
-                        {
-                            foreach (var f in new DirectoryInfo(dir).GetFiles("*.jpg"))
-                            {
-                                try { f.Delete(); } catch { }
-                            }
-                        }
+                        MediaCacheManager.ClearAllCaches();
                     }
                     catch { }
                     RefreshCoverCacheStats();
