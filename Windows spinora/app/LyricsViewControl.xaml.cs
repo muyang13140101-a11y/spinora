@@ -132,23 +132,23 @@ public sealed partial class LyricsViewControl : UserControl
             var tb = new TextBlock
             {
                 Text = "",
-                FontSize = 21,
+                FontSize = 19,
                 FontFamily = new FontFamily(_fontFamilyName),
                 FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(Colors.White),
                 TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Left,
+                TextAlignment = TextAlignment.Right,
             };
 
             var pronTb = new TextBlock
             {
                 Text = "",
-                FontSize = 12.5,
+                FontSize = 11.5,
                 FontFamily = new FontFamily(_fontFamilyName),
                 FontWeight = FontWeights.Normal,
                 Foreground = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)),
                 TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Left,
+                TextAlignment = TextAlignment.Right,
                 Margin = new Thickness(0, 2, 0, 0),
                 Visibility = Visibility.Collapsed,
             };
@@ -156,12 +156,12 @@ public sealed partial class LyricsViewControl : UserControl
             var transTb = new TextBlock
             {
                 Text = "",
-                FontSize = 14.5,
+                FontSize = 13.5,
                 FontFamily = new FontFamily(_fontFamilyName),
                 FontWeight = FontWeights.Medium,
                 Foreground = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)),
                 TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Left,
+                TextAlignment = TextAlignment.Right,
                 Margin = new Thickness(0, 2, 0, 0),
                 Visibility = Visibility.Collapsed,
             };
@@ -186,11 +186,11 @@ public sealed partial class LyricsViewControl : UserControl
                 Content = rowGrid,
                 Background = new SolidColorBrush(Colors.Transparent),
                 BorderThickness = new Thickness(0),
-                Padding = new Thickness(6, 3, 6, 3),
-                MinHeight = 32,
+                Padding = new Thickness(4, 3, 2, 3),
+                MinHeight = 30,
                 CornerRadius = new CornerRadius(10),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
+                HorizontalContentAlignment = HorizontalAlignment.Right,
                 Opacity = 0,
                 IsHitTestVisible = false,
             };
@@ -873,7 +873,7 @@ public sealed partial class LyricsViewControl : UserControl
             targetScale = _activeAnimMode == "pop" ? 1.03f : (_activeAnimMode == "calm" ? 1.00f : 1.02f);
             targetOpacity = hasText ? 1.0f : 0.0f;
             targetBlur = 0.0f;
-            fontSize = 25.5;
+            fontSize = 22.5;
             weight = FontWeights.Bold;
         }
         else if (dist == 1)
@@ -881,7 +881,7 @@ public sealed partial class LyricsViewControl : UserControl
             targetScale = 0.99f;
             targetOpacity = hasText ? 0.72f : 0.0f;
             targetBlur = 1.2f;
-            fontSize = 23.0;
+            fontSize = 20.0;
             weight = FontWeights.SemiBold;
         }
         else if (dist == 2)
@@ -889,7 +889,7 @@ public sealed partial class LyricsViewControl : UserControl
             targetScale = 0.96f;
             targetOpacity = hasText ? 0.46f : 0.0f;
             targetBlur = 2.4f;
-            fontSize = 21.5;
+            fontSize = 18.5;
             weight = FontWeights.SemiBold;
         }
         else if (dist == 3)
@@ -897,7 +897,7 @@ public sealed partial class LyricsViewControl : UserControl
             targetScale = 0.93f;
             targetOpacity = hasText ? 0.25f : 0.0f;
             targetBlur = 3.8f;
-            fontSize = 20.0;
+            fontSize = 17.2;
             weight = FontWeights.Normal;
         }
         else
@@ -905,7 +905,7 @@ public sealed partial class LyricsViewControl : UserControl
             targetScale = 0.90f;
             targetOpacity = hasText ? 0.11f : 0.0f;
             targetBlur = 5.2f;
-            fontSize = 18.8;
+            fontSize = 16.0;
             weight = FontWeights.Normal;
         }
 

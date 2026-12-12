@@ -1142,9 +1142,9 @@ public sealed partial class MainWindow : Window
             _dynamicCoverBridgeOverlay.Margin = new Thickness(Math.Max(0.0, squareSide - bridgeW * 0.55), 0, 0, 0);
         }
 
-        // 4. RightStageGrid: exact same height as DynamicCoverSquareHost, right edge aligned with WindowControlsPanel (18px)
-        double rightMargin = 18.0;
-        double rightGapFromSquare = Math.Clamp(w * 0.014, 12.0, 24.0);
+        // 4. RightStageGrid: exact same height as DynamicCoverSquareHost, tighter right edge margin (10px) so right-aligned lyrics hug the right cleanly
+        double rightMargin = 10.0;
+        double rightGapFromSquare = Math.Clamp(w * 0.022, 18.0, 34.0);
         double rightW = Math.Max(260.0, w - squareSide - rightGapFromSquare - rightMargin);
         if (_rightStageGrid != null)
         {
@@ -2012,12 +2012,17 @@ public sealed partial class MainWindow : Window
                 leftBgra = leftTarget.GetPixelBytes();
             }
 
-            // 2. Build Unified 1280x640 Dynamic Cover Mode Backdrop (Exact Approach 3!)
+            // 2. Build Unified 1280x640 Dynamic Cover Mode Backdrop (Border-Aware Unified Rule)
             byte[] cardBgra = new byte[cardW * cardH * 4];
-            bool isUniform = (_currentPalette?.IsUniformEdgeCover ?? false) || HasUniformOuterPerimeter(leftBgra, sq);
+            bool isUniform = TryDetectUniformOuterBorder(leftBgra, sq, sq, out Color detectedBorderBg);
+            if (!isUniform && (_currentPalette?.IsUniformEdgeCover ?? false))
+            {
+                isUniform = true;
+                detectedBorderBg = ExtractExactCornerModeFromBgra(leftBgra, sq);
+            }
             if (isUniform)
             {
-                Color bg = ExtractExactCornerModeFromBgra(leftBgra, sq);
+                Color bg = detectedBorderBg;
                 for (int i = 0; i < cardBgra.Length; i += 4)
                 {
                     cardBgra[i + 0] = bg.B;
@@ -2025,7 +2030,7 @@ public sealed partial class MainWindow : Window
                     cardBgra[i + 2] = bg.R;
                     cardBgra[i + 3] = 255;
                 }
-                int taperStart = (int)(sq * 0.88);
+                int taperStart = (int)(sq * 0.94);
                 int taperSpan = Math.Max(1, sq - taperStart);
                 for (int y = 0; y < sq; y++)
                 {
@@ -2060,22 +2065,21 @@ public sealed partial class MainWindow : Window
                 using var mirrorSrc = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var glowTarget = new CanvasRenderTarget(device, sq, sq, 96f);
                 using var bgTarget = new CanvasRenderTarget(device, cardW, cardH, 96f);
-                // Smart 4-edge cleanliness scorer: prefers Right 18% for seamless vertical continuity,
-                // but automatically switches to Top / Left / Bottom 18% if Right has busy foreground subjects!
-                var edgeStripRect = SelectCleanestEdgeStripRect(leftBgra, sq, srcRect.X, srcRect.Y, side);
+                // Strictly sample the outermost 4.8% right strip for exact vertical seam continuity without hitting inner subjects
+                var edgeStripRect = new Rect(srcRect.X + side * 0.95, srcRect.Y, Math.Max(4.0, side * 0.048), side);
                 using (var ds = mirrorSrc.CreateDrawingSession())
                 {
                     ds.Clear(Colors.Transparent);
                     ds.DrawImage(srcBmp, sqRect, edgeStripRect, 1.0f, CanvasImageInterpolation.HighQualityCubic);
                 }
-                using var blur = new GaussianBlurEffect { Source = mirrorSrc, BlurAmount = 56f, BorderMode = EffectBorderMode.Hard };
+                using var blur = new GaussianBlurEffect { Source = mirrorSrc, BlurAmount = 42f, BorderMode = EffectBorderMode.Hard };
                 using var sat = new SaturationEffect { Source = blur, Saturation = 0.96f };
                 using (var ds = glowTarget.CreateDrawingSession())
                 {
                     ds.Clear(Colors.Black);
                     ds.DrawImage(sat);
                 }
-                int mirrorStartX = (int)(sq * 0.70);
+                int mirrorStartX = (int)(sq * 0.90);
                 using (var ds = bgTarget.CreateDrawingSession())
                 {
                     ds.Clear(Colors.Black);
@@ -2958,35 +2962,31 @@ public sealed partial class MainWindow : Window
         if (double.IsNaN(vidW) || vidW <= 10) vidW = Math.Min(RootGrid?.ActualHeight ?? 720.0, winW * 0.62);
         float splitFrac = (float)Math.Clamp(vidW / winW, 0.25, 0.75);
 
-        // 1. Sample right-most 24% edge strip of the live video frame UNFLIPPED so vertical color continuity
-        //    (top sky -> mid horizon -> bottom ground) matches the video edge 1:1 with zero mirror jump!
-        float stripX = natW * 0.76f;
-        float stripW = Math.Max(8f, natW - stripX);
-        using (var rds = _motionVideoRightStripRt.CreateDrawingSession())
+        // 1. Unified Border-Aware Backdrop Rule (identical for live dynamic video & static covers):
+        //    If the live video frame has a uniform outer border color (e.g. Gorillaz Demon Days navy border, studio backdrop),
+        //    lock the entire right lyrics backdrop to that exact clean color with an ultra-tight 6% edge feather (94% of cover untouched!).
+        //    Otherwise, sample strictly the outermost 4.5% right strip for exact vertical continuity with a compact 11% edge feather!
+        Color uniformVideoBg = Colors.Black;
+        bool hasUniformVideoBorder = glassBgra != null && gw >= 16 && gh >= 16 &&
+            TryDetectUniformOuterBorder(glassBgra, gw, gh, out uniformVideoBg);
+
+        if (!hasUniformVideoBorder)
         {
+            float stripX = natW * 0.955f;
+            float stripW = Math.Max(4f, natW - stripX);
+            using var rds = _motionVideoRightStripRt.CreateDrawingSession();
             rds.Clear(Colors.Black);
             rds.DrawImage(_motionVideoFrameRt, new Rect(0, 0, seamW, seamH), new Rect(stripX, 0, stripW, natH), 1.0f, CanvasImageInterpolation.Linear);
         }
 
-        // 2. Silky wide Gaussian blur + 7-stop raised-cosine feather that reaches 100% opacity strictly BEFORE splitFrac
-        //    so the physical right edge of the video frame is 100% invisible (zero vertical seam!).
-        using (var blurFx = new GaussianBlurEffect
-        {
-            Source = _motionVideoRightStripRt,
-            BlurAmount = 56f,
-            BorderMode = EffectBorderMode.Hard,
-            Optimization = EffectOptimization.Speed,
-        })
-        using (var satFx = new SaturationEffect
-        {
-            Source = blurFx,
-            Saturation = 1.12f,
-        })
+        // 2. Ultra-compact raised-cosine feather that keeps 89%~94% of the video cover 100% razor-sharp with zero boundary line
         using (var ds = _motionVideoSeamSource.CreateDrawingSession(Colors.Transparent))
         {
-            float featherEnd = Math.Clamp(splitFrac - 0.014f, 0.20f, 0.78f);
-            float featherStart = Math.Clamp(featherEnd - 0.28f, 0.06f, featherEnd - 0.12f);
-            float span = featherEnd - featherStart;
+            float featherEnd = Math.Clamp(splitFrac - 0.003f, 0.20f, 0.80f);
+            float featherStart = hasUniformVideoBorder
+                ? Math.Clamp(splitFrac * 0.94f, 0.14f, featherEnd - 0.025f)
+                : Math.Clamp(splitFrac * 0.89f, 0.12f, featherEnd - 0.045f);
+            float span = Math.Max(0.001f, featherEnd - featherStart);
 
             using var maskBrush = new Microsoft.Graphics.Canvas.Brushes.CanvasLinearGradientBrush(device, new[]
             {
@@ -3007,14 +3007,36 @@ public sealed partial class MainWindow : Window
 
             using (ds.CreateLayer(maskBrush))
             {
-                ds.DrawImage(satFx);
-                // Ultra-gentle readability scrim ramping smoothly across the lyrics zone
+                if (hasUniformVideoBorder)
+                {
+                    ds.FillRectangle(0, 0, seamW, seamH, uniformVideoBg);
+                }
+                else
+                {
+                    using var blurFx = new GaussianBlurEffect
+                    {
+                        Source = _motionVideoRightStripRt,
+                        BlurAmount = 42f,
+                        BorderMode = EffectBorderMode.Hard,
+                        Optimization = EffectOptimization.Speed,
+                    };
+                    using var satFx = new SaturationEffect
+                    {
+                        Source = blurFx,
+                        Saturation = 1.06f,
+                    };
+                    ds.DrawImage(satFx);
+                }
+
+                // Subtle depth readability scrim on the far right only (never muddies uniform backgrounds)
+                byte midScrimA = hasUniformVideoBorder ? (byte)10 : (byte)28;
+                byte farScrimA = hasUniformVideoBorder ? (byte)22 : (byte)46;
                 using var scrim = new Microsoft.Graphics.Canvas.Brushes.CanvasLinearGradientBrush(device, new[]
                 {
                     new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 0.0f, Color = Color.FromArgb(0, 6, 8, 16) },
                     new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherStart, Color = Color.FromArgb(0, 6, 8, 16) },
-                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherEnd, Color = Color.FromArgb(44, 6, 8, 16) },
-                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(62, 6, 8, 16) },
+                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = featherEnd, Color = Color.FromArgb(midScrimA, 6, 8, 16) },
+                    new Microsoft.Graphics.Canvas.Brushes.CanvasGradientStop { Position = 1.0f, Color = Color.FromArgb(farScrimA, 6, 8, 16) },
                 })
                 {
                     StartPoint = new Vector2(0, 0),
@@ -3029,14 +3051,26 @@ public sealed partial class MainWindow : Window
             _dynamicCoverVideoSeamOverlay.Source = _motionVideoSeamSource;
         }
 
-        // 3. Dynamically match Lyrics text luminance to the LIVE dynamic cover right edge (not the mismatched static cover!)
-        if (glassBgra != null && gw >= 16 && gh >= 16)
+        // 3. Dynamically match Lyrics text luminance to the LIVE right lyrics backdrop
+        if (hasUniformVideoBorder)
+        {
+            double avgLuma = (0.299 * uniformVideoBg.R + 0.587 * uniformVideoBg.G + 0.114 * uniformVideoBg.B) * 0.92;
+            bool isLightRight = avgLuma > 158.0;
+            if (_lastMotionVideoIsLightRight != isLightRight)
+            {
+                _lastMotionVideoIsLightRight = isLightRight;
+                Color prim = isLightRight ? Color.FromArgb(255, 16, 20, 32) : Colors.White;
+                Color sec = isLightRight ? Color.FromArgb(220, 28, 34, 48) : Color.FromArgb(232, 255, 255, 255);
+                LyricsView?.UpdateAdaptiveTextPalette(isLightRight, prim, sec);
+            }
+        }
+        else if (glassBgra != null && gw >= 16 && gh >= 16)
         {
             double lumaSum = 0;
             int samples = 0;
-            int x0 = (int)(gw * 0.65);
-            int stepX = Math.Max(1, (gw - x0) / 8);
-            int stepY = Math.Max(1, gh / 8);
+            int x0 = (int)(gw * 0.94);
+            int stepX = Math.Max(1, (gw - x0) / 4);
+            int stepY = Math.Max(1, gh / 10);
             for (int y = stepY / 2; y < gh; y += stepY)
             {
                 for (int x = x0; x < gw; x += stepX)
@@ -3051,8 +3085,8 @@ public sealed partial class MainWindow : Window
             }
             if (samples > 0)
             {
-                double avgLuma = (lumaSum / samples) * 0.78; // account for readability scrim
-                bool isLightRight = avgLuma > 168.0;
+                double avgLuma = (lumaSum / samples) * 0.84;
+                bool isLightRight = avgLuma > 162.0;
                 if (_lastMotionVideoIsLightRight != isLightRight)
                 {
                     _lastMotionVideoIsLightRight = isLightRight;
@@ -3307,23 +3341,85 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private static bool HasUniformOuterPerimeter(byte[] bgra, int size)
+    /// <summary>
+    /// Robust outer-perimeter dominant-color detector (works on any W x H static cover or live dynamic video frame).
+    /// Immune to album title text along top/bottom borders (e.g. Gorillaz Demon Days) because it clusters by RGB mode
+    /// and verifies right-edge + perimeter inlier ratio rather than naive variance.
+    /// </summary>
+    private static bool TryDetectUniformOuterBorder(byte[] bgra, int w, int h, out Color uniformBg)
     {
-        if (bgra == null || size < 32 || bgra.Length < size * size * 4) return false;
-        double vTop   = ComputeEdgeBandVariance(bgra, size, 0.03, 0.01, 0.97, 0.04);
-        double vBot   = ComputeEdgeBandVariance(bgra, size, 0.03, 0.96, 0.97, 0.99);
-        double vLeft  = ComputeEdgeBandVariance(bgra, size, 0.01, 0.03, 0.04, 0.97);
-        double vRight = ComputeEdgeBandVariance(bgra, size, 0.96, 0.03, 0.99, 0.97);
-        if (vTop > 220 || vBot > 220 || vLeft > 220 || vRight > 220) return false;
+        uniformBg = Colors.Black;
+        if (bgra == null || w < 24 || h < 24 || bgra.Length < w * h * 4) return false;
 
-        Color cTop   = SampleBandMeanColor(bgra, size, 0.03, 0.01, 0.97, 0.04);
-        Color cBot   = SampleBandMeanColor(bgra, size, 0.03, 0.96, 0.97, 0.99);
-        Color cLeft  = SampleBandMeanColor(bgra, size, 0.01, 0.03, 0.04, 0.97);
-        Color cRight = SampleBandMeanColor(bgra, size, 0.96, 0.03, 0.99, 0.97);
+        var hist = new int[4096];
+        var samples = new List<(byte R, byte G, byte B, bool IsRight)>(256);
 
-        static int ColorDist(Color a, Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
-        return ColorDist(cTop, cBot) < 42 && ColorDist(cLeft, cRight) < 42 && ColorDist(cTop, cLeft) < 42;
+        void SampleStrip(double fx0, double fy0, double fx1, double fy1, bool isRight)
+        {
+            int x0 = Math.Clamp((int)(w * fx0), 1, Math.Max(1, w - 2));
+            int y0 = Math.Clamp((int)(h * fy0), 1, Math.Max(1, h - 2));
+            int x1 = Math.Clamp((int)(w * fx1), x0 + 1, w - 1);
+            int y1 = Math.Clamp((int)(h * fy1), y0 + 1, h - 1);
+            int stepX = Math.Max(1, (x1 - x0) / 10);
+            int stepY = Math.Max(1, (y1 - y0) / 10);
+            for (int y = y0; y < y1; y += stepY)
+            {
+                int row = y * w * 4;
+                for (int x = x0; x < x1; x += stepX)
+                {
+                    int idx = row + x * 4;
+                    byte b = bgra[idx + 0], g = bgra[idx + 1], r = bgra[idx + 2];
+                    int bucket = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+                    hist[bucket]++;
+                    samples.Add((r, g, b, isRight));
+                }
+            }
+        }
+
+        SampleStrip(0.962, 0.015, 0.992, 0.985, true);  // Outermost 3% Right
+        SampleStrip(0.008, 0.015, 0.038, 0.985, false); // Outermost 3% Left
+        SampleStrip(0.015, 0.008, 0.985, 0.038, false); // Outermost 3% Top
+        SampleStrip(0.015, 0.962, 0.985, 0.992, false); // Outermost 3% Bottom
+
+        if (samples.Count < 16) return false;
+
+        int bestBucket = 0, bestCount = -1;
+        for (int b = 0; b < 4096; b++)
+        {
+            if (hist[b] > bestCount) { bestCount = hist[b]; bestBucket = b; }
+        }
+        int seedR = ((bestBucket >> 8) & 15) * 16 + 8;
+        int seedG = ((bestBucket >> 4) & 15) * 16 + 8;
+        int seedB = (bestBucket & 15) * 16 + 8;
+
+        long sr = 0, sg = 0, sb = 0;
+        int inliers = 0, rightTotal = 0, rightInliers = 0;
+        foreach (var s in samples)
+        {
+            int dist = Math.Abs(s.R - seedR) + Math.Abs(s.G - seedG) + Math.Abs(s.B - seedB);
+            if (s.IsRight) rightTotal++;
+            if (dist <= 44)
+            {
+                sr += s.R; sg += s.G; sb += s.B;
+                inliers++;
+                if (s.IsRight) rightInliers++;
+            }
+        }
+
+        if (inliers == 0 || rightTotal == 0) return false;
+        double rightRatio = (double)rightInliers / rightTotal;
+        double perimRatio = (double)inliers / samples.Count;
+
+        if (rightRatio >= 0.72 && perimRatio >= 0.60)
+        {
+            uniformBg = Color.FromArgb(255, (byte)(sr / inliers), (byte)(sg / inliers), (byte)(sb / inliers));
+            return true;
+        }
+        return false;
     }
+
+    private static bool HasUniformOuterPerimeter(byte[] bgra, int size)
+        => TryDetectUniformOuterBorder(bgra, size, size, out _);
 
     private static Color SampleBandMeanColor(byte[] bgra, int size, double fx0, double fy0, double fx1, double fy1)
     {
@@ -3558,12 +3654,21 @@ public sealed partial class MainWindow : Window
             int videoRightEdgePx = expandTallNow
                 ? Math.Clamp((int)Math.Round(canvasH * 0.78), 120, (int)(canvasW * 0.56))
                 : Math.Min(squarePx, (int)(canvasW * 0.62));
-            int videoFeatherStartPx = (int)Math.Round(videoRightEdgePx * 0.68);
+
+            bool detectedUniform = TryDetectUniformOuterBorder(leftBytes, squarePx, squarePx, out Color detectedUnifiedBg);
+            if (!detectedUniform && isUniformEdgeCover)
+            {
+                detectedUniform = true;
+                detectedUnifiedBg = ExtractExactCornerModeFromBgra(leftBytes, squarePx);
+            }
+
+            // Ultra-tight transition feather: 6% for uniform-border covers, 10% for full-bleed covers (never obscures artwork!)
+            int videoFeatherStartPx = (int)Math.Round(videoRightEdgePx * (detectedUniform ? 0.94 : 0.90));
             int videoFeatherSpanPx = Math.Max(1, videoRightEdgePx - videoFeatherStartPx);
 
-            if (isUniformEdgeCover || HasUniformOuterPerimeter(leftBytes, squarePx))
+            if (detectedUniform)
             {
-                Color bg = ExtractExactCornerModeFromBgra(leftBytes, squarePx);
+                Color bg = detectedUnifiedBg;
                 exactEdgeBg = bg;
                 for (int i = 0; i < unifiedBytes.Length; i += 4)
                 {
@@ -3590,7 +3695,7 @@ public sealed partial class MainWindow : Window
                     }
                 }
 
-                int taperStart = (int)(squarePx * 0.90);
+                int taperStart = (int)(squarePx * 0.94);
                 int taperSpan = Math.Max(1, squarePx - taperStart);
                 for (int y = 0; y < squarePx && (y + yOff) < canvasH; y++)
                 {
@@ -3622,11 +3727,11 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                // 2. Smart 4-edge ambient glow extension: scores Right / Top / Left / Bottom 18% strips
-                //    by color variance and picks the cleanest background edge (with slight Right preference for continuity).
+                // 2. Full-bleed edge extension: strictly sample the outermost 4.8% right strip so vertical
+                //    color continuity matches 1:1 with zero boundary seam and never smears inner subjects!
                 const int glowSize = 640;
                 var glowDstRect = new Rect(0, 0, glowSize, glowSize);
-                var edgeStripRect = SelectCleanestEdgeStripRect(leftBytes, squarePx, sx, sy, side);
+                var edgeStripRect = new Rect(sx + side * 0.95, sy, Math.Max(4.0, side * 0.048), side);
                 using var mirrorSrc = new CanvasRenderTarget(device, glowSize, glowSize, 96f);
                 using var glowTarget = new CanvasRenderTarget(device, glowSize, glowSize, 96f);
                 using var unifiedTarget = new CanvasRenderTarget(device, canvasW, canvasH, 96f);
@@ -3640,7 +3745,7 @@ public sealed partial class MainWindow : Window
                 using var blur = new GaussianBlurEffect
                 {
                     Source = mirrorSrc,
-                    BlurAmount = 56f,
+                    BlurAmount = 42f,
                     BorderMode = EffectBorderMode.Hard
                 };
                 using var sat = new SaturationEffect
@@ -3666,8 +3771,7 @@ public sealed partial class MainWindow : Window
                     ds.DrawImage(softLuminous);
                 }
 
-                // Start blurred mirror glow early enough (0.50 * squarePx) so BOTH 1:1 and 3:4 video feather zones sample rich multi-color glow!
-                int mirrorStartX = Math.Min((int)(squarePx * 0.50), videoFeatherStartPx);
+                int mirrorStartX = Math.Min((int)(squarePx * 0.88), videoFeatherStartPx);
                 int mirrorDrawW = Math.Max(squarePx, canvasW - mirrorStartX);
                 using (var ds = unifiedTarget.CreateDrawingSession())
                 {
@@ -3677,7 +3781,6 @@ public sealed partial class MainWindow : Window
                 unifiedBytes = unifiedTarget.GetPixelBytes();
 
                 // Build pixel-exact premultiplied raised-cosine video seam overlay BEFORE overwriting left half with static cover!
-                // Left of videoFeatherStartPx = 0% alpha (pure live video); videoFeatherStartPx..videoRightEdgePx = smooth S-curve into exact multi-color mirror glow; right of videoRightEdgePx = 100% opaque mirror glow!
                 for (int y = 0; y < canvasH; y++)
                 {
                     int rowBase = y * canvasW * 4;
@@ -3694,7 +3797,7 @@ public sealed partial class MainWindow : Window
                     }
                 }
 
-                int featherStart = (int)(squarePx * 0.72);
+                int featherStart = (int)(squarePx * 0.90);
                 int featherSpan = Math.Max(1, squarePx - featherStart);
                 for (int y = 0; y < squarePx && (y + yOff) < canvasH; y++)
                 {

@@ -8,6 +8,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Velopack;
+using Velopack.Sources;
 
 namespace SpinoraNative;
 
@@ -50,6 +52,9 @@ public static class AppUpdaterService
     private static readonly HttpClient Http = CreateHttpClient();
     private static string? _lastReleasesETag;
     private static UpdateReleaseInfo? _lastApiReleaseSnapshot;
+    private static UpdateManager? _pendingVelopackMgr;
+    private static UpdateInfo? _pendingVelopackUpdate;
+    private const string VelopackReadySentinel = "velopack://ready";
 
     public static UpdateReleaseInfo? CachedLatestRelease { get; private set; }
     public static string? ReadyToInstallFilePath { get; private set; }
@@ -75,7 +80,20 @@ public static class AppUpdaterService
         }
     }
 
+    private static UpdateManager CreateVelopackManager(bool includePrereleases) =>
+        new(new GithubSource($"https://github.com/{RepoOwner}/{RepoName}", null, includePrereleases));
+
+    public static bool IsVelopackInstalled
+    {
+        get
+        {
+            try { return CreateVelopackManager(false).IsInstalled; }
+            catch { return false; }
+        }
+    }
+
     public static bool IsInstalledMode =>
+        IsVelopackInstalled ||
         File.Exists(Path.Combine(AppContext.BaseDirectory, "uninst.exe")) ||
         File.Exists(Path.Combine(AppContext.BaseDirectory, "Uninstall.exe"));
 
@@ -408,6 +426,51 @@ public static class AppUpdaterService
         IProgress<UpdateProgressInfo>? progress = null,
         CancellationToken ct = default)
     {
+        // Fast path: Velopack binary delta update (~2-5 MB) when installed via AuraDisc-win-Setup.exe
+        if (IsVelopackInstalled)
+        {
+            IsDownloading = true;
+            try
+            {
+                progress?.Report(new UpdateProgressInfo(0, 0, 0, 0, "正在检索增量差分更新包 (Velopack)..."));
+                var mgr = CreateVelopackManager(release.IsPrerelease || AtriumGlassSettings.IncludePrereleases);
+                var veloInfo = await mgr.CheckForUpdatesAsync();
+                if (veloInfo != null)
+                {
+                    long deltaBytes = veloInfo.DeltasToTarget.Length > 0
+                        ? veloInfo.DeltasToTarget.Sum(d => d.Size)
+                        : veloInfo.TargetFullRelease.Size;
+                    string modeLabel = veloInfo.DeltasToTarget.Length > 0 ? "增量差分包" : "完整更新包";
+                    await mgr.DownloadUpdatesAsync(veloInfo, pct =>
+                    {
+                        long dl = (long)(deltaBytes * (pct / 100.0));
+                        progress?.Report(new UpdateProgressInfo(pct, dl, deltaBytes, 0, $"正在下载 {modeLabel} ({pct}%)..."));
+                    }, ct);
+
+                    _pendingVelopackMgr = mgr;
+                    _pendingVelopackUpdate = veloInfo;
+                    ReadyToInstallFilePath = VelopackReadySentinel;
+                    ReadyToInstallRelease = release;
+                    progress?.Report(new UpdateProgressInfo(100, deltaBytes, deltaBytes, 0, $"{modeLabel}已就绪，点击立即重启更新"));
+                    return VelopackReadySentinel;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // Seamlessly fall back to multi-mirror ZIP download if GitHub direct delta feed is unreachable
+                _pendingVelopackMgr = null;
+                _pendingVelopackUpdate = null;
+            }
+            finally
+            {
+                IsDownloading = false;
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(release.DownloadUrl))
             throw new InvalidOperationException("当前发布版本缺少可下载的安装包资源。");
 
@@ -525,6 +588,13 @@ public static class AppUpdaterService
     /// </summary>
     public static bool ApplyDownloadedUpdate(UpdateReleaseInfo release, string packagePath)
     {
+        if (string.Equals(packagePath, VelopackReadySentinel, StringComparison.OrdinalIgnoreCase) &&
+            _pendingVelopackMgr != null && _pendingVelopackUpdate != null)
+        {
+            _pendingVelopackMgr.ApplyUpdatesAndRestart(_pendingVelopackUpdate.TargetFullRelease);
+            return true;
+        }
+
         if (!File.Exists(packagePath))
             throw new FileNotFoundException("未找到已下载的更新包。", packagePath);
 

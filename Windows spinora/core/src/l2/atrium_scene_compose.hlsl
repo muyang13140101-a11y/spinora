@@ -80,20 +80,19 @@ float4 PS(VSOut i) : SV_Target
             float hostAspect = (vidWFrac * WinSize.x) / max(WinSize.y, 1.0);
             float alphaLive = saturate(MotionVideoParams.x);
 
-            // Sample soft blurred right-edge extension of the live motion video for the right lyrics zone
+            // Sample strictly the outermost 3% right edge of the live motion video so inner portraits/boxes never leak into the right glass backdrop
             float syBase = uv.y;
             if (hostAspect > vidAspect) {
                 float scaleY = vidAspect / hostAspect;
                 syBase = (syBase - 0.5) * scaleY + 0.5;
             }
             float3 rightEdge =
-                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.95, syBase)), 0).rgb * 0.28 +
-                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.88, syBase - 0.12)), 0).rgb * 0.18 +
-                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.88, syBase + 0.12)), 0).rgb * 0.18 +
-                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.96, syBase - 0.24)), 0).rgb * 0.18 +
-                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.96, syBase + 0.24)), 0).rgb * 0.18;
-            // Match MainWindow UpdateLiveMotionVideoSeamAndPalette gentle readability scrim on the right lyrics zone
-            float rightScrim = lerp(0.14, 0.24, saturate((uv.x - vidWFrac) / max(1.0 - vidWFrac, 0.01)));
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.985, syBase)), 0).rgb * 0.36 +
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.972, syBase - 0.10)), 0).rgb * 0.16 +
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.972, syBase + 0.10)), 0).rgb * 0.16 +
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.990, syBase - 0.22)), 0).rgb * 0.16 +
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.990, syBase + 0.22)), 0).rgb * 0.16;
+            float rightScrim = lerp(0.06, 0.14, saturate((uv.x - vidWFrac) / max(1.0 - vidWFrac, 0.01)));
             float3 rightBackdrop = lerp(rightEdge, float3(6.0 / 255.0, 8.0 / 255.0, 16.0 / 255.0), rightScrim);
 
             if (uv.x < vidWFrac) {
@@ -106,7 +105,7 @@ float4 PS(VSOut i) : SV_Target
                     vuv.x = (vuv.x - 0.5) * scaleX + 0.5;
                 }
                 float3 vidRgb = MotionVideoTex.SampleLevel(LinearClamp, saturate(vuv), 0).rgb;
-                float featherRatio = MotionVideoParams.w > 0.01 ? MotionVideoParams.w : 0.68;
+                float featherRatio = MotionVideoParams.w > 0.01 ? MotionVideoParams.w : 0.91;
                 float featherStart = vidWFrac * featherRatio;
                 float seamAlpha = 0.0;
                 if (uv.x > featherStart) {
