@@ -44,7 +44,8 @@ public sealed partial class MainWindow : Window
     private long _lastHudActivityTick;
     private bool _hudHidden;
     private long _lastTopRightActivityTick;
-    private bool _topRightHidden = true;
+    private double _topRightHideDelaySecs = 4.0;
+    private bool _topRightHidden;
     private bool _pointerInTopRightZone;
     private bool _isAmbientLockMode;
     private bool _wasFullScreenBeforeAmbient;
@@ -384,6 +385,9 @@ public sealed partial class MainWindow : Window
         }
         _lastHudActivityTick = Stopwatch.GetTimestamp();
         if (_hudHidden) SetHudVisible(true);
+        _lastTopRightActivityTick = _lastHudActivityTick;
+        _topRightHideDelaySecs = 4.0;
+        if (_topRightHidden) SetTopRightVisible(true);
     }
 
     public async Task InitializeAsync(Task? prewarmGlassTask = null, Task<int>? prewarmStageTask = null)
@@ -480,9 +484,11 @@ public sealed partial class MainWindow : Window
         _windowControlsPanel = root.FindName("WindowControlsPanel") as UIElement;
         if (_windowControlsPanel != null)
         {
-            _windowControlsPanel.Opacity = 0.0;
-            _windowControlsPanel.IsHitTestVisible = false;
-            _topRightHidden = true;
+            _windowControlsPanel.Opacity = 1.0;
+            _windowControlsPanel.IsHitTestVisible = true;
+            _topRightHidden = false;
+            _lastTopRightActivityTick = Stopwatch.GetTimestamp();
+            _topRightHideDelaySecs = 4.0;
         }
         _playlistsGallery = root.FindName("PlaylistsGallery") as PlaylistsGalleryOverlay;
         if (_playlistsGallery != null)
@@ -975,8 +981,9 @@ public sealed partial class MainWindow : Window
         }
 
         double topRightIdleSecs = (double)(now - _lastTopRightActivityTick) / Stopwatch.Frequency;
-        if (!_topRightHidden && !_pointerInTopRightZone && topRightIdleSecs >= 1.0)
+        if (!_topRightHidden && !_pointerInTopRightZone && topRightIdleSecs >= _topRightHideDelaySecs)
         {
+            _topRightHideDelaySecs = 1.0;
             SetTopRightVisible(false);
         }
 
@@ -1387,6 +1394,7 @@ public sealed partial class MainWindow : Window
             _pointerInTopRightZone = inTopRight;
             if (inTopRight)
             {
+                _topRightHideDelaySecs = 1.0;
                 _lastTopRightActivityTick = now;
                 if (_topRightHidden) SetTopRightVisible(true);
             }
@@ -4932,6 +4940,9 @@ public sealed partial class MainWindow : Window
         Directory.CreateDirectory(outDir);
         _lastHudActivityTick = Stopwatch.GetTimestamp();
         if (_hudHidden) SetHudVisible(true);
+        _lastTopRightActivityTick = _lastHudActivityTick;
+        _topRightHideDelaySecs = 4.0;
+        if (_topRightHidden) SetTopRightVisible(true);
         await ApplySliderThumbVisualAsync();
         SyncAtriumSceneState();
         await Task.Delay(750);

@@ -7,7 +7,9 @@ using Microsoft.Graphics.Canvas.Brushes;
 using Microsoft.Graphics.Canvas.Effects;
 using Microsoft.Graphics.Canvas.Geometry;
 using System;
+using System.IO;
 using System.Numerics;
+using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.UI;
 
@@ -41,6 +43,78 @@ public sealed class OpticalFxParams
 
 public static class PremiumVisualFxEngine
 {
+    private static CanvasDevice? _fxSpriteDevice;
+    private static CanvasBitmap? _sprSakura;
+    private static CanvasBitmap? _sprRose;
+    private static CanvasBitmap? _sprSnowflake;
+    private static CanvasBitmap? _sprGoldFoil;
+    private static CanvasBitmap? _sprBokehHex;
+    private static CanvasBitmap? _sprStarGlint;
+
+    private static void EnsureFxSprites(CanvasDevice device)
+    {
+        if (_fxSpriteDevice == device && _sprSakura != null)
+            return;
+
+        _sprSakura?.Dispose(); _sprSakura = null;
+        _sprRose?.Dispose(); _sprRose = null;
+        _sprSnowflake?.Dispose(); _sprSnowflake = null;
+        _sprGoldFoil?.Dispose(); _sprGoldFoil = null;
+        _sprBokehHex?.Dispose(); _sprBokehHex = null;
+        _sprStarGlint?.Dispose(); _sprStarGlint = null;
+        _fxSpriteDevice = device;
+
+        string fxDir = Path.Combine(AppContext.BaseDirectory, "Assets", "Textures", "Fx");
+        if (!Directory.Exists(fxDir)) return;
+
+        try
+        {
+            Task.Run(async () =>
+            {
+                async Task<CanvasBitmap?> Load(string file)
+                {
+                    string p = Path.Combine(fxDir, file);
+                    return File.Exists(p) ? await CanvasBitmap.LoadAsync(device, p) : null;
+                }
+                var t1 = Load("fx_sakura_petal.png");
+                var t2 = Load("fx_rose_petal.png");
+                var t3 = Load("fx_snowflake_crystal.png");
+                var t4 = Load("fx_gold_foil_flake.png");
+                var t5 = Load("fx_bokeh_hex.png");
+                var t6 = Load("fx_star_glint.png");
+                await Task.WhenAll(t1, t2, t3, t4, t5, t6);
+                _sprSakura = t1.Result;
+                _sprRose = t2.Result;
+                _sprSnowflake = t3.Result;
+                _sprGoldFoil = t4.Result;
+                _sprBokehHex = t5.Result;
+                _sprStarGlint = t6.Result;
+            }).GetAwaiter().GetResult();
+        }
+        catch { }
+    }
+
+    private static void DrawSpriteCentered(CanvasDrawingSession ds, CanvasBitmap bmp, float cx, float cy, float size, float opacity)
+    {
+        var dst = new Rect(cx - size, cy - size, size * 2f, size * 2f);
+        var src = new Rect(0, 0, bmp.SizeInPixels.Width, bmp.SizeInPixels.Height);
+        ds.DrawImage(bmp, dst, src, Math.Clamp(opacity, 0f, 1f), CanvasImageInterpolation.Linear);
+    }
+
+    private static void DrawTintedSpriteCentered(CanvasDrawingSession ds, CanvasBitmap bmp, float cx, float cy, float size, Color tint, float opacity)
+    {
+        float scale = (size * 2f) / Math.Max(1f, bmp.SizeInPixels.Width);
+        using var tinted = new TintEffect { Source = bmp, Color = Color.FromArgb(255, tint.R, tint.G, tint.B) };
+        using var xform = new Transform2DEffect
+        {
+            Source = tinted,
+            TransformMatrix = Matrix3x2.CreateScale(scale) * Matrix3x2.CreateTranslation(cx - size, cy - size),
+            InterpolationMode = CanvasImageInterpolation.Linear,
+        };
+        using var opFx = new OpacityEffect { Source = xform, Opacity = Math.Clamp(opacity, 0f, 1f) };
+        ds.DrawImage(opFx);
+    }
+
     // 严格 5 字命名，无序号、直观好懂，共 18 种（含圣诞专属限时特效）
     public static readonly (string Label, string Sub)[] FxSpecs =
     {
@@ -157,6 +231,7 @@ public static class PremiumVisualFxEngine
     {
         float minS = Math.Min(w, h);
         float op = opt.Opacity;
+        EnsureFxSprites(device);
         int starCount = opt.Density == 0 ? 28 : (opt.Density == 2 ? 72 : 48);
         int heroCount = opt.Density == 0 ? 5 : (opt.Density == 2 ? 13 : 9);
         var prevBlend = ds.Blend;
@@ -224,13 +299,24 @@ public static class PremiumVisualFxEngine
             float rot = (float)(Math.Sin(omega + i) * 0.10);
             var prevXf = ds.Transform;
             ds.Transform = Matrix3x2.CreateRotation(rot, center) * prevXf;
-            using (var mainStar = CreateDiamondStarGeometry(device, center, sz, isHero ? 2.5f : 1.6f, 0.085f))
-                ds.FillGeometry(mainStar, Color.FromArgb((byte)(225 * pulse * op), starCol.R, starCol.G, starCol.B));
-            if (isHero)
+            if (_sprStarGlint != null)
             {
-                ds.Transform = Matrix3x2.CreateRotation(rot + MathF.PI * 0.25f, center) * prevXf;
-                using var subStar = CreateDiamondStarGeometry(device, center, sz * 0.58f, 1.0f, 0.10f);
-                ds.FillGeometry(subStar, Color.FromArgb((byte)(165 * pulse * op), 240, 248, 255));
+                float sprSz = sz * (isHero ? 1.85f : 1.35f);
+                if (opt.ColorScheme > 0 || isLight)
+                    DrawTintedSpriteCentered(ds, _sprStarGlint, cx, cy, sprSz, starCol, pulse * op);
+                else
+                    DrawSpriteCentered(ds, _sprStarGlint, cx, cy, sprSz, pulse * op);
+            }
+            else
+            {
+                using (var mainStar = CreateDiamondStarGeometry(device, center, sz, isHero ? 2.5f : 1.6f, 0.085f))
+                    ds.FillGeometry(mainStar, Color.FromArgb((byte)(225 * pulse * op), starCol.R, starCol.G, starCol.B));
+                if (isHero)
+                {
+                    ds.Transform = Matrix3x2.CreateRotation(rot + MathF.PI * 0.25f, center) * prevXf;
+                    using var subStar = CreateDiamondStarGeometry(device, center, sz * 0.58f, 1.0f, 0.10f);
+                    ds.FillGeometry(subStar, Color.FromArgb((byte)(165 * pulse * op), 240, 248, 255));
+                }
             }
             ds.Transform = prevXf;
             ds.FillCircle(center, Math.Max(1.6f, sz * 0.10f), Color.FromArgb((byte)(250 * pulse * op), 255, 255, 255));
@@ -289,47 +375,19 @@ public static class PremiumVisualFxEngine
         ds.Blend = prevBlend;
     }
 
-    // 03 · 微光彩虹环 (淡淡的折射彩虹 + 微弱发光彩虹光圈，可调大小/粗细/位置/透明度/光圈色)
+    // 03 · 微光彩虹环 (HLSL GPU 柯西光学色散柔光彩虹光圈与斜向棱镜光带)
     private static void Draw03FaintRainbowHalo(
         CanvasDevice device, CanvasDrawingSession ds, int w, int h, double phase, double omega, bool isLight, OpticalFxParams opt)
     {
         float minS = Math.Min(w, h);
-        float op = opt.Opacity * 0.58f; // Kept faint and ethereal!
         var prevBlend = ds.Blend;
         if (!isLight) ds.Blend = CanvasBlend.Add;
 
         var (hx, hy) = MapPlacement(opt.Placement, 0.5f + 0.14f * MathF.Cos((float)omega), 0.42f + 0.10f * MathF.Sin((float)omega), w, h);
-        float haloR = minS * 0.28f * opt.Size;
-        float thick = Math.Max(4f, minS * 0.036f * opt.Size);
-        float glowPulse = 0.75f + 0.25f * MathF.Sin((float)omega * 2f);
-
-        Color[] spectrum =
-        {
-            Color.FromArgb(255, 255, 130, 150),
-            Color.FromArgb(255, 255, 210, 130),
-            Color.FromArgb(255, 165, 245, 185),
-            Color.FromArgb(255, 135, 215, 255),
-            Color.FromArgb(255, 195, 155, 255),
-        };
-
-        // Faint soft-glowing circular rainbow halo ring
-        for (int b = 0; b < spectrum.Length; b++)
-        {
-            Color sc = opt.ColorScheme > 0 ? ResolveSchemeColor(opt.ColorScheme, spectrum[b], b) : spectrum[b];
-            float r = haloR + (b - 2) * thick * 0.38f;
-            ds.DrawCircle(hx, hy, r, Color.FromArgb((byte)(56 * op * glowPulse), sc.R, sc.G, sc.B), thick * 0.55f);
-        }
-
-        // Subtle diagonal refracted prism band
-        float bandW = minS * 0.14f * opt.Size;
-        Vector2 p0 = new(hx - minS * 0.45f, hy + minS * 0.22f);
-        Vector2 p1 = new(hx + minS * 0.45f, hy - minS * 0.22f);
-        for (int b = 0; b < spectrum.Length; b++)
-        {
-            Color sc = opt.ColorScheme > 0 ? ResolveSchemeColor(opt.ColorScheme, spectrum[b], b) : spectrum[b];
-            float off = (b - 2) * bandW * 0.22f;
-            ds.DrawLine(p0.X, p0.Y + off, p1.X, p1.Y + off, Color.FromArgb((byte)(34 * op * glowPulse), sc.R, sc.G, sc.B), bandW * 0.35f);
-        }
+        float haloR = minS * 0.30f * opt.Size;
+        float thick = Math.Max(14f, minS * 0.048f * opt.Size);
+        var shader = new RainbowHaloShader(w, h, (float)omega, hx, hy, haloR, thick, opt.Opacity);
+        DrawShaderQuad(ds, shader, w, h);
 
         ds.Blend = prevBlend;
     }
@@ -379,6 +437,7 @@ public static class PremiumVisualFxEngine
     {
         float minS = Math.Min(w, h);
         float op = opt.Opacity;
+        EnsureFxSprites(device);
         int count = opt.Density == 0 ? 14 : (opt.Density == 2 ? 36 : 24);
         float dirX = opt.Direction == 1 ? -0.45f : (opt.Direction == 2 ? 0.12f : -0.25f);
 
@@ -392,19 +451,27 @@ public static class PremiumVisualFxEngine
             var (x, y) = MapPlacement(opt.Placement, nx, ny, w, h);
             x += MathF.Sin((float)(omega * 2 + i)) * minS * 0.025f;
 
-            float sz = minS * (0.012f + z * 0.018f) * opt.Size;
+            float sz = minS * (0.014f + z * 0.022f) * opt.Size;
             float spin = (float)(omega * (1 + i % 2) + Hash(i, 33) * 6.283f);
-            float flip = 0.25f + 0.75f * MathF.Abs(MathF.Cos(spin * 0.5f + i));
+            float pitch = 0.28f + 0.72f * MathF.Abs(MathF.Cos(spin * 0.5f + i));
+            float yaw = 0.45f + 0.55f * MathF.Abs(MathF.Sin(spin * 0.35f + i * 1.7f));
 
             var prevXf = ds.Transform;
-            ds.Transform = Matrix3x2.CreateScale(flip, 1.0f) * Matrix3x2.CreateRotation(spin) * Matrix3x2.CreateTranslation(x, y) * prevXf;
+            // Soft depth drop shadow for 3D floating realism
+            ds.Transform = Matrix3x2.CreateScale(pitch, yaw) * Matrix3x2.CreateRotation(spin) * Matrix3x2.CreateTranslation(x + sz * 0.22f, y + sz * 0.28f) * prevXf;
+            using (var shPetal = CreateSakuraPetalGeometry(device, sz))
+            {
+                ds.FillGeometry(shPetal, Color.FromArgb((byte)(fade * 42 * op), 24, 12, 20));
+            }
 
-            byte a = (byte)(fade * (150 + z * 95) * op);
+            ds.Transform = Matrix3x2.CreateScale(pitch, yaw) * Matrix3x2.CreateRotation(spin) * Matrix3x2.CreateTranslation(x, y) * prevXf;
+
+            byte a = (byte)(fade * (165 + z * 85) * op);
             (Color cTop, Color cBot) = opt.Variant switch
             {
-                1 => (Color.FromArgb(a, 245, 72, 104), Color.FromArgb(a, 165, 22, 54)),   // 玫瑰花瓣
-                2 => (Color.FromArgb(a, 255, 253, 248), Color.FromArgb(a, 232, 222, 210)), // 白山茶花
-                _ => (Color.FromArgb(a, 255, 242, 247), Color.FromArgb(a, 246, 164, 194)), // 樱花
+                1 => (Color.FromArgb(a, 252, 88, 122), Color.FromArgb(a, 152, 18, 48)),   // 玫瑰花瓣
+                2 => (Color.FromArgb(a, 255, 253, 248), Color.FromArgb(a, 224, 212, 198)), // 白山茶花
+                _ => (Color.FromArgb(a, 255, 245, 249), Color.FromArgb(a, 244, 150, 186)), // 樱花
             };
 
             if (opt.Variant == 3) // Full 5-petal blossom
@@ -412,17 +479,36 @@ public static class PremiumVisualFxEngine
                 for (int k = 0; k < 5; k++)
                 {
                     ds.Transform = Matrix3x2.CreateRotation(spin + k * MathF.PI * 0.4f) * Matrix3x2.CreateTranslation(x, y) * prevXf;
-                    using var p5 = CreateSakuraPetalGeometry(device, sz * 0.72f);
-                    ds.FillGeometry(p5, cBot);
+                    if (_sprSakura != null)
+                        DrawSpriteCentered(ds, _sprSakura, 0f, -sz * 0.45f, sz * 0.72f, fade * op);
+                    else
+                    {
+                        using var p5 = CreateSakuraPetalGeometry(device, sz * 0.78f);
+                        using var pGrad = new CanvasLinearGradientBrush(device, cTop, cBot) { StartPoint = new Vector2(0, -sz * 0.78f), EndPoint = new Vector2(0, sz * 0.78f) };
+                        ds.FillGeometry(p5, pGrad);
+                    }
                 }
-                ds.FillCircle(0, 0, sz * 0.16f, Color.FromArgb(a, 255, 220, 140));
+                ds.FillCircle(0, 0, sz * 0.18f, Color.FromArgb(a, 255, 214, 118));
             }
             else
             {
-                using var petal = CreateSakuraPetalGeometry(device, sz);
-                using var grad = new CanvasLinearGradientBrush(device, cTop, cBot) { StartPoint = new Vector2(0, -sz), EndPoint = new Vector2(0, sz) };
-                ds.FillGeometry(petal, grad);
-                ds.DrawGeometry(petal, Color.FromArgb((byte)(a * 0.42f), 255, 255, 255), Math.Max(0.7f, sz * 0.05f));
+                CanvasBitmap? petalSpr = opt.Variant == 1 ? _sprRose : _sprSakura;
+                if (petalSpr != null)
+                {
+                    float pAlpha = fade * (0.72f + z * 0.28f) * op;
+                    if (opt.Variant == 2)
+                        DrawTintedSpriteCentered(ds, petalSpr, 0f, 0f, sz * 1.15f, Color.FromArgb(255, 255, 252, 245), pAlpha);
+                    else
+                        DrawSpriteCentered(ds, petalSpr, 0f, 0f, sz * 1.15f, pAlpha);
+                }
+                else
+                {
+                    using var petal = CreateSakuraPetalGeometry(device, sz);
+                    using var grad = new CanvasLinearGradientBrush(device, cTop, cBot) { StartPoint = new Vector2(0, -sz), EndPoint = new Vector2(0, sz) };
+                    ds.FillGeometry(petal, grad);
+                    ds.DrawLine(0, sz * 0.65f, 0, -sz * 0.55f, Color.FromArgb((byte)(a * 0.35f), 255, 255, 255), Math.Max(0.7f, sz * 0.04f));
+                    ds.DrawGeometry(petal, Color.FromArgb((byte)(a * 0.50f), 255, 255, 255), Math.Max(0.7f, sz * 0.05f));
+                }
             }
             ds.Transform = prevXf;
         }
@@ -446,34 +532,66 @@ public static class PremiumVisualFxEngine
             ds.FillCircle(x, y, r, Color.FromArgb((byte)(MathF.Sin(t * MathF.PI) * 165 * op), snow.R, snow.G, snow.B));
         }
 
+        // Soft foreground bokeh snowballs (depth-of-field radial gradient)
+        int bokehCnt = opt.Density == 0 ? 5 : (opt.Density == 2 ? 12 : 8);
+        for (int b = 0; b < bokehCnt; b++)
+        {
+            float bt = (float)((Hash(b + 80, 40) + phase * 1.2) % 1.0);
+            float bx = Hash(b + 80, 41) * w + MathF.Sin((float)(omega + b)) * minS * 0.03f;
+            float by = -h * 0.08f + bt * h * 1.16f;
+            float br = minS * (0.018f + Hash(b + 80, 42) * 0.024f) * opt.Size;
+            float bf = MathF.Sin(bt * MathF.PI);
+            using var sb = new CanvasRadialGradientBrush(device, Color.FromArgb((byte)(bf * 95 * op), snow.R, snow.G, snow.B), Color.FromArgb(0, snow.R, snow.G, snow.B))
+            {
+                Center = new Vector2(bx, by), RadiusX = br, RadiusY = br
+            };
+            ds.FillCircle(bx, by, br, sb);
+        }
+
         int cryCnt = opt.Density == 0 ? 6 : (opt.Density == 2 ? 16 : 11);
+        EnsureFxSprites(device);
         for (int i = 0; i < cryCnt; i++)
         {
             float t = (float)((Hash(i + 50, 40) + phase) % 1.0);
             float y = -h * 0.06f + t * h * 1.12f;
             float x = Hash(i + 50, 41) * w + MathF.Cos((float)(omega + i)) * minS * 0.025f;
-            float sz = minS * (0.010f + Hash(i + 50, 42) * 0.010f) * opt.Size;
+            float sz = minS * (0.014f + Hash(i + 50, 42) * 0.015f) * opt.Size;
             float fade = MathF.Sin(t * MathF.PI);
             var prevXf = ds.Transform;
             ds.Transform = Matrix3x2.CreateRotation((float)(omega * (i % 2 == 0 ? 1 : -1) + i), new Vector2(x, y)) * prevXf;
-            using var crystal = CreateSnowflakeCrystalGeometry(device, new Vector2(x, y), sz);
-            ds.DrawGeometry(crystal, Color.FromArgb((byte)(fade * 195 * op), snow.R, snow.G, snow.B), Math.Max(1.0f, sz * 0.11f));
+            if (_sprSnowflake != null)
+            {
+                if (isLight)
+                    DrawTintedSpriteCentered(ds, _sprSnowflake, x, y, sz * 1.35f, snow, fade * 0.90f * op);
+                else
+                    DrawSpriteCentered(ds, _sprSnowflake, x, y, sz * 1.35f, fade * 0.92f * op);
+            }
+            else
+            {
+                using var crystal = CreateSnowflakeCrystalGeometry(device, new Vector2(x, y), sz);
+                ds.DrawGeometry(crystal, Color.FromArgb((byte)(fade * 80 * op), 160, 220, 255), Math.Max(2.6f, sz * 0.24f));
+                ds.DrawGeometry(crystal, Color.FromArgb((byte)(fade * 225 * op), snow.R, snow.G, snow.B), Math.Max(1.1f, sz * 0.11f));
+            }
             ds.Transform = prevXf;
         }
 
-        // Optional charming winter snowmen (Variant == 1)
+        // Optional charming winter snowmen (Variant == 1) with hat, eyes & carrot nose
         if (opt.Variant == 1)
         {
             for (int s = 0; s < 2; s++)
             {
                 float sx = s == 0 ? w * 0.14f : w * 0.86f;
                 float sy = h * 0.86f + MathF.Sin((float)(omega + s)) * minS * 0.005f;
-                float rBot = minS * 0.024f * opt.Size;
+                float rBot = minS * 0.026f * opt.Size;
                 float rTop = rBot * 0.68f;
-                byte sa = (byte)(185 * op);
+                float headY = sy - rBot - rTop * 0.72f;
+                byte sa = (byte)(210 * op);
                 ds.FillCircle(sx, sy, rBot, Color.FromArgb(sa, snow.R, snow.G, snow.B));
-                ds.FillCircle(sx, sy - rBot - rTop * 0.72f, rTop, Color.FromArgb(sa, snow.R, snow.G, snow.B));
-                ds.FillRectangle(sx - rTop * 0.85f, sy - rBot * 0.9f, rTop * 1.7f, rTop * 0.28f, Color.FromArgb(sa, 220, 68, 68));
+                ds.FillCircle(sx, headY, rTop, Color.FromArgb(sa, snow.R, snow.G, snow.B));
+                ds.FillRectangle(sx - rTop * 0.85f, sy - rBot * 0.92f, rTop * 1.7f, rTop * 0.30f, Color.FromArgb(sa, 225, 62, 72));
+                ds.FillCircle(sx - rTop * 0.28f, headY - rTop * 0.15f, Math.Max(1.2f, rTop * 0.12f), Color.FromArgb(sa, 24, 28, 36));
+                ds.FillCircle(sx + rTop * 0.28f, headY - rTop * 0.15f, Math.Max(1.2f, rTop * 0.12f), Color.FromArgb(sa, 24, 28, 36));
+                ds.FillCircle(sx, headY + rTop * 0.08f, Math.Max(1.4f, rTop * 0.14f), Color.FromArgb(sa, 255, 138, 48));
             }
         }
     }
@@ -497,10 +615,20 @@ public static class PremiumVisualFxEngine
             float r = minS * (0.016f + Hash(i, 54) * 0.024f) * (0.65f + 0.55f * glow) * opt.Size;
 
             Color fc = ResolveSchemeColor(opt.ColorScheme, Color.FromArgb(255, 198, 255, 110), i);
+            // Luminous curved flight wake behind firefly
+            for (int tk = 1; tk <= 5; tk++)
+            {
+                double backOmega = omega - tk * 0.11;
+                float tx = (0.08f + Hash(i, 51) * 0.84f) * w + MathF.Sin((float)(backOmega * (1 + i % 2) + p0)) * minS * 0.068f;
+                float ty = (0.12f + Hash(i, 52) * 0.78f) * h + MathF.Cos((float)(backOmega * (1 + (i + 1) % 3) + p0 * 1.3f)) * minS * 0.058f;
+                float tr = Math.Max(1.2f, r * 0.22f * (1f - tk * 0.16f));
+                ds.FillCircle(tx, ty, tr, Color.FromArgb((byte)(135 * glow * (1f - tk * 0.17f) * op), fc.R, fc.G, fc.B));
+            }
+
             using var bloom = new CanvasRadialGradientBrush(device, new[]
             {
-                new CanvasGradientStop(0.0f, Color.FromArgb((byte)(245 * glow * op), 255, 255, 235)),
-                new CanvasGradientStop(0.26f, Color.FromArgb((byte)(170 * glow * op), fc.R, fc.G, fc.B)),
+                new CanvasGradientStop(0.0f, Color.FromArgb((byte)(255 * glow * op), 255, 255, 240)),
+                new CanvasGradientStop(0.26f, Color.FromArgb((byte)(190 * glow * op), fc.R, fc.G, fc.B)),
                 new CanvasGradientStop(1.0f, Color.FromArgb(0, fc.R, fc.G, fc.B)),
             })
             {
@@ -582,12 +710,13 @@ public static class PremiumVisualFxEngine
         Vector2 src = new(w * (0.22f + 0.14f * MathF.Sin((float)omega)), h * (0.24f + 0.06f * MathF.Cos((float)omega)));
         Color flareCol = ResolveSchemeColor(opt.ColorScheme, Color.FromArgb(255, 118, 192, 255), 0);
 
-        float streakW = w * 0.88f * opt.Size;
-        float streakH = Math.Max(4f, minS * 0.016f * opt.Size);
-        using (var streak = new CanvasLinearGradientBrush(device, new[]
+        float streakW = w * 0.92f * opt.Size;
+        float streakH = Math.Max(6f, minS * 0.024f * opt.Size);
+        // Outer wide cinema cyan/accent flare halo + razor-sharp white-hot core streak
+        using (var outerStreak = new CanvasLinearGradientBrush(device, new[]
         {
             new CanvasGradientStop(0.0f, Color.FromArgb(0, flareCol.R, flareCol.G, flareCol.B)),
-            new CanvasGradientStop(0.5f, Color.FromArgb((byte)(165 * op), 240, 250, 255)),
+            new CanvasGradientStop(0.5f, Color.FromArgb((byte)(115 * op), flareCol.R, flareCol.G, flareCol.B)),
             new CanvasGradientStop(1.0f, Color.FromArgb(0, flareCol.R, flareCol.G, flareCol.B)),
         })
         {
@@ -595,21 +724,43 @@ public static class PremiumVisualFxEngine
             EndPoint = new Vector2(src.X + streakW * 0.5f, src.Y),
         })
         {
-            ds.FillRectangle(src.X - streakW * 0.5f, src.Y - streakH * 0.5f, streakW, streakH, streak);
+            ds.FillRectangle(src.X - streakW * 0.5f, src.Y - streakH * 1.1f, streakW, streakH * 2.2f, outerStreak);
+        }
+        using (var coreStreak = new CanvasLinearGradientBrush(device, new[]
+        {
+            new CanvasGradientStop(0.0f, Color.FromArgb(0, 240, 250, 255)),
+            new CanvasGradientStop(0.5f, Color.FromArgb((byte)(215 * op), 255, 255, 255)),
+            new CanvasGradientStop(1.0f, Color.FromArgb(0, 240, 250, 255)),
+        })
+        {
+            StartPoint = new Vector2(src.X - streakW * 0.38f, src.Y),
+            EndPoint = new Vector2(src.X + streakW * 0.38f, src.Y),
+        })
+        {
+            ds.FillRectangle(src.X - streakW * 0.38f, src.Y - streakH * 0.28f, streakW * 0.76f, streakH * 0.56f, coreStreak);
         }
 
-        // Hexagonal / octagonal aperture ghosts along optical axis
+        // Hexagonal / octagonal radial-feathered aperture ghosts along optical axis
         Vector2 center = new(w * 0.5f, h * 0.5f);
         Vector2 axis = center - src;
-        float[] tStops = { 0.35f, 0.72f, 1.18f, 1.55f, 1.88f };
+        float[] tStops = { 0.32f, 0.68f, 1.14f, 1.52f, 1.86f };
         for (int i = 0; i < tStops.Length; i++)
         {
             Vector2 gp = src + axis * tStops[i];
-            float gr = minS * (0.018f + (i % 3) * 0.014f) * opt.Size;
+            float gr = minS * (0.022f + (i % 3) * 0.016f) * opt.Size;
             Color gc = ResolveSchemeColor(opt.ColorScheme, i % 2 == 0 ? flareCol : accent, i);
             using var poly = CreateRegularPolygonGeometry(device, gp, gr, i % 2 == 0 ? 6 : 8, (float)omega * 0.2f);
-            ds.FillGeometry(poly, Color.FromArgb((byte)(42 * op), gc.R, gc.G, gc.B));
-            ds.DrawGeometry(poly, Color.FromArgb((byte)(85 * op), gc.R, gc.G, gc.B), Math.Max(1f, gr * 0.08f));
+            using var gBrush = new CanvasRadialGradientBrush(device, new[]
+            {
+                new CanvasGradientStop(0.0f, Color.FromArgb((byte)(18 * op), gc.R, gc.G, gc.B)),
+                new CanvasGradientStop(0.78f, Color.FromArgb((byte)(58 * op), gc.R, gc.G, gc.B)),
+                new CanvasGradientStop(1.0f, Color.FromArgb((byte)(105 * op), gc.R, gc.G, gc.B)),
+            })
+            {
+                Center = gp, RadiusX = gr, RadiusY = gr
+            };
+            ds.FillGeometry(poly, gBrush);
+            ds.DrawGeometry(poly, Color.FromArgb((byte)(110 * op), gc.R, gc.G, gc.B), Math.Max(1.1f, gr * 0.07f));
         }
 
         ds.Blend = prevBlend;
@@ -637,6 +788,7 @@ public static class PremiumVisualFxEngine
     {
         float minS = Math.Min(w, h);
         float op = opt.Opacity;
+        EnsureFxSprites(device);
         int count = opt.Density == 0 ? 18 : (opt.Density == 2 ? 44 : 30);
 
         for (int i = 0; i < count; i++)
@@ -650,23 +802,39 @@ public static class PremiumVisualFxEngine
             float flip = 0.22f + 0.78f * MathF.Abs(MathF.Cos(spin));
             float glint = MathF.Pow(MathF.Abs(MathF.Cos(spin)), 6f);
 
-            Color fc = opt.Variant switch
+            (Color fcHi, Color fcLo) = opt.Variant switch
             {
-                1 => Color.FromArgb((byte)(fade * 225 * op), 246, 178, 176), // 玫瑰金
-                2 => Color.FromArgb((byte)(fade * 225 * op), 228, 236, 248), // 银箔
-                _ => Color.FromArgb((byte)(fade * 235 * op), 238, 198, 112), // 香槟金
+                1 => (Color.FromArgb((byte)(fade * 245 * op), 255, 214, 210), Color.FromArgb((byte)(fade * 225 * op), 196, 118, 122)), // 玫瑰金
+                2 => (Color.FromArgb((byte)(fade * 245 * op), 248, 252, 255), Color.FromArgb((byte)(fade * 225 * op), 156, 172, 194)), // 银箔
+                _ => (Color.FromArgb((byte)(fade * 250 * op), 255, 232, 152), Color.FromArgb((byte)(fade * 230 * op), 182, 134, 52)),  // 香槟金
             };
 
             var prevXf = ds.Transform;
             ds.Transform = Matrix3x2.CreateScale(flip, 1.0f) * Matrix3x2.CreateRotation(spin) * Matrix3x2.CreateTranslation(x, y) * prevXf;
-            using var foil = CreateIrregularFoilGeometry(device, sz, i);
-            ds.FillGeometry(foil, fc);
+            if (_sprGoldFoil != null)
+            {
+                if (opt.Variant == 0)
+                    DrawSpriteCentered(ds, _sprGoldFoil, 0f, 0f, sz * 1.25f, fade * 0.95f * op);
+                else
+                    DrawTintedSpriteCentered(ds, _sprGoldFoil, 0f, 0f, sz * 1.25f, fcHi, fade * 0.95f * op);
+            }
+            else
+            {
+                using var foil = CreateIrregularFoilGeometry(device, sz, i);
+                using var fGrad = new CanvasLinearGradientBrush(device, fcHi, fcLo) { StartPoint = new Vector2(-sz, -sz), EndPoint = new Vector2(sz, sz) };
+                ds.FillGeometry(foil, fGrad);
+            }
             ds.Transform = prevXf;
 
             if (glint > 0.65f)
             {
-                using var star = CreateDiamondStarGeometry(device, new Vector2(x, y), sz * 1.8f, 1.2f, 0.1f);
-                ds.FillGeometry(star, Color.FromArgb((byte)(fade * 210 * glint * op), 255, 252, 240));
+                if (_sprStarGlint != null)
+                    DrawSpriteCentered(ds, _sprStarGlint, x, y, sz * 2.1f, fade * glint * 0.85f * op);
+                else
+                {
+                    using var star = CreateDiamondStarGeometry(device, new Vector2(x, y), sz * 1.8f, 1.2f, 0.1f);
+                    ds.FillGeometry(star, Color.FromArgb((byte)(fade * 210 * glint * op), 255, 252, 240));
+                }
             }
         }
     }
@@ -684,32 +852,49 @@ public static class PremiumVisualFxEngine
         int slats = 6;
         float sway = MathF.Sin((float)omega) * minS * 0.02f;
 
-        for (int i = 0; i < slats; i++)
+        // Volumetric soft-feathered sunbeams (Gaussian blurred via offscreen layer!)
+        using (var beamRt = new CanvasRenderTarget(device, Math.Max(64, w / 2), Math.Max(64, h / 2), 96f))
         {
-            float baseX = w * (-0.10f + i * 0.20f) + sway;
-            float beamW = w * 0.11f * opt.Size;
-            using var pb = new CanvasPathBuilder(device);
-            pb.BeginFigure(baseX, -h * 0.05f);
-            pb.AddLine(baseX + beamW, -h * 0.05f);
-            pb.AddLine(baseX + beamW + w * 0.36f, h * 1.05f);
-            pb.AddLine(baseX + w * 0.36f, h * 1.05f);
-            pb.EndFigure(CanvasFigureLoop.Closed);
-            using var beam = CanvasGeometry.CreatePath(pb);
-            using var grad = new CanvasLinearGradientBrush(device, Color.FromArgb((byte)(58 * op), sun.R, sun.G, sun.B), Color.FromArgb(0, sun.R, sun.G, sun.B))
+            using (var bds = beamRt.CreateDrawingSession())
             {
-                StartPoint = new Vector2(baseX, 0),
-                EndPoint = new Vector2(baseX + w * 0.34f, h),
+                bds.Clear(Color.FromArgb(0, 0, 0, 0));
+                bds.Transform = Matrix3x2.CreateScale(0.5f);
+                for (int i = 0; i < slats; i++)
+                {
+                    float baseX = w * (-0.12f + i * 0.21f) + sway;
+                    float beamW = w * 0.12f * opt.Size;
+                    using var pb = new CanvasPathBuilder(device);
+                    pb.BeginFigure(baseX, -h * 0.05f);
+                    pb.AddLine(baseX + beamW, -h * 0.05f);
+                    pb.AddLine(baseX + beamW + w * 0.38f, h * 1.05f);
+                    pb.AddLine(baseX + w * 0.38f, h * 1.05f);
+                    pb.EndFigure(CanvasFigureLoop.Closed);
+                    using var beam = CanvasGeometry.CreatePath(pb);
+                    using var grad = new CanvasLinearGradientBrush(device, Color.FromArgb((byte)(98 * op), sun.R, sun.G, sun.B), Color.FromArgb(0, sun.R, sun.G, sun.B))
+                    {
+                        StartPoint = new Vector2(baseX, 0),
+                        EndPoint = new Vector2(baseX + w * 0.36f, h),
+                    };
+                    bds.FillGeometry(beam, grad);
+                }
+            }
+            using var blur = new GaussianBlurEffect
+            {
+                Source = beamRt,
+                BlurAmount = Math.Clamp(minS * 0.016f, 4f, 22f),
+                BorderMode = EffectBorderMode.Soft,
             };
-            ds.FillGeometry(beam, grad);
+            ds.DrawImage(blur, new Rect(0, 0, w, h), new Rect(0, 0, beamRt.SizeInPixels.Width, beamRt.SizeInPixels.Height));
         }
 
-        // Tyndall dust motes inside sunbeams
-        for (int d = 0; d < 28; d++)
+        // Shimmering Tyndall dust motes inside sunbeams
+        for (int d = 0; d < 36; d++)
         {
-            float dx = (Hash(d, 80) * w + MathF.Sin((float)(omega + d)) * minS * 0.025f + w) % w;
-            float dy = (Hash(d, 81) * h + MathF.Cos((float)(omega + d)) * minS * 0.025f + h) % h;
-            float dr = minS * (0.0015f + Hash(d, 82) * 0.0022f) * opt.Size;
-            ds.FillCircle(dx, dy, dr, Color.FromArgb((byte)(155 * op), 255, 248, 225));
+            float dx = (Hash(d, 80) * w + MathF.Sin((float)(omega + d)) * minS * 0.028f + w) % w;
+            float dy = (Hash(d, 81) * h + MathF.Cos((float)(omega + d)) * minS * 0.028f + h) % h;
+            float dr = minS * (0.0018f + Hash(d, 82) * 0.0028f) * opt.Size;
+            float twinkle = 0.45f + 0.55f * MathF.Sin((float)(omega * 2 + d * 1.7));
+            ds.FillCircle(dx, dy, dr, Color.FromArgb((byte)(195 * twinkle * op), 255, 248, 225));
         }
 
         ds.Blend = prevBlend;
@@ -734,6 +919,7 @@ public static class PremiumVisualFxEngine
         };
 
         int count = opt.Density == 0 ? 12 : (opt.Density == 2 ? 28 : 18);
+        EnsureFxSprites(device);
         for (int i = 0; i < count; i++)
         {
             float x = (0.06f + Hash(i, 85) * 0.88f) * w + MathF.Sin((float)(omega + i)) * minS * 0.018f;
@@ -742,16 +928,36 @@ public static class PremiumVisualFxEngine
             float pulse = 0.65f + 0.35f * MathF.Sin((float)(omega * 2 + i));
             Color nc = opt.ColorScheme > 0 ? ResolveSchemeColor(opt.ColorScheme, palette[i % palette.Length], i) : palette[i % palette.Length];
 
-            if (i % 3 == 0)
+            // Authentic optical bokeh disc (soft radial fill + bright rim + chromatic fringe)
+            using var bGrad = new CanvasRadialGradientBrush(device, new[]
+            {
+                new CanvasGradientStop(0.0f, Color.FromArgb((byte)(26 * pulse * op), nc.R, nc.G, nc.B)),
+                new CanvasGradientStop(0.76f, Color.FromArgb((byte)(54 * pulse * op), nc.R, nc.G, nc.B)),
+                new CanvasGradientStop(0.94f, Color.FromArgb((byte)(118 * pulse * op), nc.R, nc.G, nc.B)),
+                new CanvasGradientStop(1.0f, Color.FromArgb(0, nc.R, nc.G, nc.B)),
+            })
+            {
+                Center = new Vector2(x, y), RadiusX = r, RadiusY = r
+            };
+
+            if (i % 3 == 0 && _sprBokehHex != null)
+            {
+                var prevXf = ds.Transform;
+                ds.Transform = Matrix3x2.CreateRotation((float)omega * 0.12f + i, new Vector2(x, y)) * prevXf;
+                DrawTintedSpriteCentered(ds, _sprBokehHex, x, y, r * 1.18f, nc, pulse * 0.72f * op);
+                ds.Transform = prevXf;
+            }
+            else if (i % 3 == 0)
             {
                 using var hex = CreateRegularPolygonGeometry(device, new Vector2(x, y), r, 6, (float)omega * 0.1f + i);
-                ds.FillGeometry(hex, Color.FromArgb((byte)(34 * pulse * op), nc.R, nc.G, nc.B));
-                ds.DrawGeometry(hex, Color.FromArgb((byte)(86 * pulse * op), nc.R, nc.G, nc.B), Math.Max(1.2f, r * 0.08f));
+                ds.FillGeometry(hex, bGrad);
+                ds.DrawGeometry(hex, Color.FromArgb((byte)(115 * pulse * op), nc.R, nc.G, nc.B), Math.Max(1.3f, r * 0.08f));
             }
             else
             {
-                ds.FillCircle(x, y, r, Color.FromArgb((byte)(30 * pulse * op), nc.R, nc.G, nc.B));
-                ds.DrawCircle(x, y, r, Color.FromArgb((byte)(82 * pulse * op), nc.R, nc.G, nc.B), Math.Max(1.2f, r * 0.08f));
+                ds.FillCircle(x, y, r, bGrad);
+                ds.DrawCircle(x - r * 0.03f, y, r * 0.98f, Color.FromArgb((byte)(65 * pulse * op), 0, 232, 255), Math.Max(1.0f, r * 0.05f));
+                ds.DrawCircle(x + r * 0.03f, y, r * 0.98f, Color.FromArgb((byte)(65 * pulse * op), 255, 72, 188), Math.Max(1.0f, r * 0.05f));
             }
         }
 
@@ -794,12 +1000,13 @@ public static class PremiumVisualFxEngine
                 ds.FillCircle(tx, ty, Math.Max(1f, sz * 0.08f * (1f - k * 0.14f)), Color.FromArgb((byte)(170 * (1f - k * 0.16f) * op), 255, 255, 255));
             }
 
-            float strokeW = Math.Max(1.4f, sz * 0.075f);
-            Color lineCol = Color.FromArgb((byte)(235 * op), lc.R, lc.G, lc.B);
+            float strokeW = Math.Max(1.5f, sz * 0.075f);
+            Color glowCol = Color.FromArgb((byte)(95 * op), lc.R, lc.G, lc.B);
+            Color lineCol = Color.FromArgb((byte)(245 * op), 245, 252, 255);
             var prevXf = ds.Transform;
             ds.Transform = Matrix3x2.CreateRotation((float)(Math.Sin(omega + i) * 0.22), new Vector2(cx, cy)) * prevXf;
 
-            if (opt.Variant == 1) // 发光纸飞机
+            if (opt.Variant == 1) // 发光纸飞机 (双层霓虹外辉光+亮白内芯)
             {
                 using var pb = new CanvasPathBuilder(device);
                 pb.BeginFigure(cx + sz * 1.1f, cy);
@@ -808,6 +1015,7 @@ public static class PremiumVisualFxEngine
                 pb.AddLine(cx - sz * 0.9f, cy + sz * 0.65f * flap);
                 pb.EndFigure(CanvasFigureLoop.Closed);
                 using var plane = CanvasGeometry.CreatePath(pb);
+                ds.DrawGeometry(plane, glowCol, strokeW * 3.0f);
                 ds.DrawGeometry(plane, lineCol, strokeW);
                 ds.DrawLine(cx + sz * 1.1f, cy, cx - sz * 0.45f, cy, lineCol, strokeW * 0.8f);
             }
@@ -818,10 +1026,12 @@ public static class PremiumVisualFxEngine
                 pb.AddArc(new Vector2(cx, cy), sz * 0.85f, sz * 0.72f * flap, MathF.PI, MathF.PI);
                 pb.EndFigure(CanvasFigureLoop.Closed);
                 using var bell = CanvasGeometry.CreatePath(pb);
+                ds.DrawGeometry(bell, glowCol, strokeW * 3.0f);
                 ds.DrawGeometry(bell, lineCol, strokeW);
                 for (int tIdx = -2; tIdx <= 2; tIdx++)
                 {
                     float tx = cx + tIdx * sz * 0.28f;
+                    ds.DrawLine(tx, cy, tx + MathF.Sin((float)(omega * 3 + tIdx)) * sz * 0.22f, cy + sz * 1.15f, glowCol, strokeW * 2.0f);
                     ds.DrawLine(tx, cy, tx + MathF.Sin((float)(omega * 3 + tIdx)) * sz * 0.22f, cy + sz * 1.15f, lineCol, strokeW * 0.65f);
                 }
             }
@@ -834,6 +1044,7 @@ public static class PremiumVisualFxEngine
                 pb.AddLine(cx, cy + sz * 0.45f);
                 pb.EndFigure(CanvasFigureLoop.Closed);
                 using var body = CanvasGeometry.CreatePath(pb);
+                ds.DrawGeometry(body, glowCol, strokeW * 3.0f);
                 ds.DrawGeometry(body, lineCol, strokeW);
                 ds.DrawLine(cx, cy, cx - sz * 0.2f, cy - sz * 1.0f * flap, lineCol, strokeW);
                 ds.DrawLine(cx - sz * 0.2f, cy - sz * 1.0f * flap, cx + sz * 0.35f, cy, lineCol, strokeW);
@@ -842,9 +1053,11 @@ public static class PremiumVisualFxEngine
             {
                 using var rw = CreateButterflyWingGeometry(device, new Vector2(cx, cy), sz, flap);
                 using var lw = CreateButterflyWingGeometry(device, new Vector2(cx, cy), sz, -flap);
+                ds.DrawGeometry(rw, glowCol, strokeW * 3.2f);
+                ds.DrawGeometry(lw, glowCol, strokeW * 3.2f);
                 ds.DrawGeometry(rw, lineCol, strokeW);
                 ds.DrawGeometry(lw, lineCol, strokeW);
-                ds.DrawLine(cx, cy - sz * 0.4f, cx, cy + sz * 0.45f, Color.FromArgb((byte)(245 * op), 255, 255, 255), strokeW);
+                ds.DrawLine(cx, cy - sz * 0.4f, cx, cy + sz * 0.45f, Color.FromArgb((byte)(250 * op), 255, 255, 255), strokeW);
             }
             ds.Transform = prevXf;
         }
@@ -882,9 +1095,25 @@ public static class PremiumVisualFxEngine
             pb.AddLine(tx - tSz * 0.42f, ty - tSz * 0.55f);
             pb.EndFigure(CanvasFigureLoop.Closed);
             using var tree = CanvasGeometry.CreatePath(pb);
-            ds.DrawGeometry(tree, Color.FromArgb((byte)(190 * op), xmasGreen.R, xmasGreen.G, xmasGreen.B), sw);
-            using var topStar = CreateDiamondStarGeometry(device, new Vector2(tx, ty - tSz * 1.24f), tSz * 0.26f, 1.2f, 0.1f);
-            ds.FillGeometry(topStar, Color.FromArgb((byte)(240 * op), xmasGold.R, xmasGold.G, xmasGold.B));
+            ds.DrawGeometry(tree, Color.FromArgb((byte)(82 * op), xmasGreen.R, xmasGreen.G, xmasGreen.B), sw * 3.2f);
+            ds.DrawGeometry(tree, Color.FromArgb((byte)(235 * op), 220, 255, 236), sw);
+            // Twinkling Christmas tree ornaments
+            Vector2[] bulbs =
+            {
+                new(tx - tSz * 0.14f, ty - tSz * 0.72f),
+                new(tx + tSz * 0.16f, ty - tSz * 0.62f),
+                new(tx - tSz * 0.26f, ty - tSz * 0.32f),
+                new(tx + tSz * 0.04f, ty - tSz * 0.38f),
+                new(tx + tSz * 0.30f, ty - tSz * 0.18f),
+            };
+            for (int b = 0; b < bulbs.Length; b++)
+            {
+                float bp = 0.5f + 0.5f * MathF.Sin((float)(omega * 3 + b * 1.3));
+                Color bc = (b % 3) switch { 0 => xmasRed, 1 => xmasGold, _ => Color.FromArgb(255, 130, 230, 255) };
+                ds.FillCircle(bulbs[b], Math.Max(2.2f, tSz * 0.06f), Color.FromArgb((byte)((140 + 110 * bp) * op), bc.R, bc.G, bc.B));
+            }
+            using var topStar = CreateDiamondStarGeometry(device, new Vector2(tx, ty - tSz * 1.24f), tSz * 0.30f, 1.25f, 0.1f);
+            ds.FillGeometry(topStar, Color.FromArgb((byte)(250 * op), xmasGold.R, xmasGold.G, xmasGold.B));
         }
 
         // Floating festive gold bells / candy canes & red-green-gold stardust

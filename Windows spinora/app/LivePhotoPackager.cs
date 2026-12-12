@@ -119,13 +119,11 @@ public static class LivePhotoPackager
 
     private static byte[] BuildAppleExifApp1Segment(string uuid)
     {
-        // Build Big-Endian TIFF with IFD0 -> ExifIFD -> MakerNote (Apple IOS, tag 0x0011 = ContentIdentifier)
+        // Build Big-Endian TIFF with IFD0 -> ExifIFD -> MakerNote (standard 14-byte "Apple iOS\0\0\x01MM" header, tag 0x0011 = ContentIdentifier)
         byte[] uuidBytes = Encoding.ASCII.GetBytes(uuid + "\0");
-        byte[] makerHeader = Encoding.ASCII.GetBytes("Apple iOS\0\0\x01MM\0\x00"); // 16-byte Apple MakerNote header
-        // Apple MakerNote IFD (big-endian, offsets relative to MakerNote start + 14? Standard uses offsets from TIFF inside MakerNote or inline)
-        // Minimal Apple MakerNote IFD: 1 entry (Tag 0x0011, ASCII, count = uuidBytes.Length)
-        int makerIfdStart = makerHeader.Length; // 16
-        int makerDataOffset = makerIfdStart + 2 + 12 + 4; // 34
+        byte[] makerHeader = Encoding.ASCII.GetBytes("Apple iOS\0\0\x01MM"); // 14-byte standard Apple MakerNote header
+        int makerIfdStart = makerHeader.Length; // 14
+        int makerDataOffset = makerIfdStart + 2 + 12 + 4; // 32
         byte[] makerNote = new byte[makerDataOffset + uuidBytes.Length];
         Buffer.BlockCopy(makerHeader, 0, makerNote, 0, makerHeader.Length);
         BinaryPrimitives.WriteUInt16BigEndian(makerNote.AsSpan(makerIfdStart, 2), 1); // 1 entry

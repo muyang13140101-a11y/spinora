@@ -73,12 +73,30 @@ float4 PS(VSOut i) : SV_Target
         float4 uni = UnifiedTex.SampleLevel(LinearClamp, uv, 0);
         col = uni.rgb + fallbackCol * saturate(1.0 - uni.a);
 
-        // Live hardware-decoded Apple Music / TIDAL dynamic video stream composited with exact UniformToFill + raised-cosine seam feather
+        // Live hardware-decoded Apple Music / TIDAL dynamic video stream composited across BOTH left cover AND right lyrics backdrop
         if (MotionVideoParams.x > 0.001 && MotionVideoParams.y > 0.001) {
             float vidWFrac = MotionVideoParams.y;
+            float vidAspect = max(MotionVideoParams.z, 0.1);
+            float hostAspect = (vidWFrac * WinSize.x) / max(WinSize.y, 1.0);
+            float alphaLive = saturate(MotionVideoParams.x);
+
+            // Sample soft blurred right-edge extension of the live motion video for the right lyrics zone
+            float syBase = uv.y;
+            if (hostAspect > vidAspect) {
+                float scaleY = vidAspect / hostAspect;
+                syBase = (syBase - 0.5) * scaleY + 0.5;
+            }
+            float3 rightEdge =
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.95, syBase)), 0).rgb * 0.28 +
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.88, syBase - 0.12)), 0).rgb * 0.18 +
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.88, syBase + 0.12)), 0).rgb * 0.18 +
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.96, syBase - 0.24)), 0).rgb * 0.18 +
+                MotionVideoTex.SampleLevel(LinearClamp, saturate(float2(0.96, syBase + 0.24)), 0).rgb * 0.18;
+            // Match MainWindow UpdateLiveMotionVideoSeamAndPalette gentle readability scrim on the right lyrics zone
+            float rightScrim = lerp(0.14, 0.24, saturate((uv.x - vidWFrac) / max(1.0 - vidWFrac, 0.01)));
+            float3 rightBackdrop = lerp(rightEdge, float3(6.0 / 255.0, 8.0 / 255.0, 16.0 / 255.0), rightScrim);
+
             if (uv.x < vidWFrac) {
-                float vidAspect = max(MotionVideoParams.z, 0.1);
-                float hostAspect = (vidWFrac * WinSize.x) / max(WinSize.y, 1.0);
                 float2 vuv = float2(uv.x / vidWFrac, uv.y);
                 if (hostAspect > vidAspect) {
                     float scaleY = vidAspect / hostAspect;
@@ -95,8 +113,10 @@ float4 PS(VSOut i) : SV_Target
                     float t = saturate((uv.x - featherStart) / max(vidWFrac - featherStart, 0.0001));
                     seamAlpha = 0.5 * (1.0 - cos(3.14159265 * t));
                 }
-                float vidWeight = (1.0 - seamAlpha) * saturate(MotionVideoParams.x);
-                col = lerp(col, vidRgb, vidWeight);
+                float3 liveLeft = lerp(vidRgb, rightBackdrop, seamAlpha);
+                col = lerp(col, liveLeft, alphaLive);
+            } else {
+                col = lerp(col, rightBackdrop, alphaLive);
             }
         }
     } else if (HasAmbientSnap > 0.5) {

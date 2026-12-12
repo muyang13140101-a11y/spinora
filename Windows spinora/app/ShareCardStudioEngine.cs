@@ -509,6 +509,22 @@ public static class ShareCardStudioEngine
 
     private static CanvasDevice? _grainDevice;
     private static readonly CanvasBitmap?[] _surfaceTiles = new CanvasBitmap?[12];
+    private static readonly CanvasBitmap?[] _surfaceNrmTiles = new CanvasBitmap?[12];
+    private static readonly string[] _materialTextureSlugs =
+    {
+        "mat_00_pure_optical",
+        "mat_01_cotton_rag",
+        "mat_02_silver_halide",
+        "mat_03_linen_bookcloth",
+        "mat_04_brushed_metal",
+        "mat_05_washi_fiber",
+        "mat_06_kraft_paper",
+        "mat_07_frosted_acrylic",
+        "mat_08_velvet_matte",
+        "mat_09_newsprint_halftone",
+        "mat_10_laser_hologram",
+        "mat_11_vintage_parchment",
+    };
 
     public static Color[] ExtractCuratedSwatches(byte[]? rgbaOrEncoded, AlbumColorPalette fallbackPal)
     {
@@ -597,8 +613,49 @@ public static class ShareCardStudioEngine
         {
             _surfaceTiles[t]?.Dispose();
             _surfaceTiles[t] = null;
+            _surfaceNrmTiles[t]?.Dispose();
+            _surfaceNrmTiles[t] = null;
         }
         _grainDevice = device;
+
+        // Load real 1024x1024 studio-scanned & Gemini seamless PBR texture packs (Albedo + Normal/Roughness/Height)
+        string matDir = Path.Combine(AppContext.BaseDirectory, "Assets", "Textures", "Materials");
+        int loadedPacks = 0;
+        if (Directory.Exists(matDir))
+        {
+            try
+            {
+                Task.Run(async () =>
+                {
+                    var tasks = new Task[12];
+                    for (int idx = 0; idx < 12; idx++)
+                    {
+                        int slot = idx;
+                        string slug = _materialTextureSlugs[slot];
+                        string albPath = Path.Combine(matDir, $"{slug}_albedo.png");
+                        string nrmPath = Path.Combine(matDir, $"{slug}_nrm.png");
+                        tasks[slot] = Task.Run(async () =>
+                        {
+                            if (File.Exists(albPath))
+                                _surfaceTiles[slot] = await CanvasBitmap.LoadAsync(device, albPath);
+                            if (File.Exists(nrmPath))
+                                _surfaceNrmTiles[slot] = await CanvasBitmap.LoadAsync(device, nrmPath);
+                        });
+                    }
+                    await Task.WhenAll(tasks);
+                }).GetAwaiter().GetResult();
+
+                for (int idx = 0; idx < 12; idx++)
+                {
+                    if (_surfaceTiles[idx] != null && _surfaceNrmTiles[idx] != null)
+                        loadedPacks++;
+                }
+            }
+            catch { }
+        }
+
+        if (loadedPacks == 12)
+            return;
 
         const int sz = 512;
         var rng = new Random(196805);
@@ -640,53 +697,57 @@ public static class ShareCardStudioEngine
                 int i = (y * sz + x) * 4;
                 double cWave = cloud[y * sz + x];
 
-                // 1. CottonRag300g
-                int fiber = (int)(cWave * 16.0 + rng.Next(-11, 12));
-                if (fiber >= 0) Put(cotton, i, 244, 250, 255, (byte)Math.Clamp(fiber, 0, 28));
-                else Put(cotton, i, 28, 32, 38, (byte)Math.Clamp(-fiber, 0, 26));
+                // 1. CottonRag300g (distinct cold-press watercolor paper dimples)
+                int fiber = (int)(cWave * 28.0 + rng.Next(-16, 17));
+                if (fiber >= 0) Put(cotton, i, 246, 250, 255, (byte)Math.Clamp(fiber, 0, 44));
+                else Put(cotton, i, 24, 28, 36, (byte)Math.Clamp(-fiber, 0, 40));
 
-                // 2. SilverHalide35mm
-                int clump = (int)(cWave * 10.0) + rng.Next(-18, 19) + rng.Next(-15, 16);
-                if (clump >= 0) Put(halide, i, 245, 248, 252, (byte)Math.Clamp(clump, 0, 38));
-                else Put(halide, i, 22, 18, 16, (byte)Math.Clamp(-clump, 0, 36));
+                // 2. SilverHalide35mm (crisp organic monochrome film grain clumps)
+                int clump = (int)(cWave * 16.0) + rng.Next(-26, 27) + rng.Next(-22, 23);
+                if (clump >= 0) Put(halide, i, 248, 250, 252, (byte)Math.Clamp(clump, 0, 58));
+                else Put(halide, i, 18, 16, 14, (byte)Math.Clamp(-clump, 0, 54));
 
-                // 3. LinenBookcloth (6px interlaced weave)
-                int wx = x % 6, wy = y % 6;
-                bool warpOver = ((x / 6 + y / 6) & 1) == 0;
-                double wp = Math.Sin(wx * Math.PI / 5.0), wf = Math.Sin(wy * Math.PI / 5.0);
-                int lDelta = (int)((warpOver ? (wp * 20.0 - (1.0 - wf) * 8.0) : (wf * 18.0 - (1.0 - wp) * 9.0)) + cWave * 5.0 + rng.Next(-4, 5));
-                if (lDelta >= 0) Put(linen, i, 238, 244, 250, (byte)Math.Clamp(lDelta, 0, 32));
-                else Put(linen, i, 14, 16, 20, (byte)Math.Clamp(-lDelta, 0, 30));
+                // 3. LinenBookcloth (coarse 8px interlaced warp/weft bookcloth weave)
+                int wx = x % 8, wy = y % 8;
+                bool warpOver = ((x / 8 + y / 8) & 1) == 0;
+                double wp = Math.Sin(wx * Math.PI / 7.0), wf = Math.Sin(wy * Math.PI / 7.0);
+                int lDelta = (int)((warpOver ? (wp * 38.0 - (1.0 - wf) * 16.0) : (wf * 34.0 - (1.0 - wp) * 18.0)) + cWave * 8.0 + rng.Next(-5, 6));
+                if (lDelta >= 0) Put(linen, i, 242, 246, 252, (byte)Math.Clamp(lDelta, 0, 56));
+                else Put(linen, i, 12, 14, 18, (byte)Math.Clamp(-lDelta, 0, 52));
 
-                // 4. BrushedMetal (horizontal fine brushed lines)
-                int mDelta = (int)(rowStreak[y] * 18.0 + Math.Sin(x * 0.04 + y * 0.9) * 8.0 + rng.Next(-4, 5));
-                if (mDelta >= 0) Put(metal, i, 245, 242, 238, (byte)Math.Clamp(mDelta, 0, 34));
-                else Put(metal, i, 20, 22, 26, (byte)Math.Clamp(-mDelta, 0, 30));
+                // 4. BrushedMetal (sharp horizontal anodized aluminum brushed streaks)
+                int mDelta = (int)(rowStreak[y] * 32.0 + Math.Sin(x * 0.03 + y * 1.15) * 14.0 + rng.Next(-6, 7));
+                if (mDelta >= 0) Put(metal, i, 248, 245, 242, (byte)Math.Clamp(mDelta, 0, 56));
+                else Put(metal, i, 16, 18, 24, (byte)Math.Clamp(-mDelta, 0, 48));
 
-                // 5. WashiFiber (diagonal long silk strands)
-                double strand = Math.Sin((x * 0.14 + y * 0.27) + Math.Sin(y * 0.06) * 3.0);
-                int wDelta = strand > 0.84 ? 32 : (int)(cWave * 10.0 + rng.Next(-6, 7));
-                if (wDelta >= 0) Put(washi, i, 240, 250, 255, (byte)Math.Clamp(wDelta, 0, 34));
-                else Put(washi, i, 42, 48, 56, (byte)Math.Clamp(-wDelta, 0, 22));
+                // 5. WashiFiber (distinct long curving mulberry silk fibers)
+                double strandA = Math.Sin((x * 0.11 + y * 0.23) + Math.Sin(y * 0.05) * 3.8);
+                double strandB = Math.Sin((x * 0.21 - y * 0.09) + Math.Cos(x * 0.04) * 3.2);
+                int wDelta = (strandA > 0.86 || strandB > 0.89) ? 58 : (int)(cWave * 16.0 + rng.Next(-8, 9));
+                if (wDelta >= 0) Put(washi, i, 244, 251, 255, (byte)Math.Clamp(wDelta, 0, 62));
+                else Put(washi, i, 38, 44, 52, (byte)Math.Clamp(-wDelta, 0, 34));
 
-                // 6. KraftPaper (warm ochre tint + dark speckles)
-                bool speck = rng.Next(0, 95) == 0;
-                if (speck) Put(kraft, i, 25, 38, 56, 48);
-                else Put(kraft, i, 118, 152, 186, (byte)Math.Clamp(22 + (int)(cWave * 10.0) + rng.Next(0, 10), 10, 38));
+                // 6. KraftPaper (rich recycled ochre paper pulp + dark & light speckles)
+                int kRoll = rng.Next(0, 140);
+                if (kRoll == 0) Put(kraft, i, 20, 32, 48, 86);
+                else if (kRoll == 1) Put(kraft, i, 215, 226, 236, 62);
+                else Put(kraft, i, 108, 146, 186, (byte)Math.Clamp(34 + (int)(cWave * 18.0) + rng.Next(0, 16), 16, 58));
 
-                // 7. FrostedAcrylic (crisp fine frost sand)
-                int fDelta = rng.Next(-22, 23);
-                if (fDelta >= 0) Put(frost, i, 255, 252, 248, (byte)Math.Clamp(fDelta, 0, 28));
-                else Put(frost, i, 210, 220, 230, (byte)Math.Clamp(-fDelta, 0, 22));
+                // 7. FrostedAcrylic (crisp cool sparkling frosted micro-crystals)
+                int fDelta = rng.Next(-34, 35);
+                if (fDelta >= 0) Put(frost, i, 255, 252, 248, (byte)Math.Clamp(fDelta, 0, 46));
+                else Put(frost, i, 200, 216, 232, (byte)Math.Clamp(-fDelta, 0, 34));
 
-                // 9. NewsprintHalftone (4px halftone dots)
-                int dx = (x % 6) - 3, dy = (y % 6) - 3;
-                bool dot = (dx * dx + dy * dy) <= 2;
-                Put(news, i, 24, 28, 32, (byte)(dot ? 26 : 8));
+                // 9. NewsprintHalftone (45-degree rotated vintage newspaper halftone screen)
+                int rx = (x + y) % 8 - 4;
+                int ry = ((x - y) % 8 + 8) % 8 - 4;
+                bool dot = (rx * rx + ry * ry) <= 4;
+                Put(news, i, 20, 24, 28, (byte)(dot ? 52 : 10));
 
-                // 11. VintageParchment (warm amber mottling)
-                int pA = (int)Math.Clamp(24 + cWave * 18.0 + rng.Next(-8, 9), 8, 44);
-                Put(parch, i, 110, 158, 208, (byte)pA);
+                // 11. VintageParchment (warm antique amber mottling + crease veins)
+                double vein = Math.Abs(Math.Sin((x * 0.035 + y * 0.055) + cWave * 2.2));
+                int pA = (int)Math.Clamp(34 + cWave * 26.0 + (vein < 0.08 ? 34 : 0) + rng.Next(-10, 11), 12, 74);
+                Put(parch, i, 96, 148, 204, (byte)pA);
             }
         }
 
@@ -1099,7 +1160,8 @@ public static class ShareCardStudioEngine
         MotionCoverStreamSession? motionSession,
         Action<CanvasDevice, CanvasDrawingSession, double, double, ICanvasImage?> renderFrameCallback,
         Action<string>? onProgressStatus = null,
-        string? explicitOutPath = null)
+        string? explicitOutPath = null,
+        bool skipMotionWaitAndPause = false)
     {
         outW = (outW + 1) & ~1;
         outH = (outH + 1) & ~1;
@@ -1122,7 +1184,7 @@ public static class ShareCardStudioEngine
         }
 
         // Wait up to 4.5s for at least 72 buffered motion frames (~3s full dynamic loop) before encoding
-        if (motionSession != null)
+        if (!skipMotionWaitAndPause && motionSession != null)
         {
             for (int wait = 0; wait < 45; wait++)
             {
@@ -1133,29 +1195,58 @@ public static class ShareCardStudioEngine
             }
         }
 
-        motionSession?.SetExportPaused(true);
+        if (!skipMotionWaitAndPause) motionSession?.SetExportPaused(true);
         try
         {
             var device = CanvasDevice.GetSharedDevice();
-            using var target0 = new CanvasRenderTarget(device, outW, outH, 96f);
-            using var target1 = new CanvasRenderTarget(device, outW, outH, 96f);
+            using var target = new CanvasRenderTarget(device, outW, outH, 96f);
+
+            // Primary industrial-grade path: Bundled FFmpeg (NVENC -> QSV -> AMF -> libx264 CRF 16, BT.709 yuv420p +faststart)
+            if (FfmpegMediaEngine.IsAvailable)
+            {
+                await FfmpegMediaEngine.EncodeRawBgraToMp4Async(
+                    outW,
+                    outH,
+                    fps,
+                    totalFrames,
+                    outPath,
+                    frameIdx =>
+                    {
+                        double t = (double)frameIdx / fps;
+                        byte[] bgra;
+                        lock (_win2dExportLock)
+                        {
+                            using var motionBmp = motionSession?.CreateExportLoopFrameBitmap(device, t, dur);
+                            using (var ds = target.CreateDrawingSession())
+                            {
+                                ds.Clear(Colors.Black);
+                                renderFrameCallback(device, ds, t, dur, (ICanvasImage?)motionBmp ?? staticCover);
+                            }
+                            bgra = target.GetPixelBytes();
+                        }
+                        // Force opaque alpha = 255 in-place; Win2D GetPixelBytes is already top-down BGRA for FFmpeg rawvideo
+                        for (int a = 3; a < bgra.Length; a += 4)
+                            bgra[a] = 255;
+                        return bgra;
+                    },
+                    (_, statusText) => onProgressStatus?.Invoke(statusText)).ConfigureAwait(false);
+                return outPath;
+            }
+
+            // Fallback path if ffmpeg.exe is missing: WinRT MediaTranscoder
 
             int frameIdx = 0;
             int stride = outW * 4;
-            byte[]? flippedBgra = null;
+            byte[] flippedBgra = new byte[stride * outH];
             Exception? sampleError = null;
             var videoProps = VideoEncodingProperties.CreateUncompressed(MediaEncodingSubtypes.Bgra8, (uint)outW, (uint)outH);
             videoProps.FrameRate.Numerator = fps;
             videoProps.FrameRate.Denominator = 1;
 
-            MediaStreamSource CreateMss(bool useGpuZeroCopy)
+            MediaStreamSource CreateMss()
             {
                 frameIdx = 0;
                 sampleError = null;
-                if (!useGpuZeroCopy && flippedBgra == null)
-                {
-                    flippedBgra = new byte[stride * outH];
-                }
                 var m = new MediaStreamSource(new VideoStreamDescriptor(videoProps))
                 {
                     Duration = TimeSpan.FromSeconds(dur),
@@ -1180,48 +1271,38 @@ public static class ShareCardStudioEngine
                         long nextTicks = (long)Math.Round((frameIdx + 1) * (double)TimeSpan.TicksPerSecond / fps);
                         double t = (double)frameIdx / fps;
 
-                        CanvasRenderTarget activeTarget = (frameIdx & 1) == 0 ? target0 : target1;
-                        MediaStreamSample sample;
-                        if (useGpuZeroCopy)
+                        byte[] bgra;
+                        lock (_win2dExportLock)
                         {
-                            lock (_win2dExportLock)
+                            using var motionBmp = motionSession?.CreateExportLoopFrameBitmap(device, t, dur);
+                            using (var ds = target.CreateDrawingSession())
                             {
-                                using var motionBmp = motionSession?.CreateExportLoopFrameBitmap(device, t, dur);
-                                using (var ds = activeTarget.CreateDrawingSession())
-                                {
-                                    renderFrameCallback(device, ds, t, dur, (ICanvasImage?)motionBmp ?? staticCover);
-                                }
+                                ds.Clear(Colors.Black);
+                                renderFrameCallback(device, ds, t, dur, (ICanvasImage?)motionBmp ?? staticCover);
                             }
-                            // True GPU zero-copy: pass IDirect3DSurface directly to MediaFoundation hardware encoder
-                            sample = MediaStreamSample.CreateFromDirect3D11Surface(activeTarget, TimeSpan.FromTicks(curTicks));
-                        }
-                        else
-                        {
-                            byte[] bgra;
-                            lock (_win2dExportLock)
-                            {
-                                using var motionBmp = motionSession?.CreateExportLoopFrameBitmap(device, t, dur);
-                                using (var ds = activeTarget.CreateDrawingSession())
-                                {
-                                    renderFrameCallback(device, ds, t, dur, (ICanvasImage?)motionBmp ?? staticCover);
-                                }
-                                bgra = activeTarget.GetPixelBytes();
-                            }
-
-                            for (int y = 0; y < outH; y++)
-                            {
-                                System.Buffer.BlockCopy(bgra, y * stride, flippedBgra!, (outH - 1 - y) * stride, stride);
-                            }
-
-                            sample = MediaStreamSample.CreateFromBuffer(flippedBgra!.AsBuffer(), TimeSpan.FromTicks(curTicks));
+                            // Guaranteed GPU flush + exact opaque BGRA readback (prevents cross-GPU black/corrupt DX11 surfaces)
+                            bgra = target.GetPixelBytes();
                         }
 
+                        // Flip rows vertically for MediaStreamSource BGRA8 DIB scanline order and force opaque alpha = 255
+                        for (int y = 0; y < outH; y++)
+                        {
+                            int srcRow = y * stride;
+                            int dstRow = (outH - 1 - y) * stride;
+                            System.Buffer.BlockCopy(bgra, srcRow, flippedBgra, dstRow, stride);
+                            for (int a = dstRow + 3; a < dstRow + stride; a += 4)
+                            {
+                                flippedBgra[a] = 255;
+                            }
+                        }
+
+                        var sample = MediaStreamSample.CreateFromBuffer(flippedBgra.AsBuffer(), TimeSpan.FromTicks(curTicks));
                         sample.Duration = TimeSpan.FromTicks(Math.Max(1, nextTicks - curTicks));
                         sample.KeyFrame = true;
                         args.Request.Sample = sample;
                         frameIdx++;
 
-                        if (!useGpuZeroCopy && frameIdx % 90 == 0)
+                        if (frameIdx % 90 == 0)
                         {
                             GC.Collect(2, GCCollectionMode.Optimized);
                         }
@@ -1249,29 +1330,37 @@ public static class ShareCardStudioEngine
             profile.Video.Bitrate = 28_000_000;
             profile.Audio = null;
 
-            using var outStream = File.Open(outPath, FileMode.Create, FileAccess.ReadWrite).AsRandomAccessStream();
-            var transcoder = new MediaTranscoder { HardwareAccelerationEnabled = true };
-            var prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(useGpuZeroCopy: true), outStream, profile);
-            if (!prep.CanTranscode)
+            using (var outStream = File.Open(outPath, FileMode.Create, FileAccess.ReadWrite).AsRandomAccessStream())
             {
-                outStream.Seek(0);
-                transcoder = new MediaTranscoder { HardwareAccelerationEnabled = false };
-                prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(useGpuZeroCopy: false), outStream, profile);
+                var transcoder = new MediaTranscoder { HardwareAccelerationEnabled = true };
+                var prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(), outStream, profile);
                 if (!prep.CanTranscode)
                 {
-                    throw new InvalidOperationException($"视频编码器不可用 ({prep.FailureReason})");
+                    outStream.Seek(0);
+                    transcoder = new MediaTranscoder { HardwareAccelerationEnabled = false };
+                    prep = await transcoder.PrepareMediaStreamSourceTranscodeAsync(CreateMss(), outStream, profile);
+                    if (!prep.CanTranscode)
+                    {
+                        throw new InvalidOperationException($"视频编码器不可用 ({prep.FailureReason})");
+                    }
                 }
+                await prep.TranscodeAsync();
+                await outStream.FlushAsync();
             }
-            await prep.TranscodeAsync();
             if (sampleError != null)
             {
                 throw new InvalidOperationException($"视频帧渲染失败：{sampleError.Message}", sampleError);
+            }
+            var fiOut = new FileInfo(outPath);
+            if (!fiOut.Exists || fiOut.Length < 8192)
+            {
+                throw new InvalidOperationException("视频编码输出为空文件，请重试");
             }
             return outPath;
         }
         finally
         {
-            motionSession?.SetExportPaused(false);
+            if (!skipMotionWaitAndPause) motionSession?.SetExportPaused(false);
         }
     }
 
@@ -1301,6 +1390,18 @@ public static class ShareCardStudioEngine
         string tempMp4 = Path.Combine(Path.GetTempPath(), $"auradisc_lp_{Guid.NewGuid():N}.mp4");
 
         string contentUuid = Guid.NewGuid().ToString("D").ToUpperInvariant();
+        // Pre-buffer dynamic cover frames BEFORE pausing motionSession so ExportPhaseLockedMp4Async has a complete loop
+        if (motionSession != null)
+        {
+            for (int wait = 0; wait < 45; wait++)
+            {
+                var info = motionSession.GetBufferedClipInfo();
+                if (info.Count >= 72) break;
+                onProgressStatus?.Invoke($"正在缓冲 1080P 动态封面流 ({info.Count}/72)...");
+                await Task.Delay(100);
+            }
+        }
+
         motionSession?.SetExportPaused(true);
         try
         {
@@ -1311,6 +1412,7 @@ public static class ShareCardStudioEngine
             {
                 using var stillMotionBmp = motionSession?.CreateExportLoopFrameBitmap(device, keyFrameSec, Math.Max(3, movDurationSec));
                 using var ds = jpgTarget.CreateDrawingSession();
+                ds.Clear(Colors.Black);
                 renderStillCallback(device, ds, keyFrameSec, Math.Max(3, movDurationSec), (ICanvasImage?)stillMotionBmp ?? staticCover);
             }
             using var jpgMs = new InMemoryRandomAccessStream();
@@ -1322,15 +1424,27 @@ public static class ShareCardStudioEngine
             await ExportPhaseLockedMp4Async(
                 movW, movH, movDurationSec, filePrefix,
                 staticCover, motionSession, renderVideoCallback,
-                onProgressStatus, explicitOutPath: tempMp4);
+                onProgressStatus, explicitOutPath: tempMp4, skipMotionWaitAndPause: true);
 
             onProgressStatus?.Invoke("正在封装安卓/苹果通用实况照片 (.jpg + .mov)...");
             byte[] mp4Bytes = await File.ReadAllBytesAsync(tempMp4);
-            await Task.Run(() =>
+            await Task.Run(() => LivePhotoPackager.WriteLivePhotoJpegWithUuid(rawJpg, jpgPath, contentUuid, mp4Bytes));
+
+            if (FfmpegMediaEngine.IsAvailable)
             {
-                LivePhotoPackager.WriteLivePhotoJpegWithUuid(rawJpg, jpgPath, contentUuid, mp4Bytes);
-                LivePhotoPackager.ConvertMp4ToLivePhotoMov(tempMp4, movPath, contentUuid);
-            });
+                await FfmpegMediaEngine.RemuxMp4ToAppleLivePhotoMovAsync(tempMp4, movPath, contentUuid);
+            }
+            else
+            {
+                await Task.Run(() => LivePhotoPackager.ConvertMp4ToLivePhotoMov(tempMp4, movPath, contentUuid));
+            }
+
+            var fiJpg = new FileInfo(jpgPath);
+            var fiMov = new FileInfo(movPath);
+            if (!fiJpg.Exists || fiJpg.Length < 8192 || !fiMov.Exists || fiMov.Length < 8192)
+            {
+                throw new InvalidOperationException("实况照片输出校验失败（JPG 或 MOV 文件异常），请重试");
+            }
             return (jpgPath, movPath);
         }
         finally
@@ -2808,37 +2922,45 @@ public static class ShareCardStudioEngine
         float minSide = Math.Min(outW, outH);
         float texScale = Math.Clamp(minSide / 1080f, 0.72f, 2.4f);
 
-        // Special optical / foil / velvet overlays
-        if (finish == ShareSurfaceFinish.PureOptical || finish == ShareSurfaceFinish.FrostedAcrylic)
+        // Special optical / metallic / foil / velvet signature overlays
+        if (finish == ShareSurfaceFinish.PureOptical || finish == ShareSurfaceFinish.FrostedAcrylic || finish == ShareSurfaceFinish.BrushedMetal)
         {
+            byte topA = finish switch
+            {
+                ShareSurfaceFinish.FrostedAcrylic => (byte)46,
+                ShareSurfaceFinish.BrushedMetal => (byte)38,
+                _ => (byte)28,
+            };
             using var sheen = new CanvasLinearGradientBrush(device, new[]
             {
-                new CanvasGradientStop(0.0f, Color.FromArgb(finish == ShareSurfaceFinish.FrostedAcrylic ? (byte)32 : (byte)22, 255, 255, 255)),
-                new CanvasGradientStop(0.32f, Color.FromArgb(8, 255, 255, 255)),
-                new CanvasGradientStop(0.62f, Color.FromArgb(0, 255, 255, 255)),
-                new CanvasGradientStop(1.0f, Color.FromArgb(14, 215, 235, 255)),
+                new CanvasGradientStop(0.0f, Color.FromArgb(topA, 255, 255, 255)),
+                new CanvasGradientStop(0.28f, Color.FromArgb(12, 255, 255, 255)),
+                new CanvasGradientStop(0.55f, Color.FromArgb(0, 255, 255, 255)),
+                new CanvasGradientStop(0.76f, Color.FromArgb(finish == ShareSurfaceFinish.BrushedMetal ? (byte)30 : (byte)10, 220, 236, 255)),
+                new CanvasGradientStop(1.0f, Color.FromArgb(18, 215, 235, 255)),
             })
             {
                 StartPoint = new Vector2(0, 0),
-                EndPoint = new Vector2(outW * 0.88f, outH * 0.88f),
+                EndPoint = new Vector2(outW * 0.92f, outH * 0.92f),
             };
             ds.FillRectangle(0, 0, outW, outH, sheen);
             if (finish == ShareSurfaceFinish.PureOptical && !animateHalide) return;
         }
         else if (finish == ShareSurfaceFinish.LaserHologram)
         {
-            float shift = (float)(Math.Sin(phase * Math.PI * 2.0) * outW * 0.14);
+            float shift = (float)(Math.Sin(phase * Math.PI * 2.0) * outW * 0.22);
             using var holo = new CanvasLinearGradientBrush(device, new[]
             {
-                new CanvasGradientStop(0.0f, Color.FromArgb(0, 255, 140, 220)),
-                new CanvasGradientStop(0.25f, Color.FromArgb(24, 120, 240, 255)),
-                new CanvasGradientStop(0.50f, Color.FromArgb(26, 255, 235, 140)),
-                new CanvasGradientStop(0.75f, Color.FromArgb(24, 195, 130, 255)),
-                new CanvasGradientStop(1.0f, Color.FromArgb(0, 120, 240, 255)),
+                new CanvasGradientStop(0.00f, Color.FromArgb(8, 255, 110, 220)),
+                new CanvasGradientStop(0.22f, Color.FromArgb(46, 95, 235, 255)),
+                new CanvasGradientStop(0.45f, Color.FromArgb(48, 255, 232, 118)),
+                new CanvasGradientStop(0.70f, Color.FromArgb(46, 205, 115, 255)),
+                new CanvasGradientStop(0.88f, Color.FromArgb(36, 95, 245, 210)),
+                new CanvasGradientStop(1.00f, Color.FromArgb(8, 120, 240, 255)),
             })
             {
-                StartPoint = new Vector2(-outW * 0.2f + shift, 0),
-                EndPoint = new Vector2(outW * 1.1f + shift, outH),
+                StartPoint = new Vector2(-outW * 0.25f + shift, 0),
+                EndPoint = new Vector2(outW * 1.15f + shift, outH),
             };
             ds.FillRectangle(0, 0, outW, outH, holo);
         }
@@ -2847,19 +2969,20 @@ public static class ShareCardStudioEngine
             using var velvet = new CanvasRadialGradientBrush(device, new[]
             {
                 new CanvasGradientStop(0.0f, Color.FromArgb(0, 0, 0, 0)),
-                new CanvasGradientStop(0.68f, Color.FromArgb(28, 8, 8, 12)),
-                new CanvasGradientStop(1.0f, Color.FromArgb(72, 4, 4, 8)),
+                new CanvasGradientStop(0.55f, Color.FromArgb(38, 6, 6, 10)),
+                new CanvasGradientStop(1.0f, Color.FromArgb(108, 4, 4, 8)),
             })
             {
                 Center = new Vector2(outW * 0.5f, outH * 0.45f),
-                RadiusX = outW * 0.7f,
-                RadiusY = outH * 0.7f,
+                RadiusX = outW * 0.68f,
+                RadiusY = outH * 0.68f,
             };
             ds.FillRectangle(0, 0, outW, outH, velvet);
         }
 
         int slotIdx = (int)finish;
         CanvasBitmap? tile = (slotIdx >= 0 && slotIdx < _surfaceTiles.Length) ? _surfaceTiles[slotIdx] : null;
+        CanvasBitmap? nrmTile = (slotIdx >= 0 && slotIdx < _surfaceNrmTiles.Length) ? _surfaceNrmTiles[slotIdx] : null;
         if (tile == null && finish == ShareSurfaceFinish.LaserHologram) tile = _surfaceTiles[4];
         if (tile == null && finish == ShareSurfaceFinish.VelvetMatte) tile = _surfaceTiles[1];
         if (tile == null && animateHalide) tile = _surfaceTiles[2];
@@ -2869,51 +2992,78 @@ public static class ShareCardStudioEngine
         if (animateHalide || finish == ShareSurfaceFinish.SilverHalide35mm)
         {
             int frame24 = (int)(phase * 144.0);
-            ox = (frame24 * 43) % 512;
-            oy = (frame24 * 89) % 512;
+            ox = (frame24 * 67) % 1024;
+            oy = (frame24 * 113) % 1024;
         }
 
-        // PBR Normal Relief + Specular Micro-Lighting pass via ComputeSharp D2D1 HLSL Shader
-        (float reliefStr, float specPow, float specGain, float pbrOp, int matMode) = finish switch
+        // Scale 1024x1024 real PBR textures cleanly to preserve authentic micro-fiber / grain pitch
+        float pbrTileScale = tile.SizeInPixels.Width >= 900 ? texScale * 0.56f : texScale;
+
+        // Cook-Torrance GGX Microfacet PBR parameters per material:
+        // (reliefStrength, metallic, roughnessScale, specularGain, overallOpacity, materialMode)
+        // materialMode: 0=Neutral, 1=Warm Archival Paper, 2=Cool Metallic/Frost, 3=Laser Hologram Iridescence
+        (float reliefStr, float metallic, float roughScale, float specGain, float pbrOp, int matMode) = finish switch
         {
-            ShareSurfaceFinish.BrushedMetal     => (16.0f, 32.0f, 0.45f, 0.88f, 2),
-            ShareSurfaceFinish.LaserHologram    => (12.0f, 28.0f, 0.36f, 0.55f, 2),
-            ShareSurfaceFinish.LinenBookcloth   => (13.0f, 12.0f, 0.22f, 0.90f, 0),
-            ShareSurfaceFinish.CottonRag300g    => (11.0f, 8.0f,  0.14f, 0.86f, 0),
-            ShareSurfaceFinish.KraftPaper       => (14.0f, 9.0f,  0.16f, 0.90f, 1),
-            ShareSurfaceFinish.VintageParchment => (12.0f, 10.0f, 0.16f, 0.88f, 1),
-            ShareSurfaceFinish.WashiFiber       => (10.0f, 12.0f, 0.18f, 0.84f, 0),
-            ShareSurfaceFinish.FrostedAcrylic   => (10.0f, 24.0f, 0.32f, 0.72f, 2),
-            ShareSurfaceFinish.VelvetMatte      => (9.0f,  6.0f,  0.06f, 0.48f, 0),
-            ShareSurfaceFinish.NewsprintHalftone=> (9.0f,  6.0f,  0.10f, 0.84f, 1),
-            ShareSurfaceFinish.SilverHalide35mm => (8.0f,  10.0f, 0.14f, 0.86f, 0),
-            _                                   => (6.0f,  12.0f, 0.12f, 0.35f, 0),
+            ShareSurfaceFinish.PureOptical      => (0.45f, 0.05f, 0.70f, 0.14f, 0.18f, 2),
+            ShareSurfaceFinish.CottonRag300g    => (1.65f, 0.00f, 1.05f, 0.12f, 0.52f, 0),
+            ShareSurfaceFinish.SilverHalide35mm => (1.10f, 0.04f, 0.90f, 0.16f, 0.48f, 0),
+            ShareSurfaceFinish.LinenBookcloth   => (1.85f, 0.02f, 1.00f, 0.18f, 0.54f, 0),
+            ShareSurfaceFinish.BrushedMetal     => (1.95f, 0.90f, 0.68f, 0.55f, 0.52f, 2),
+            ShareSurfaceFinish.WashiFiber       => (1.45f, 0.00f, 1.02f, 0.14f, 0.50f, 1),
+            ShareSurfaceFinish.KraftPaper       => (1.75f, 0.00f, 1.05f, 0.12f, 0.54f, 1),
+            ShareSurfaceFinish.FrostedAcrylic   => (1.30f, 0.18f, 0.78f, 0.34f, 0.44f, 2),
+            ShareSurfaceFinish.VelvetMatte      => (1.25f, 0.00f, 1.15f, 0.06f, 0.42f, 0),
+            ShareSurfaceFinish.NewsprintHalftone=> (1.35f, 0.00f, 1.05f, 0.10f, 0.50f, 1),
+            ShareSurfaceFinish.LaserHologram    => (2.10f, 0.92f, 0.52f, 0.68f, 0.50f, 3),
+            ShareSurfaceFinish.VintageParchment => (1.70f, 0.00f, 1.02f, 0.14f, 0.52f, 1),
+            _                                   => (1.00f, 0.00f, 1.00f, 0.12f, 0.32f, 0),
         };
 
         try
         {
-            using var wrapped = new BorderEffect
+            var xformMatrix = Matrix3x2.CreateScale(pbrTileScale) * Matrix3x2.CreateTranslation(ox, oy);
+            using var wrappedAlb = new BorderEffect
             {
                 Source = tile,
                 ExtendX = CanvasEdgeBehavior.Wrap,
                 ExtendY = CanvasEdgeBehavior.Wrap,
             };
-            using var xform = new Transform2DEffect
+            using var xformAlb = new Transform2DEffect
             {
-                Source = wrapped,
-                TransformMatrix = Matrix3x2.CreateScale(texScale) * Matrix3x2.CreateTranslation(ox, oy),
+                Source = wrappedAlb,
+                TransformMatrix = xformMatrix,
                 InterpolationMode = CanvasImageInterpolation.Linear,
             };
-            using var bounded = new CropEffect
+            using var boundedAlb = new CropEffect
             {
-                Source = xform,
+                Source = xformAlb,
                 SourceRectangle = new Rect(0, 0, outW, outH),
             };
+
+            using var wrappedNrm = new BorderEffect
+            {
+                Source = nrmTile ?? tile,
+                ExtendX = CanvasEdgeBehavior.Wrap,
+                ExtendY = CanvasEdgeBehavior.Wrap,
+            };
+            using var xformNrm = new Transform2DEffect
+            {
+                Source = wrappedNrm,
+                TransformMatrix = xformMatrix,
+                InterpolationMode = CanvasImageInterpolation.Linear,
+            };
+            using var boundedNrm = new CropEffect
+            {
+                Source = xformNrm,
+                SourceRectangle = new Rect(0, 0, outW, outH),
+            };
+
             using var pbrFx = new PixelShaderEffect<PbrMaterialReliefShader>
             {
-                ConstantBuffer = new PbrMaterialReliefShader(reliefStr, specPow, specGain, pbrOp, matMode),
+                ConstantBuffer = new PbrMaterialReliefShader(reliefStr, metallic, roughScale, specGain, pbrOp, matMode, (float)phase),
             };
-            pbrFx.Sources[0] = bounded;
+            pbrFx.Sources[0] = boundedAlb;
+            pbrFx.Sources[1] = boundedNrm;
             ds.DrawImage(pbrFx);
         }
         catch
@@ -2923,8 +3073,8 @@ public static class ShareCardStudioEngine
                 ExtendX = CanvasEdgeBehavior.Wrap,
                 ExtendY = CanvasEdgeBehavior.Wrap,
                 Interpolation = CanvasImageInterpolation.Linear,
-                Transform = Matrix3x2.CreateScale(texScale) * Matrix3x2.CreateTranslation(ox, oy),
-                Opacity = finish == ShareSurfaceFinish.PureOptical ? 0.32f : 0.85f,
+                Transform = Matrix3x2.CreateScale(pbrTileScale) * Matrix3x2.CreateTranslation(ox, oy),
+                Opacity = finish == ShareSurfaceFinish.PureOptical ? 0.22f : 0.45f,
             };
             ds.FillRectangle(0, 0, outW, outH, brush);
         }
